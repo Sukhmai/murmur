@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package user.v1;
+
+option go_package = "github.com/sukhmai/take/internal/gen/user/v1;userv1";
+
+message CreateUserRequest {}
+
+message CreateUserResponse {
+  string id = 1;
+}
+
+message BeginRegistrationRequest {}
+
+message BeginRegistrationResponse {
+  string options_json  = 1;
+  string session_token = 2;
+}
+
+message FinishRegistrationRequest {
+  string attestation_json = 1;
+  string session_token    = 2;
+}
+
+message FinishRegistrationResponse {
+  string user_id = 1;
+}
+
+message BeginLoginRequest {}
+
+message BeginLoginResponse {
+  string options_json  = 1;
+  string session_token = 2;
+}
+
+message FinishLoginRequest {
+  string assertion_json = 1;
+  string session_token  = 2;
+}
+
+message FinishLoginResponse {
+  string user_id = 1;
+}
+
+service UserService {
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {}
+  rpc BeginRegistration(BeginRegistrationRequest) returns (BeginRegistrationResponse) {}
+  rpc FinishRegistration(FinishRegistrationRequest) returns (FinishRegistrationResponse) {}
+  rpc BeginLogin(BeginLoginRequest) returns (BeginLoginResponse) {}
+  rpc FinishLogin(FinishLoginRequest) returns (FinishLoginResponse) {}
+}

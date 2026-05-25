@@ -1,0 +1,85 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"connectrpc.com/connect"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type contextKey struct{}
+
+// UserIDFromContext returns the authenticated user ID, or an empty string
+// if the request is unauthenticated.
+func UserIDFromContext(ctx context.Context) string {
+	id, _ := ctx.Value(contextKey{}).(string)
+	return id
+}
+
+// Interceptor verifies JWT bearer tokens on every request and stores the
+// user ID in context. Missing tokens are allowed through — handlers that
+// require auth should call UserIDFromContext and reject empty values.
+// Present but invalid tokens are rejected immediately.
+type Interceptor struct {
+	secret []byte
+}
+
+func NewInterceptor(secret []byte) *Interceptor {
+	return &Interceptor{secret: secret}
+}
+
+func (i *Interceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
+	return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+		ctx, err := i.authenticate(ctx, req.Header().Get("Authorization"))
+		if err != nil {
+			return nil, err
+		}
+		return next(ctx, req)
+	}
+}
+
+func (i *Interceptor) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
+	return func(ctx context.Context, spec connect.Spec) connect.StreamingClientConn {
+		return next(ctx, spec)
+	}
+}
+
+func (i *Interceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
+	return func(ctx context.Context, conn connect.StreamingHandlerConn) error {
+		ctx, err := i.authenticate(ctx, conn.RequestHeader().Get("Authorization"))
+		if err != nil {
+			return err
+		}
+		return next(ctx, conn)
+	}
+}
+
+func (i *Interceptor) authenticate(ctx context.Context, header string) (context.Context, error) {
+	if header == "" {
+		return ctx, nil
+	}
+
+	tokenStr, ok := strings.CutPrefix(header, "Bearer ")
+	if !ok {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("malformed Authorization header"))
+	}
+
+	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, errors.New("unexpected signing method")
+		}
+		return i.secret, nil
+	}, jwt.WithExpirationRequired())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnauthenticated, err)
+	}
+
+	userID, err := token.Claims.GetSubject()
+	if err != nil || userID == "" {
+		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("missing subject claim"))
+	}
+
+	return context.WithValue(ctx, contextKey{}, userID), nil
+}
