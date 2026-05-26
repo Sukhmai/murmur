@@ -10,7 +10,9 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/sukhmai/take/internal/db"
 	userv1 "github.com/sukhmai/take/internal/gen/user/v1"
 	"github.com/sukhmai/take/internal/gen/user/v1/userv1connect"
@@ -18,6 +20,7 @@ import (
 )
 
 type UserHandler struct {
+	pool       *pgxpool.Pool
 	db         *db.Queries
 	webauthn   *webauthn.WebAuthn
 	challenges *store.ChallengeStore
@@ -208,5 +211,73 @@ func (h *UserHandler) FinishLogin(ctx context.Context, req *connect.Request[user
 
 	return connect.NewResponse(&userv1.FinishLoginResponse{
 		UserId: uid.String(),
+	}), nil
+}
+
+func (h *UserHandler) UpsertOAuthUser(ctx context.Context, req *connect.Request[userv1.UpsertOAuthUserRequest]) (*connect.Response[userv1.UpsertOAuthUserResponse], error) {
+	credType := db.CredentialType(req.Msg.Provider)
+
+	// Check whether this OAuth credential is already linked to any user.
+	existing, err := h.db.GetCredentialByTypeAndSub(ctx, db.GetCredentialByTypeAndSubParams{
+		CredType: credType,
+		Sub:      req.Msg.Subject,
+	})
+	if err == nil {
+		// Credential exists. Guard against linking it to a different account.
+		if req.Msg.ExistingUserId != "" && existing.UserID.String() != req.Msg.ExistingUserId {
+			return nil, connect.NewError(connect.CodeAlreadyExists, errors.New("credential is already linked to another account"))
+		}
+		return connect.NewResponse(&userv1.UpsertOAuthUserResponse{
+			UserId: existing.UserID.String(),
+		}), nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	// Credential doesn't exist yet — resolve which user to attach it to.
+	var targetUserID pgtype.UUID
+
+	if req.Msg.ExistingUserId != "" {
+		// Attach mode: link to the already-authenticated user.
+		uid, err := uuid.Parse(req.Msg.ExistingUserId)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid existing_user_id"))
+		}
+		targetUserID = pgtype.UUID{Bytes: uid, Valid: true}
+	}
+
+	tx, err := h.pool.Begin(ctx)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	qtx := h.db.WithTx(tx)
+
+	if !targetUserID.Valid {
+		// Create mode: first time this identity is seen, create a new user.
+		user, err := qtx.CreateUser(ctx)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInternal, err)
+		}
+		targetUserID = user.ID
+	}
+
+	_, err = qtx.CreateCredential(ctx, db.CreateCredentialParams{
+		UserID:         targetUserID,
+		Type:           credType,
+		CredentialData: []byte(req.Msg.ProfileJson),
+	})
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	return connect.NewResponse(&userv1.UpsertOAuthUserResponse{
+		UserId: targetUserID.String(),
 	}), nil
 }

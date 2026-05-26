@@ -469,6 +469,118 @@ func (x *FinishLoginResponse) GetUserId() string {
 	return ""
 }
 
+type UpsertOAuthUserRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Provider       string                 `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`                                     // e.g. "google", "github"
+	Subject        string                 `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`                                       // provider's unique user ID (sub claim)
+	ProfileJson    string                 `protobuf:"bytes,3,opt,name=profile_json,json=profileJson,proto3" json:"profile_json,omitempty"`            // raw profile blob stored in credential_data
+	ExistingUserId string                 `protobuf:"bytes,4,opt,name=existing_user_id,json=existingUserId,proto3" json:"existing_user_id,omitempty"` // if set, attach credential to this user instead of creating one
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *UpsertOAuthUserRequest) Reset() {
+	*x = UpsertOAuthUserRequest{}
+	mi := &file_user_v1_user_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertOAuthUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertOAuthUserRequest) ProtoMessage() {}
+
+func (x *UpsertOAuthUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertOAuthUserRequest.ProtoReflect.Descriptor instead.
+func (*UpsertOAuthUserRequest) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *UpsertOAuthUserRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *UpsertOAuthUserRequest) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *UpsertOAuthUserRequest) GetProfileJson() string {
+	if x != nil {
+		return x.ProfileJson
+	}
+	return ""
+}
+
+func (x *UpsertOAuthUserRequest) GetExistingUserId() string {
+	if x != nil {
+		return x.ExistingUserId
+	}
+	return ""
+}
+
+type UpsertOAuthUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertOAuthUserResponse) Reset() {
+	*x = UpsertOAuthUserResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertOAuthUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertOAuthUserResponse) ProtoMessage() {}
+
+func (x *UpsertOAuthUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertOAuthUserResponse.ProtoReflect.Descriptor instead.
+func (*UpsertOAuthUserResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UpsertOAuthUserResponse) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
 var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
@@ -494,7 +606,14 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x0eassertion_json\x18\x01 \x01(\tR\rassertionJson\x12#\n" +
 	"\rsession_token\x18\x02 \x01(\tR\fsessionToken\".\n" +
 	"\x13FinishLoginResponse\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId2\xaa\x03\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x9b\x01\n" +
+	"\x16UpsertOAuthUserRequest\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x18\n" +
+	"\asubject\x18\x02 \x01(\tR\asubject\x12!\n" +
+	"\fprofile_json\x18\x03 \x01(\tR\vprofileJson\x12(\n" +
+	"\x10existing_user_id\x18\x04 \x01(\tR\x0eexistingUserId\"2\n" +
+	"\x17UpsertOAuthUserResponse\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId2\x82\x04\n" +
 	"\vUserService\x12G\n" +
 	"\n" +
 	"CreateUser\x12\x1a.user.v1.CreateUserRequest\x1a\x1b.user.v1.CreateUserResponse\"\x00\x12\\\n" +
@@ -502,7 +621,8 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x12FinishRegistration\x12\".user.v1.FinishRegistrationRequest\x1a#.user.v1.FinishRegistrationResponse\"\x00\x12G\n" +
 	"\n" +
 	"BeginLogin\x12\x1a.user.v1.BeginLoginRequest\x1a\x1b.user.v1.BeginLoginResponse\"\x00\x12J\n" +
-	"\vFinishLogin\x12\x1b.user.v1.FinishLoginRequest\x1a\x1c.user.v1.FinishLoginResponse\"\x00B5Z3github.com/sukhmai/take/internal/gen/user/v1;userv1b\x06proto3"
+	"\vFinishLogin\x12\x1b.user.v1.FinishLoginRequest\x1a\x1c.user.v1.FinishLoginResponse\"\x00\x12V\n" +
+	"\x0fUpsertOAuthUser\x12\x1f.user.v1.UpsertOAuthUserRequest\x1a .user.v1.UpsertOAuthUserResponse\"\x00B5Z3github.com/sukhmai/take/internal/gen/user/v1;userv1b\x06proto3"
 
 var (
 	file_user_v1_user_proto_rawDescOnce sync.Once
@@ -516,7 +636,7 @@ func file_user_v1_user_proto_rawDescGZIP() []byte {
 	return file_user_v1_user_proto_rawDescData
 }
 
-var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_user_v1_user_proto_goTypes = []any{
 	(*CreateUserRequest)(nil),          // 0: user.v1.CreateUserRequest
 	(*CreateUserResponse)(nil),         // 1: user.v1.CreateUserResponse
@@ -528,23 +648,27 @@ var file_user_v1_user_proto_goTypes = []any{
 	(*BeginLoginResponse)(nil),         // 7: user.v1.BeginLoginResponse
 	(*FinishLoginRequest)(nil),         // 8: user.v1.FinishLoginRequest
 	(*FinishLoginResponse)(nil),        // 9: user.v1.FinishLoginResponse
+	(*UpsertOAuthUserRequest)(nil),     // 10: user.v1.UpsertOAuthUserRequest
+	(*UpsertOAuthUserResponse)(nil),    // 11: user.v1.UpsertOAuthUserResponse
 }
 var file_user_v1_user_proto_depIdxs = []int32{
-	0, // 0: user.v1.UserService.CreateUser:input_type -> user.v1.CreateUserRequest
-	2, // 1: user.v1.UserService.BeginRegistration:input_type -> user.v1.BeginRegistrationRequest
-	4, // 2: user.v1.UserService.FinishRegistration:input_type -> user.v1.FinishRegistrationRequest
-	6, // 3: user.v1.UserService.BeginLogin:input_type -> user.v1.BeginLoginRequest
-	8, // 4: user.v1.UserService.FinishLogin:input_type -> user.v1.FinishLoginRequest
-	1, // 5: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
-	3, // 6: user.v1.UserService.BeginRegistration:output_type -> user.v1.BeginRegistrationResponse
-	5, // 7: user.v1.UserService.FinishRegistration:output_type -> user.v1.FinishRegistrationResponse
-	7, // 8: user.v1.UserService.BeginLogin:output_type -> user.v1.BeginLoginResponse
-	9, // 9: user.v1.UserService.FinishLogin:output_type -> user.v1.FinishLoginResponse
-	5, // [5:10] is the sub-list for method output_type
-	0, // [0:5] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0,  // 0: user.v1.UserService.CreateUser:input_type -> user.v1.CreateUserRequest
+	2,  // 1: user.v1.UserService.BeginRegistration:input_type -> user.v1.BeginRegistrationRequest
+	4,  // 2: user.v1.UserService.FinishRegistration:input_type -> user.v1.FinishRegistrationRequest
+	6,  // 3: user.v1.UserService.BeginLogin:input_type -> user.v1.BeginLoginRequest
+	8,  // 4: user.v1.UserService.FinishLogin:input_type -> user.v1.FinishLoginRequest
+	10, // 5: user.v1.UserService.UpsertOAuthUser:input_type -> user.v1.UpsertOAuthUserRequest
+	1,  // 6: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
+	3,  // 7: user.v1.UserService.BeginRegistration:output_type -> user.v1.BeginRegistrationResponse
+	5,  // 8: user.v1.UserService.FinishRegistration:output_type -> user.v1.FinishRegistrationResponse
+	7,  // 9: user.v1.UserService.BeginLogin:output_type -> user.v1.BeginLoginResponse
+	9,  // 10: user.v1.UserService.FinishLogin:output_type -> user.v1.FinishLoginResponse
+	11, // 11: user.v1.UserService.UpsertOAuthUser:output_type -> user.v1.UpsertOAuthUserResponse
+	6,  // [6:12] is the sub-list for method output_type
+	0,  // [0:6] is the sub-list for method input_type
+	0,  // [0:0] is the sub-list for extension type_name
+	0,  // [0:0] is the sub-list for extension extendee
+	0,  // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_user_v1_user_proto_init() }
@@ -558,7 +682,7 @@ func file_user_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_v1_user_proto_rawDesc), len(file_user_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

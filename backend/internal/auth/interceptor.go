@@ -19,15 +19,21 @@ func UserIDFromContext(ctx context.Context) string {
 }
 
 // Interceptor verifies JWT bearer tokens on every request and stores the
-// user ID in context. Missing tokens are allowed through — handlers that
-// require auth should call UserIDFromContext and reject empty values.
-// Present but invalid tokens are rejected immediately.
+// user ID in context. When required is true, requests without a valid token
+// are rejected immediately. When required is false, missing tokens are allowed
+// through — handlers may call UserIDFromContext to personalise responses.
+// Present but invalid tokens are always rejected.
 type Interceptor struct {
-	secret []byte
+	secret   []byte
+	required bool
 }
 
-func NewInterceptor(secret []byte) *Interceptor {
-	return &Interceptor{secret: secret}
+func NewOptionalInterceptor(secret []byte) *Interceptor {
+	return &Interceptor{secret: secret, required: false}
+}
+
+func NewRequiredInterceptor(secret []byte) *Interceptor {
+	return &Interceptor{secret: secret, required: true}
 }
 
 func (i *Interceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
@@ -58,6 +64,9 @@ func (i *Interceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) co
 
 func (i *Interceptor) authenticate(ctx context.Context, header string) (context.Context, error) {
 	if header == "" {
+		if i.required {
+			return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+		}
 		return ctx, nil
 	}
 

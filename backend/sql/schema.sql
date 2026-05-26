@@ -7,7 +7,7 @@ CREATE TABLE users (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TYPE credential_type AS ENUM ('webauthn', 'google');
+CREATE TYPE credential_type AS ENUM ('webauthn', 'google', 'discord', 'reddit');
 
 CREATE TABLE credentials (
     id              UUID            PRIMARY KEY DEFAULT gen_random_uuid(),

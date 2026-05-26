@@ -45,6 +45,9 @@ const (
 	UserServiceBeginLoginProcedure = "/user.v1.UserService/BeginLogin"
 	// UserServiceFinishLoginProcedure is the fully-qualified name of the UserService's FinishLogin RPC.
 	UserServiceFinishLoginProcedure = "/user.v1.UserService/FinishLogin"
+	// UserServiceUpsertOAuthUserProcedure is the fully-qualified name of the UserService's
+	// UpsertOAuthUser RPC.
+	UserServiceUpsertOAuthUserProcedure = "/user.v1.UserService/UpsertOAuthUser"
 )
 
 // UserServiceClient is a client for the user.v1.UserService service.
@@ -54,6 +57,7 @@ type UserServiceClient interface {
 	FinishRegistration(context.Context, *connect.Request[v1.FinishRegistrationRequest]) (*connect.Response[v1.FinishRegistrationResponse], error)
 	BeginLogin(context.Context, *connect.Request[v1.BeginLoginRequest]) (*connect.Response[v1.BeginLoginResponse], error)
 	FinishLogin(context.Context, *connect.Request[v1.FinishLoginRequest]) (*connect.Response[v1.FinishLoginResponse], error)
+	UpsertOAuthUser(context.Context, *connect.Request[v1.UpsertOAuthUserRequest]) (*connect.Response[v1.UpsertOAuthUserResponse], error)
 }
 
 // NewUserServiceClient constructs a client for the user.v1.UserService service. By default, it uses
@@ -97,6 +101,12 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("FinishLogin")),
 			connect.WithClientOptions(opts...),
 		),
+		upsertOAuthUser: connect.NewClient[v1.UpsertOAuthUserRequest, v1.UpsertOAuthUserResponse](
+			httpClient,
+			baseURL+UserServiceUpsertOAuthUserProcedure,
+			connect.WithSchema(userServiceMethods.ByName("UpsertOAuthUser")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -107,6 +117,7 @@ type userServiceClient struct {
 	finishRegistration *connect.Client[v1.FinishRegistrationRequest, v1.FinishRegistrationResponse]
 	beginLogin         *connect.Client[v1.BeginLoginRequest, v1.BeginLoginResponse]
 	finishLogin        *connect.Client[v1.FinishLoginRequest, v1.FinishLoginResponse]
+	upsertOAuthUser    *connect.Client[v1.UpsertOAuthUserRequest, v1.UpsertOAuthUserResponse]
 }
 
 // CreateUser calls user.v1.UserService.CreateUser.
@@ -134,6 +145,11 @@ func (c *userServiceClient) FinishLogin(ctx context.Context, req *connect.Reques
 	return c.finishLogin.CallUnary(ctx, req)
 }
 
+// UpsertOAuthUser calls user.v1.UserService.UpsertOAuthUser.
+func (c *userServiceClient) UpsertOAuthUser(ctx context.Context, req *connect.Request[v1.UpsertOAuthUserRequest]) (*connect.Response[v1.UpsertOAuthUserResponse], error) {
+	return c.upsertOAuthUser.CallUnary(ctx, req)
+}
+
 // UserServiceHandler is an implementation of the user.v1.UserService service.
 type UserServiceHandler interface {
 	CreateUser(context.Context, *connect.Request[v1.CreateUserRequest]) (*connect.Response[v1.CreateUserResponse], error)
@@ -141,6 +157,7 @@ type UserServiceHandler interface {
 	FinishRegistration(context.Context, *connect.Request[v1.FinishRegistrationRequest]) (*connect.Response[v1.FinishRegistrationResponse], error)
 	BeginLogin(context.Context, *connect.Request[v1.BeginLoginRequest]) (*connect.Response[v1.BeginLoginResponse], error)
 	FinishLogin(context.Context, *connect.Request[v1.FinishLoginRequest]) (*connect.Response[v1.FinishLoginResponse], error)
+	UpsertOAuthUser(context.Context, *connect.Request[v1.UpsertOAuthUserRequest]) (*connect.Response[v1.UpsertOAuthUserResponse], error)
 }
 
 // NewUserServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -180,6 +197,12 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("FinishLogin")),
 		connect.WithHandlerOptions(opts...),
 	)
+	userServiceUpsertOAuthUserHandler := connect.NewUnaryHandler(
+		UserServiceUpsertOAuthUserProcedure,
+		svc.UpsertOAuthUser,
+		connect.WithSchema(userServiceMethods.ByName("UpsertOAuthUser")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/user.v1.UserService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case UserServiceCreateUserProcedure:
@@ -192,6 +215,8 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceBeginLoginHandler.ServeHTTP(w, r)
 		case UserServiceFinishLoginProcedure:
 			userServiceFinishLoginHandler.ServeHTTP(w, r)
+		case UserServiceUpsertOAuthUserProcedure:
+			userServiceUpsertOAuthUserHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -219,4 +244,8 @@ func (UnimplementedUserServiceHandler) BeginLogin(context.Context, *connect.Requ
 
 func (UnimplementedUserServiceHandler) FinishLogin(context.Context, *connect.Request[v1.FinishLoginRequest]) (*connect.Response[v1.FinishLoginResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("user.v1.UserService.FinishLogin is not implemented"))
+}
+
+func (UnimplementedUserServiceHandler) UpsertOAuthUser(context.Context, *connect.Request[v1.UpsertOAuthUserRequest]) (*connect.Response[v1.UpsertOAuthUserResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("user.v1.UserService.UpsertOAuthUser is not implemented"))
 }

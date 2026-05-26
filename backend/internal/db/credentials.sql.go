@@ -46,6 +46,30 @@ func (q *Queries) DeleteCredentialsByUserID(ctx context.Context, userID pgtype.U
 	return err
 }
 
+const getCredentialByTypeAndSub = `-- name: GetCredentialByTypeAndSub :one
+SELECT id, user_id, type, credential_data, created_at FROM credentials
+WHERE type = $1::credential_type
+  AND credential_data->>'sub' = $2::text
+`
+
+type GetCredentialByTypeAndSubParams struct {
+	CredType CredentialType
+	Sub      string
+}
+
+func (q *Queries) GetCredentialByTypeAndSub(ctx context.Context, arg GetCredentialByTypeAndSubParams) (*Credential, error) {
+	row := q.db.QueryRow(ctx, getCredentialByTypeAndSub, arg.CredType, arg.Sub)
+	var i Credential
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Type,
+		&i.CredentialData,
+		&i.CreatedAt,
+	)
+	return &i, err
+}
+
 const getCredentialsByUserID = `-- name: GetCredentialsByUserID :many
 SELECT id, user_id, type, credential_data, created_at FROM credentials
 WHERE user_id = $1

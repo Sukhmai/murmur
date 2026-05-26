@@ -42,10 +42,22 @@ message FinishLoginResponse {
   string user_id = 1;
 }
 
+message UpsertOAuthUserRequest {
+  string provider          = 1; // e.g. "google", "github"
+  string subject           = 2; // provider's unique user ID (sub claim)
+  string profile_json      = 3; // raw profile blob stored in credential_data
+  string existing_user_id  = 4; // if set, attach credential to this user instead of creating one
+}
+
+message UpsertOAuthUserResponse {
+  string user_id = 1;
+}
+
 service UserService {
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {}
   rpc BeginRegistration(BeginRegistrationRequest) returns (BeginRegistrationResponse) {}
   rpc FinishRegistration(FinishRegistrationRequest) returns (FinishRegistrationResponse) {}
   rpc BeginLogin(BeginLoginRequest) returns (BeginLoginResponse) {}
   rpc FinishLogin(FinishLoginRequest) returns (FinishLoginResponse) {}
+  rpc UpsertOAuthUser(UpsertOAuthUserRequest) returns (UpsertOAuthUserResponse) {}
 }

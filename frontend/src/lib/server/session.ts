@@ -7,12 +7,12 @@ const redis = new Redis(env.REDIS_URL ?? "redis://localhost:6379");
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days, sliding
 const KEY_PREFIX = "session:";
 
-export const SESSION_COOKIE: CookieSerializeOptions & { name: string } = {
+export const SESSION_COOKIE: CookieSerializeOptions & { name: string; path: string } = {
   name: "session",
   path: "/",
   httpOnly: true,
-  sameSite: "strict",
-  secure: true,
+  sameSite: "lax",
+  secure: env.NODE_ENV === "production",
   maxAge: SESSION_TTL_SECONDS,
 };
 

@@ -179,6 +179,61 @@ export declare type FinishLoginResponse = Message<"user.v1.FinishLoginResponse">
 export declare const FinishLoginResponseSchema: GenMessage<FinishLoginResponse>;
 
 /**
+ * @generated from message user.v1.UpsertOAuthUserRequest
+ */
+export declare type UpsertOAuthUserRequest = Message<"user.v1.UpsertOAuthUserRequest"> & {
+  /**
+   * e.g. "google", "github"
+   *
+   * @generated from field: string provider = 1;
+   */
+  provider: string;
+
+  /**
+   * provider's unique user ID (sub claim)
+   *
+   * @generated from field: string subject = 2;
+   */
+  subject: string;
+
+  /**
+   * raw profile blob stored in credential_data
+   *
+   * @generated from field: string profile_json = 3;
+   */
+  profileJson: string;
+
+  /**
+   * if set, attach credential to this user instead of creating one
+   *
+   * @generated from field: string existing_user_id = 4;
+   */
+  existingUserId: string;
+};
+
+/**
+ * Describes the message user.v1.UpsertOAuthUserRequest.
+ * Use `create(UpsertOAuthUserRequestSchema)` to create a new message.
+ */
+export declare const UpsertOAuthUserRequestSchema: GenMessage<UpsertOAuthUserRequest>;
+
+/**
+ * @generated from message user.v1.UpsertOAuthUserResponse
+ */
+export declare type UpsertOAuthUserResponse = Message<"user.v1.UpsertOAuthUserResponse"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message user.v1.UpsertOAuthUserResponse.
+ * Use `create(UpsertOAuthUserResponseSchema)` to create a new message.
+ */
+export declare const UpsertOAuthUserResponseSchema: GenMessage<UpsertOAuthUserResponse>;
+
+/**
  * @generated from service user.v1.UserService
  */
 export declare const UserService: GenService<{
@@ -221,6 +276,14 @@ export declare const UserService: GenService<{
     methodKind: "unary";
     input: typeof FinishLoginRequestSchema;
     output: typeof FinishLoginResponseSchema;
+  },
+  /**
+   * @generated from rpc user.v1.UserService.UpsertOAuthUser
+   */
+  upsertOAuthUser: {
+    methodKind: "unary";
+    input: typeof UpsertOAuthUserRequestSchema;
+    output: typeof UpsertOAuthUserResponseSchema;
   },
 }>;
 

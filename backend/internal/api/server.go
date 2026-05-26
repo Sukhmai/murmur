@@ -34,17 +34,18 @@ func NewServer(pool *pgxpool.Pool, rdb *redis.Client, rpID, rpOrigin string, jwt
 	}
 
 	challenges := store.NewChallengeStore(rdb)
-	authInterceptor := auth.NewInterceptor(jwtSecret)
+	authOptionalInterceptor := auth.NewOptionalInterceptor(jwtSecret)
 
 	mux := http.NewServeMux()
 	mux.Handle(hellov1connect.NewHelloServiceHandler(&HelloHandler{},
-		connect.WithInterceptors(authInterceptor),
+		connect.WithInterceptors(authOptionalInterceptor),
 	))
 	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{
+		pool:       pool,
 		db:         queries,
 		webauthn:   wn,
 		challenges: challenges,
-	}, connect.WithInterceptors(authInterceptor)))
+	}))
 
 	handler := middleware.Logger(middleware.Recoverer(mux))
 
