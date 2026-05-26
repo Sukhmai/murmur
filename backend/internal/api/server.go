@@ -12,6 +12,7 @@ import (
 	"github.com/sukhmai/take/internal/auth"
 	"github.com/sukhmai/take/internal/db"
 	"github.com/sukhmai/take/internal/gen/hello/v1/hellov1connect"
+	"github.com/sukhmai/take/internal/gen/profile/v1/profilev1connect"
 	"github.com/sukhmai/take/internal/gen/user/v1/userv1connect"
 	"github.com/sukhmai/take/internal/store"
 )
@@ -35,6 +36,7 @@ func NewServer(pool *pgxpool.Pool, rdb *redis.Client, rpID, rpOrigin string, jwt
 
 	challenges := store.NewChallengeStore(rdb)
 	authOptionalInterceptor := auth.NewOptionalInterceptor(jwtSecret)
+	authRequiredInterceptor := auth.NewRequiredInterceptor(jwtSecret)
 
 	mux := http.NewServeMux()
 	mux.Handle(hellov1connect.NewHelloServiceHandler(&HelloHandler{},
@@ -46,6 +48,9 @@ func NewServer(pool *pgxpool.Pool, rdb *redis.Client, rpID, rpOrigin string, jwt
 		webauthn:   wn,
 		challenges: challenges,
 	}))
+	mux.Handle(profilev1connect.NewProfileServiceHandler(&ProfileHandler{
+		db: queries,
+	}, connect.WithInterceptors(authRequiredInterceptor)))
 
 	handler := middleware.Logger(middleware.Recoverer(mux))
 

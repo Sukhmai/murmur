@@ -16,6 +16,8 @@ type CredentialType string
 const (
 	CredentialTypeWebauthn CredentialType = "webauthn"
 	CredentialTypeGoogle   CredentialType = "google"
+	CredentialTypeDiscord  CredentialType = "discord"
+	CredentialTypeReddit   CredentialType = "reddit"
 )
 
 func (e *CredentialType) Scan(src interface{}) error {
@@ -59,6 +61,15 @@ type Credential struct {
 	Type           CredentialType
 	CredentialData []byte
 	CreatedAt      pgtype.Timestamptz
+}
+
+type Profile struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	Username  string
+	Bio       pgtype.Text
+	AvatarUrl pgtype.Text
+	CreatedAt pgtype.Timestamptz
 }
 
 type User struct {

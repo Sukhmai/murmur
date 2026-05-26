@@ -1,5 +1,7 @@
 # Project: [Name TBD]
 
+This project is a pseudononymous social network.  
+
 ## Stack
 - Backend: Go
 - Frontend: SvelteKit

@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package profile.v1;
+
+option go_package = "github.com/sukhmai/take/internal/gen/profile/v1;profilev1";
+
+message CreateProfileRequest {
+  string username   = 1;
+  string bio        = 2; // optional
+  string avatar_url = 3; // optional
+}
+
+message CreateProfileResponse {
+  string id         = 1;
+  string username   = 2;
+  string created_at = 3;
+}
+
+message DeleteProfileRequest {
+  string profile_id = 1;
+}
+
+message DeleteProfileResponse {}
+
+service ProfileService {
+  rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse) {}
+  rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse) {}
+}

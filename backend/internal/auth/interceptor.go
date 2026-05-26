@@ -7,6 +7,8 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type contextKey struct{}
@@ -91,4 +93,19 @@ func (i *Interceptor) authenticate(ctx context.Context, header string) (context.
 	}
 
 	return context.WithValue(ctx, contextKey{}, userID), nil
+}
+
+// RequiredUserID extracts the authenticated user's UUID from context as a pgtype.UUID.
+// Returns CodeUnauthenticated if no user is present, CodeInternal if the stored
+// ID is somehow malformed. Use this in any handler behind NewRequiredInterceptor.
+func RequiredUserID(ctx context.Context) (pgtype.UUID, error) {
+	raw := UserIDFromContext(ctx)
+	if raw == "" {
+		return pgtype.UUID{}, connect.NewError(connect.CodeUnauthenticated, errors.New("authentication required"))
+	}
+	uid, err := uuid.Parse(raw)
+	if err != nil {
+		return pgtype.UUID{}, connect.NewError(connect.CodeInternal, errors.New("malformed user ID in token"))
+	}
+	return pgtype.UUID{Bytes: uid, Valid: true}, nil
 }
