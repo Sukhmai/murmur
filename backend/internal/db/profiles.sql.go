@@ -57,3 +57,70 @@ func (q *Queries) DeleteProfile(ctx context.Context, arg DeleteProfileParams) er
 	_, err := q.db.Exec(ctx, deleteProfile, arg.ID, arg.UserID)
 	return err
 }
+
+const getProfileByID = `-- name: GetProfileByID :one
+SELECT id, user_id, username, bio, avatar_url, created_at FROM profiles WHERE id = $1
+`
+
+func (q *Queries) GetProfileByID(ctx context.Context, id pgtype.UUID) (*Profile, error) {
+	row := q.db.QueryRow(ctx, getProfileByID, id)
+	var i Profile
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Username,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+	)
+	return &i, err
+}
+
+const getProfileByUsername = `-- name: GetProfileByUsername :one
+SELECT id, user_id, username, bio, avatar_url, created_at FROM profiles WHERE username = $1
+`
+
+func (q *Queries) GetProfileByUsername(ctx context.Context, username string) (*Profile, error) {
+	row := q.db.QueryRow(ctx, getProfileByUsername, username)
+	var i Profile
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Username,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+	)
+	return &i, err
+}
+
+const listProfilesByUserID = `-- name: ListProfilesByUserID :many
+SELECT id, user_id, username, bio, avatar_url, created_at FROM profiles WHERE user_id = $1 ORDER BY created_at ASC
+`
+
+func (q *Queries) ListProfilesByUserID(ctx context.Context, userID pgtype.UUID) ([]*Profile, error) {
+	rows, err := q.db.Query(ctx, listProfilesByUserID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*Profile
+	for rows.Next() {
+		var i Profile
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Username,
+			&i.Bio,
+			&i.AvatarUrl,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

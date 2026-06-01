@@ -41,6 +41,8 @@ export async function getSession(sessionId: string): Promise<string | null> {
   return userId;
 }
 
+export const ACTIVE_PROFILE_COOKIE = "active-profile";
+
 /** Destroys a session (logout). */
 export async function destroySession(sessionId: string): Promise<void> {
   await redis.del(key(sessionId));

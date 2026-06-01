@@ -5,8 +5,8 @@ import (
 	"errors"
 
 	"connectrpc.com/connect"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/sukhmai/take/internal/apiutil"
 	"github.com/sukhmai/take/internal/auth"
 	"github.com/sukhmai/take/internal/db"
 	profilev1 "github.com/sukhmai/take/internal/gen/profile/v1"
@@ -40,9 +40,42 @@ func (h *ProfileHandler) CreateProfile(ctx context.Context, req *connect.Request
 	}
 
 	return connect.NewResponse(&profilev1.CreateProfileResponse{
-		Id:        profile.ID.String(),
-		Username:  profile.Username,
-		CreatedAt: profile.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
+		Profile: profileToProto(profile),
+	}), nil
+}
+
+func (h *ProfileHandler) GetProfile(ctx context.Context, req *connect.Request[profilev1.GetProfileRequest]) (*connect.Response[profilev1.GetProfileResponse], error) {
+	if req.Msg.ProfileId == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("profile_id is required"))
+	}
+
+	id, err := apiutil.ParseUUID(req.Msg.ProfileId)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid profile_id"))
+	}
+
+	profile, err := h.db.GetProfileByID(ctx, id)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("profile not found"))
+	}
+
+	return connect.NewResponse(&profilev1.GetProfileResponse{
+		Profile: profileToProto(profile),
+	}), nil
+}
+
+func (h *ProfileHandler) GetProfileByUsername(ctx context.Context, req *connect.Request[profilev1.GetProfileByUsernameRequest]) (*connect.Response[profilev1.GetProfileByUsernameResponse], error) {
+	if req.Msg.Username == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("username is required"))
+	}
+
+	profile, err := h.db.GetProfileByUsername(ctx, req.Msg.Username)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("profile not found"))
+	}
+
+	return connect.NewResponse(&profilev1.GetProfileByUsernameResponse{
+		Profile: profileToProto(profile),
 	}), nil
 }
 
@@ -52,17 +85,47 @@ func (h *ProfileHandler) DeleteProfile(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 
-	profileID, err := uuid.Parse(req.Msg.ProfileId)
+	profileID, err := apiutil.ParseUUID(req.Msg.ProfileId)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid profile_id"))
 	}
 
 	if err := h.db.DeleteProfile(ctx, db.DeleteProfileParams{
-		ID:     pgtype.UUID{Bytes: profileID, Valid: true},
+		ID:     profileID,
 		UserID: userID,
 	}); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 
 	return connect.NewResponse(&profilev1.DeleteProfileResponse{}), nil
+}
+
+func (h *ProfileHandler) ListProfiles(ctx context.Context, req *connect.Request[profilev1.ListProfilesRequest]) (*connect.Response[profilev1.ListProfilesResponse], error) {
+	userID, err := auth.RequiredUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	profiles, err := h.db.ListProfilesByUserID(ctx, userID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	out := make([]*profilev1.Profile, len(profiles))
+	for i, p := range profiles {
+		out[i] = profileToProto(p)
+	}
+
+	return connect.NewResponse(&profilev1.ListProfilesResponse{Profiles: out}), nil
+}
+
+// profileToProto converts a db.Profile into the proto Profile message.
+func profileToProto(p *db.Profile) *profilev1.Profile {
+	return &profilev1.Profile{
+		Id:        p.ID.String(),
+		Username:  p.Username,
+		Bio:       p.Bio.String,
+		AvatarUrl: p.AvatarUrl.String,
+		CreatedAt: p.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
+	}
 }

@@ -55,6 +55,38 @@ func (ns NullCredentialType) Value() (driver.Value, error) {
 	return string(ns.CredentialType), nil
 }
 
+type Atom struct {
+	ID           pgtype.UUID
+	ProfileID    pgtype.UUID
+	Text         pgtype.Text
+	ResourceID   pgtype.UUID
+	QuotedAtomID pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	EditedAt     pgtype.Timestamptz
+}
+
+type Community struct {
+	ID          pgtype.UUID
+	Name        string
+	Description pgtype.Text
+	CreatedBy   pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+}
+
+type CommunityPost struct {
+	ID          pgtype.UUID
+	AtomID      pgtype.UUID
+	CommunityID pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+}
+
+type CommunityPostVote struct {
+	CommunityPostID pgtype.UUID
+	ProfileID       pgtype.UUID
+	Vote            int16
+	CreatedAt       pgtype.Timestamptz
+}
+
 type Credential struct {
 	ID             pgtype.UUID
 	UserID         pgtype.UUID
@@ -69,6 +101,15 @@ type Profile struct {
 	Username  string
 	Bio       pgtype.Text
 	AvatarUrl pgtype.Text
+	CreatedAt pgtype.Timestamptz
+}
+
+type Resource struct {
+	ID        pgtype.UUID
+	Url       string
+	Source    string
+	Metadata  []byte
+	FetchedAt pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
 }
 

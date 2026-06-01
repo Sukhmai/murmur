@@ -1,0 +1,47 @@
+package resource
+
+import (
+	"fmt"
+	"strings"
+)
+
+// Source identifies where a resource originates.
+// Validation lives here at the application layer; the DB stores a plain TEXT column.
+type Source string
+
+const (
+	SourceGeneric    Source = "generic"
+	SourceSpotify    Source = "spotify"
+	SourceYouTube    Source = "youtube"
+	SourceLetterboxd Source = "letterboxd"
+	SourceGoodreads  Source = "goodreads"
+)
+
+// DetectSource derives a Source from a URL. Always returns a valid Source,
+// falling back to SourceGeneric for unrecognised hosts.
+func DetectSource(rawURL string) Source {
+	switch {
+	case strings.Contains(rawURL, "open.spotify.com"):
+		return SourceSpotify
+	case strings.Contains(rawURL, "youtube.com") || strings.Contains(rawURL, "youtu.be"):
+		return SourceYouTube
+	case strings.Contains(rawURL, "letterboxd.com"):
+		return SourceLetterboxd
+	case strings.Contains(rawURL, "goodreads.com"):
+		return SourceGoodreads
+	default:
+		return SourceGeneric
+	}
+}
+
+// parseSource is used internally by the worker when reading a source value
+// back from the DB. Returns an error if the stored value is unrecognised —
+// that indicates a deployment skew worth surfacing.
+func parseSource(s string) (Source, error) {
+	switch Source(s) {
+	case SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads:
+		return Source(s), nil
+	default:
+		return "", fmt.Errorf("resource: unknown source %q stored in DB", s)
+	}
+}

@@ -1,4 +1,5 @@
 import { createClient } from "@connectrpc/connect";
+import type { DescService } from "@bufbuild/protobuf";
 import { createConnectTransport } from "@connectrpc/connect-web";
 import { env } from "$env/dynamic/private";
 import { mintToken } from "./jwt.js";
@@ -12,7 +13,7 @@ export const transport = createConnectTransport({ baseUrl });
  * Returns an RPC client with a signed JWT attached to every request.
  * Pass locals.userId from the SvelteKit handle hook.
  */
-export function authenticatedClient<T extends object>(
+export function authenticatedClient<T extends DescService>(
   service: T,
   userId: string
 ) {
@@ -26,7 +27,7 @@ export function authenticatedClient<T extends object>(
       },
     ],
   });
-  return createClient(service as Parameters<typeof createClient>[0], authedTransport);
+  return createClient(service, authedTransport);
 }
 
 export { createClient };

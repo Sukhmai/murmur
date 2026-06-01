@@ -4,6 +4,14 @@ package profile.v1;
 
 option go_package = "github.com/sukhmai/take/internal/gen/profile/v1;profilev1";
 
+message Profile {
+  string id         = 1;
+  string username   = 2;
+  string bio        = 3; // empty if not set
+  string avatar_url = 4; // empty if not set
+  string created_at = 5;
+}
+
 message CreateProfileRequest {
   string username   = 1;
   string bio        = 2; // optional
@@ -11,9 +19,23 @@ message CreateProfileRequest {
 }
 
 message CreateProfileResponse {
-  string id         = 1;
-  string username   = 2;
-  string created_at = 3;
+  Profile profile = 1;
+}
+
+message GetProfileRequest {
+  string profile_id = 1;
+}
+
+message GetProfileResponse {
+  Profile profile = 1;
+}
+
+message GetProfileByUsernameRequest {
+  string username = 1;
+}
+
+message GetProfileByUsernameResponse {
+  Profile profile = 1;
 }
 
 message DeleteProfileRequest {
@@ -22,7 +44,16 @@ message DeleteProfileRequest {
 
 message DeleteProfileResponse {}
 
+message ListProfilesRequest {}
+
+message ListProfilesResponse {
+  repeated Profile profiles = 1;
+}
+
 service ProfileService {
-  rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse) {}
-  rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse) {}
+  rpc CreateProfile(CreateProfileRequest)               returns (CreateProfileResponse)               {}
+  rpc GetProfile(GetProfileRequest)                     returns (GetProfileResponse)                  {}
+  rpc GetProfileByUsername(GetProfileByUsernameRequest) returns (GetProfileByUsernameResponse)        {}
+  rpc DeleteProfile(DeleteProfileRequest)               returns (DeleteProfileResponse)               {}
+  rpc ListProfiles(ListProfilesRequest)                 returns (ListProfilesResponse)                {}
 }

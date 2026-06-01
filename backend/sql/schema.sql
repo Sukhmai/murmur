@@ -1,4 +1,10 @@
+DROP TABLE IF EXISTS community_post_votes;
+DROP TABLE IF EXISTS community_posts;
+DROP TABLE IF EXISTS communities;
+DROP TABLE IF EXISTS atoms;
 DROP TABLE IF EXISTS credentials;
+DROP TABLE IF EXISTS profiles;
+DROP TABLE IF EXISTS resources;
 DROP TABLE IF EXISTS users;
 DROP TYPE IF EXISTS credential_type;
 
@@ -23,10 +29,65 @@ CREATE TABLE profiles (
     id              UUID            PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id         UUID            NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     username        VARCHAR(50)     NOT NULL UNIQUE,
-    bio             TEXT, 
+    bio             TEXT,
     avatar_url      TEXT,
     created_at      TIMESTAMPTZ     NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX ON profiles (user_id);
-CREATE INDEX ON profiles (username);
+
+CREATE TABLE resources (
+    id          UUID            PRIMARY KEY DEFAULT gen_random_uuid(),
+    url         TEXT            NOT NULL UNIQUE,
+    source      TEXT            NOT NULL DEFAULT 'generic',
+    metadata    JSONB           NOT NULL DEFAULT '{}',
+    fetched_at  TIMESTAMPTZ,
+    created_at  TIMESTAMPTZ     NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE atoms (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    profile_id       UUID        REFERENCES profiles(id) ON DELETE SET NULL,
+    text            TEXT,
+    resource_id     UUID        REFERENCES resources(id),
+    quoted_atom_id  UUID        REFERENCES atoms(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    edited_at       TIMESTAMPTZ,
+    CONSTRAINT atom_has_content CHECK (
+        text IS NOT NULL OR resource_id IS NOT NULL OR quoted_atom_id IS NOT NULL
+    ),
+    CONSTRAINT atom_single_source CHECK (
+        NOT (resource_id IS NOT NULL AND quoted_atom_id IS NOT NULL)
+    )
+);
+
+CREATE INDEX ON atoms (profile_id);
+CREATE INDEX ON atoms (resource_id);
+CREATE INDEX ON atoms (quoted_atom_id);
+
+CREATE TABLE communities (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    name            VARCHAR(50) NOT NULL UNIQUE,
+    description     TEXT,
+    created_by      UUID        REFERENCES profiles(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE community_posts (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    atom_id         UUID        NOT NULL REFERENCES atoms(id) ON DELETE CASCADE,
+    community_id    UUID        NOT NULL REFERENCES communities(id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT community_post_unique UNIQUE (atom_id, community_id)
+);
+
+CREATE INDEX ON community_posts (community_id);
+CREATE INDEX ON community_posts (atom_id);
+
+CREATE TABLE community_post_votes (
+    community_post_id   UUID        NOT NULL REFERENCES community_posts(id) ON DELETE CASCADE,
+    profile_id           UUID        NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    vote                SMALLINT    NOT NULL CHECK (vote IN (1, -1)),
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (community_post_id, profile_id)
+);

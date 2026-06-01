@@ -11,6 +11,46 @@ import type { Message } from "@bufbuild/protobuf";
 export declare const file_profile_v1_profile: GenFile;
 
 /**
+ * @generated from message profile.v1.Profile
+ */
+export declare type Profile = Message<"profile.v1.Profile"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string username = 2;
+   */
+  username: string;
+
+  /**
+   * empty if not set
+   *
+   * @generated from field: string bio = 3;
+   */
+  bio: string;
+
+  /**
+   * empty if not set
+   *
+   * @generated from field: string avatar_url = 4;
+   */
+  avatarUrl: string;
+
+  /**
+   * @generated from field: string created_at = 5;
+   */
+  createdAt: string;
+};
+
+/**
+ * Describes the message profile.v1.Profile.
+ * Use `create(ProfileSchema)` to create a new message.
+ */
+export declare const ProfileSchema: GenMessage<Profile>;
+
+/**
  * @generated from message profile.v1.CreateProfileRequest
  */
 export declare type CreateProfileRequest = Message<"profile.v1.CreateProfileRequest"> & {
@@ -45,19 +85,9 @@ export declare const CreateProfileRequestSchema: GenMessage<CreateProfileRequest
  */
 export declare type CreateProfileResponse = Message<"profile.v1.CreateProfileResponse"> & {
   /**
-   * @generated from field: string id = 1;
+   * @generated from field: profile.v1.Profile profile = 1;
    */
-  id: string;
-
-  /**
-   * @generated from field: string username = 2;
-   */
-  username: string;
-
-  /**
-   * @generated from field: string created_at = 3;
-   */
-  createdAt: string;
+  profile?: Profile | undefined;
 };
 
 /**
@@ -65,6 +95,70 @@ export declare type CreateProfileResponse = Message<"profile.v1.CreateProfileRes
  * Use `create(CreateProfileResponseSchema)` to create a new message.
  */
 export declare const CreateProfileResponseSchema: GenMessage<CreateProfileResponse>;
+
+/**
+ * @generated from message profile.v1.GetProfileRequest
+ */
+export declare type GetProfileRequest = Message<"profile.v1.GetProfileRequest"> & {
+  /**
+   * @generated from field: string profile_id = 1;
+   */
+  profileId: string;
+};
+
+/**
+ * Describes the message profile.v1.GetProfileRequest.
+ * Use `create(GetProfileRequestSchema)` to create a new message.
+ */
+export declare const GetProfileRequestSchema: GenMessage<GetProfileRequest>;
+
+/**
+ * @generated from message profile.v1.GetProfileResponse
+ */
+export declare type GetProfileResponse = Message<"profile.v1.GetProfileResponse"> & {
+  /**
+   * @generated from field: profile.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message profile.v1.GetProfileResponse.
+ * Use `create(GetProfileResponseSchema)` to create a new message.
+ */
+export declare const GetProfileResponseSchema: GenMessage<GetProfileResponse>;
+
+/**
+ * @generated from message profile.v1.GetProfileByUsernameRequest
+ */
+export declare type GetProfileByUsernameRequest = Message<"profile.v1.GetProfileByUsernameRequest"> & {
+  /**
+   * @generated from field: string username = 1;
+   */
+  username: string;
+};
+
+/**
+ * Describes the message profile.v1.GetProfileByUsernameRequest.
+ * Use `create(GetProfileByUsernameRequestSchema)` to create a new message.
+ */
+export declare const GetProfileByUsernameRequestSchema: GenMessage<GetProfileByUsernameRequest>;
+
+/**
+ * @generated from message profile.v1.GetProfileByUsernameResponse
+ */
+export declare type GetProfileByUsernameResponse = Message<"profile.v1.GetProfileByUsernameResponse"> & {
+  /**
+   * @generated from field: profile.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message profile.v1.GetProfileByUsernameResponse.
+ * Use `create(GetProfileByUsernameResponseSchema)` to create a new message.
+ */
+export declare const GetProfileByUsernameResponseSchema: GenMessage<GetProfileByUsernameResponse>;
 
 /**
  * @generated from message profile.v1.DeleteProfileRequest
@@ -95,6 +189,34 @@ export declare type DeleteProfileResponse = Message<"profile.v1.DeleteProfileRes
 export declare const DeleteProfileResponseSchema: GenMessage<DeleteProfileResponse>;
 
 /**
+ * @generated from message profile.v1.ListProfilesRequest
+ */
+export declare type ListProfilesRequest = Message<"profile.v1.ListProfilesRequest"> & {
+};
+
+/**
+ * Describes the message profile.v1.ListProfilesRequest.
+ * Use `create(ListProfilesRequestSchema)` to create a new message.
+ */
+export declare const ListProfilesRequestSchema: GenMessage<ListProfilesRequest>;
+
+/**
+ * @generated from message profile.v1.ListProfilesResponse
+ */
+export declare type ListProfilesResponse = Message<"profile.v1.ListProfilesResponse"> & {
+  /**
+   * @generated from field: repeated profile.v1.Profile profiles = 1;
+   */
+  profiles: Profile[];
+};
+
+/**
+ * Describes the message profile.v1.ListProfilesResponse.
+ * Use `create(ListProfilesResponseSchema)` to create a new message.
+ */
+export declare const ListProfilesResponseSchema: GenMessage<ListProfilesResponse>;
+
+/**
  * @generated from service profile.v1.ProfileService
  */
 export declare const ProfileService: GenService<{
@@ -107,12 +229,36 @@ export declare const ProfileService: GenService<{
     output: typeof CreateProfileResponseSchema;
   },
   /**
+   * @generated from rpc profile.v1.ProfileService.GetProfile
+   */
+  getProfile: {
+    methodKind: "unary";
+    input: typeof GetProfileRequestSchema;
+    output: typeof GetProfileResponseSchema;
+  },
+  /**
+   * @generated from rpc profile.v1.ProfileService.GetProfileByUsername
+   */
+  getProfileByUsername: {
+    methodKind: "unary";
+    input: typeof GetProfileByUsernameRequestSchema;
+    output: typeof GetProfileByUsernameResponseSchema;
+  },
+  /**
    * @generated from rpc profile.v1.ProfileService.DeleteProfile
    */
   deleteProfile: {
     methodKind: "unary";
     input: typeof DeleteProfileRequestSchema;
     output: typeof DeleteProfileResponseSchema;
+  },
+  /**
+   * @generated from rpc profile.v1.ProfileService.ListProfiles
+   */
+  listProfiles: {
+    methodKind: "unary";
+    input: typeof ListProfilesRequestSchema;
+    output: typeof ListProfilesResponseSchema;
   },
 }>;
 

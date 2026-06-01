@@ -8,35 +8,84 @@ import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2
  * Describes the file profile/v1/profile.proto.
  */
 export const file_profile_v1_profile = /*@__PURE__*/
-  fileDesc("Chhwcm9maWxlL3YxL3Byb2ZpbGUucHJvdG8SCnByb2ZpbGUudjEiSQoUQ3JlYXRlUHJvZmlsZVJlcXVlc3QSEAoIdXNlcm5hbWUYASABKAkSCwoDYmlvGAIgASgJEhIKCmF2YXRhcl91cmwYAyABKAkiSQoVQ3JlYXRlUHJvZmlsZVJlc3BvbnNlEgoKAmlkGAEgASgJEhAKCHVzZXJuYW1lGAIgASgJEhIKCmNyZWF0ZWRfYXQYAyABKAkiKgoURGVsZXRlUHJvZmlsZVJlcXVlc3QSEgoKcHJvZmlsZV9pZBgBIAEoCSIXChVEZWxldGVQcm9maWxlUmVzcG9uc2UywAEKDlByb2ZpbGVTZXJ2aWNlElYKDUNyZWF0ZVByb2ZpbGUSIC5wcm9maWxlLnYxLkNyZWF0ZVByb2ZpbGVSZXF1ZXN0GiEucHJvZmlsZS52MS5DcmVhdGVQcm9maWxlUmVzcG9uc2UiABJWCg1EZWxldGVQcm9maWxlEiAucHJvZmlsZS52MS5EZWxldGVQcm9maWxlUmVxdWVzdBohLnByb2ZpbGUudjEuRGVsZXRlUHJvZmlsZVJlc3BvbnNlIgBCO1o5Z2l0aHViLmNvbS9zdWtobWFpL3Rha2UvaW50ZXJuYWwvZ2VuL3Byb2ZpbGUvdjE7cHJvZmlsZXYxYgZwcm90bzM");
+  fileDesc("Chhwcm9maWxlL3YxL3Byb2ZpbGUucHJvdG8SCnByb2ZpbGUudjEiXAoHUHJvZmlsZRIKCgJpZBgBIAEoCRIQCgh1c2VybmFtZRgCIAEoCRILCgNiaW8YAyABKAkSEgoKYXZhdGFyX3VybBgEIAEoCRISCgpjcmVhdGVkX2F0GAUgASgJIkkKFENyZWF0ZVByb2ZpbGVSZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJEgsKA2JpbxgCIAEoCRISCgphdmF0YXJfdXJsGAMgASgJIj0KFUNyZWF0ZVByb2ZpbGVSZXNwb25zZRIkCgdwcm9maWxlGAEgASgLMhMucHJvZmlsZS52MS5Qcm9maWxlIicKEUdldFByb2ZpbGVSZXF1ZXN0EhIKCnByb2ZpbGVfaWQYASABKAkiOgoSR2V0UHJvZmlsZVJlc3BvbnNlEiQKB3Byb2ZpbGUYASABKAsyEy5wcm9maWxlLnYxLlByb2ZpbGUiLwobR2V0UHJvZmlsZUJ5VXNlcm5hbWVSZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJIkQKHEdldFByb2ZpbGVCeVVzZXJuYW1lUmVzcG9uc2USJAoHcHJvZmlsZRgBIAEoCzITLnByb2ZpbGUudjEuUHJvZmlsZSIqChREZWxldGVQcm9maWxlUmVxdWVzdBISCgpwcm9maWxlX2lkGAEgASgJIhcKFURlbGV0ZVByb2ZpbGVSZXNwb25zZSIVChNMaXN0UHJvZmlsZXNSZXF1ZXN0Ij0KFExpc3RQcm9maWxlc1Jlc3BvbnNlEiUKCHByb2ZpbGVzGAEgAygLMhMucHJvZmlsZS52MS5Qcm9maWxlMtEDCg5Qcm9maWxlU2VydmljZRJWCg1DcmVhdGVQcm9maWxlEiAucHJvZmlsZS52MS5DcmVhdGVQcm9maWxlUmVxdWVzdBohLnByb2ZpbGUudjEuQ3JlYXRlUHJvZmlsZVJlc3BvbnNlIgASTQoKR2V0UHJvZmlsZRIdLnByb2ZpbGUudjEuR2V0UHJvZmlsZVJlcXVlc3QaHi5wcm9maWxlLnYxLkdldFByb2ZpbGVSZXNwb25zZSIAEmsKFEdldFByb2ZpbGVCeVVzZXJuYW1lEicucHJvZmlsZS52MS5HZXRQcm9maWxlQnlVc2VybmFtZVJlcXVlc3QaKC5wcm9maWxlLnYxLkdldFByb2ZpbGVCeVVzZXJuYW1lUmVzcG9uc2UiABJWCg1EZWxldGVQcm9maWxlEiAucHJvZmlsZS52MS5EZWxldGVQcm9maWxlUmVxdWVzdBohLnByb2ZpbGUudjEuRGVsZXRlUHJvZmlsZVJlc3BvbnNlIgASUwoMTGlzdFByb2ZpbGVzEh8ucHJvZmlsZS52MS5MaXN0UHJvZmlsZXNSZXF1ZXN0GiAucHJvZmlsZS52MS5MaXN0UHJvZmlsZXNSZXNwb25zZSIAQjtaOWdpdGh1Yi5jb20vc3VraG1haS90YWtlL2ludGVybmFsL2dlbi9wcm9maWxlL3YxO3Byb2ZpbGV2MWIGcHJvdG8z");
+
+/**
+ * Describes the message profile.v1.Profile.
+ * Use `create(ProfileSchema)` to create a new message.
+ */
+export const ProfileSchema = /*@__PURE__*/
+  messageDesc(file_profile_v1_profile, 0);
 
 /**
  * Describes the message profile.v1.CreateProfileRequest.
  * Use `create(CreateProfileRequestSchema)` to create a new message.
  */
 export const CreateProfileRequestSchema = /*@__PURE__*/
-  messageDesc(file_profile_v1_profile, 0);
+  messageDesc(file_profile_v1_profile, 1);
 
 /**
  * Describes the message profile.v1.CreateProfileResponse.
  * Use `create(CreateProfileResponseSchema)` to create a new message.
  */
 export const CreateProfileResponseSchema = /*@__PURE__*/
-  messageDesc(file_profile_v1_profile, 1);
+  messageDesc(file_profile_v1_profile, 2);
+
+/**
+ * Describes the message profile.v1.GetProfileRequest.
+ * Use `create(GetProfileRequestSchema)` to create a new message.
+ */
+export const GetProfileRequestSchema = /*@__PURE__*/
+  messageDesc(file_profile_v1_profile, 3);
+
+/**
+ * Describes the message profile.v1.GetProfileResponse.
+ * Use `create(GetProfileResponseSchema)` to create a new message.
+ */
+export const GetProfileResponseSchema = /*@__PURE__*/
+  messageDesc(file_profile_v1_profile, 4);
+
+/**
+ * Describes the message profile.v1.GetProfileByUsernameRequest.
+ * Use `create(GetProfileByUsernameRequestSchema)` to create a new message.
+ */
+export const GetProfileByUsernameRequestSchema = /*@__PURE__*/
+  messageDesc(file_profile_v1_profile, 5);
+
+/**
+ * Describes the message profile.v1.GetProfileByUsernameResponse.
+ * Use `create(GetProfileByUsernameResponseSchema)` to create a new message.
+ */
+export const GetProfileByUsernameResponseSchema = /*@__PURE__*/
+  messageDesc(file_profile_v1_profile, 6);
 
 /**
  * Describes the message profile.v1.DeleteProfileRequest.
  * Use `create(DeleteProfileRequestSchema)` to create a new message.
  */
 export const DeleteProfileRequestSchema = /*@__PURE__*/
-  messageDesc(file_profile_v1_profile, 2);
+  messageDesc(file_profile_v1_profile, 7);
 
 /**
  * Describes the message profile.v1.DeleteProfileResponse.
  * Use `create(DeleteProfileResponseSchema)` to create a new message.
  */
 export const DeleteProfileResponseSchema = /*@__PURE__*/
-  messageDesc(file_profile_v1_profile, 3);
+  messageDesc(file_profile_v1_profile, 8);
+
+/**
+ * Describes the message profile.v1.ListProfilesRequest.
+ * Use `create(ListProfilesRequestSchema)` to create a new message.
+ */
+export const ListProfilesRequestSchema = /*@__PURE__*/
+  messageDesc(file_profile_v1_profile, 9);
+
+/**
+ * Describes the message profile.v1.ListProfilesResponse.
+ * Use `create(ListProfilesResponseSchema)` to create a new message.
+ */
+export const ListProfilesResponseSchema = /*@__PURE__*/
+  messageDesc(file_profile_v1_profile, 10);
 
 /**
  * @generated from service profile.v1.ProfileService

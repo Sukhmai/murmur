@@ -11,6 +11,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/sukhmai/take/internal/auth"
 	"github.com/sukhmai/take/internal/db"
+	atomv1connect "github.com/sukhmai/take/internal/gen/atom/v1/atomv1connect"
 	"github.com/sukhmai/take/internal/gen/hello/v1/hellov1connect"
 	"github.com/sukhmai/take/internal/gen/profile/v1/profilev1connect"
 	"github.com/sukhmai/take/internal/gen/user/v1/userv1connect"
@@ -36,21 +37,25 @@ func NewServer(pool *pgxpool.Pool, rdb *redis.Client, rpID, rpOrigin string, jwt
 
 	challenges := store.NewChallengeStore(rdb)
 	authOptionalInterceptor := auth.NewOptionalInterceptor(jwtSecret)
-	authRequiredInterceptor := auth.NewRequiredInterceptor(jwtSecret)
+	loggingInterceptor := newLoggingInterceptor()
 
 	mux := http.NewServeMux()
 	mux.Handle(hellov1connect.NewHelloServiceHandler(&HelloHandler{},
-		connect.WithInterceptors(authOptionalInterceptor),
+		connect.WithInterceptors(loggingInterceptor, authOptionalInterceptor),
 	))
 	mux.Handle(userv1connect.NewUserServiceHandler(&UserHandler{
 		pool:       pool,
 		db:         queries,
 		webauthn:   wn,
 		challenges: challenges,
-	}))
+	}, connect.WithInterceptors(loggingInterceptor)))
 	mux.Handle(profilev1connect.NewProfileServiceHandler(&ProfileHandler{
 		db: queries,
-	}, connect.WithInterceptors(authRequiredInterceptor)))
+	}, connect.WithInterceptors(loggingInterceptor, authOptionalInterceptor)))
+	mux.Handle(atomv1connect.NewAtomServiceHandler(&AtomHandler{
+		db:  queries,
+		rdb: rdb,
+	}, connect.WithInterceptors(loggingInterceptor, authOptionalInterceptor)))
 
 	handler := middleware.Logger(middleware.Recoverer(mux))
 

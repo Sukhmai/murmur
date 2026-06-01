@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package atom.v1;
+
+import "resource/v1/resource.proto";
+
+option go_package = "github.com/sukhmai/take/internal/gen/atom/v1;atomv1";
+
+// Resource is embedded in an Atom response so the frontend never needs a
+// separate call to fetch display metadata.
+message Resource {
+  string id     = 1;
+  string url    = 2;
+  string source = 3;
+  // metadata is populated once the worker has fetched it (fetched = true).
+  // The active oneof case is determined by source.
+  oneof metadata {
+    resource.v1.SpotifyTrackMetadata spotify_track = 4;
+  }
+  bool fetched = 5;
+}
+
+message Atom {
+  string   id             = 1;
+  string   profile_id     = 2;
+  string   text           = 3; // optional
+  Resource resource       = 4; // set when atom was created with a URL
+  string   quoted_atom_id = 5; // set when atom quotes another atom
+  string   created_at     = 6;
+  string   edited_at      = 7; // empty if never edited
+}
+
+message CreateAtomRequest {
+  string profile_id = 1;
+  string text       = 2; // optional alongside source
+  oneof source {
+    string resource_url    = 3;
+    string quoted_atom_id  = 4;
+  }
+}
+
+message CreateAtomResponse {
+  Atom atom = 1;
+}
+
+message GetAtomRequest {
+  string atom_id = 1;
+}
+
+message GetAtomResponse {
+  Atom atom = 1;
+}
+
+message ListAtomsByProfileRequest {
+  string profile_id  = 1;
+  // Cursor fields from the last atom in the previous page.
+  // Omit on the first request.
+  string cursor_time = 2; // RFC3339 timestamp
+  string cursor_id   = 3; // atom UUID
+  int32  page_size   = 4; // defaults to 20 if 0
+}
+
+message ListAtomsByProfileResponse {
+  repeated Atom atoms         = 1;
+  bool          has_next_page = 2;
+}
+
+message DeleteAtomRequest {
+  string atom_id    = 1;
+  string profile_id = 2;
+}
+
+message DeleteAtomResponse {}
+
+service AtomService {
+  rpc CreateAtom(CreateAtomRequest)               returns (CreateAtomResponse)           {}
+  rpc GetAtom(GetAtomRequest)                     returns (GetAtomResponse)              {}
+  rpc ListAtomsByProfile(ListAtomsByProfileRequest) returns (ListAtomsByProfileResponse) {}
+  rpc DeleteAtom(DeleteAtomRequest)               returns (DeleteAtomResponse)           {}
+}
