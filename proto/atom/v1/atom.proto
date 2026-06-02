@@ -28,6 +28,7 @@ message Atom {
   string   quoted_atom_id = 5; // set when atom quotes another atom
   string   created_at     = 6;
   string   edited_at      = 7; // empty if never edited
+  string   layout         = 8; // "compact" | "stacked" | "landscape", defaults to "compact"
 }
 
 message CreateAtomRequest {
@@ -37,6 +38,7 @@ message CreateAtomRequest {
     string resource_url    = 3;
     string quoted_atom_id  = 4;
   }
+  string layout = 5; // "compact" | "stacked" | "landscape"
 }
 
 message CreateAtomResponse {

@@ -105,6 +105,13 @@ export declare type Atom = Message<"atom.v1.Atom"> & {
    * @generated from field: string edited_at = 7;
    */
   editedAt: string;
+
+  /**
+   * "compact" | "stacked" | "landscape", defaults to "compact"
+   *
+   * @generated from field: string layout = 8;
+   */
+  layout: string;
 };
 
 /**
@@ -145,6 +152,13 @@ export declare type CreateAtomRequest = Message<"atom.v1.CreateAtomRequest"> & {
     value: string;
     case: "quotedAtomId";
   } | { case: undefined; value?: undefined };
+
+  /**
+   * "compact" | "stacked" | "landscape"
+   *
+   * @generated from field: string layout = 5;
+   */
+  layout: string;
 };
 
 /**

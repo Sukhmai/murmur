@@ -32,7 +32,7 @@ type SpotifyTrackMetadata struct {
 	Album         string                 `protobuf:"bytes,4,opt,name=album,proto3" json:"album,omitempty"`
 	CoverUrl      string                 `protobuf:"bytes,5,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`
 	DurationMs    int32                  `protobuf:"varint,6,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
-	PreviewUrl    string                 `protobuf:"bytes,7,opt,name=preview_url,json=previewUrl,proto3" json:"preview_url,omitempty"`
+	DeezerTrackId string                 `protobuf:"bytes,7,opt,name=deezer_track_id,json=deezerTrackId,proto3" json:"deezer_track_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -109,9 +109,9 @@ func (x *SpotifyTrackMetadata) GetDurationMs() int32 {
 	return 0
 }
 
-func (x *SpotifyTrackMetadata) GetPreviewUrl() string {
+func (x *SpotifyTrackMetadata) GetDeezerTrackId() string {
 	if x != nil {
-		return x.PreviewUrl
+		return x.DeezerTrackId
 	}
 	return ""
 }
@@ -120,7 +120,7 @@ var File_resource_v1_resource_proto protoreflect.FileDescriptor
 
 const file_resource_v1_resource_proto_rawDesc = "" +
 	"\n" +
-	"\x1aresource/v1/resource.proto\x12\vresource.v1\"\xd6\x01\n" +
+	"\x1aresource/v1/resource.proto\x12\vresource.v1\"\xdd\x01\n" +
 	"\x14SpotifyTrackMetadata\x12\x1b\n" +
 	"\tembed_url\x18\x01 \x01(\tR\bembedUrl\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
@@ -128,9 +128,8 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\x05album\x18\x04 \x01(\tR\x05album\x12\x1b\n" +
 	"\tcover_url\x18\x05 \x01(\tR\bcoverUrl\x12\x1f\n" +
 	"\vduration_ms\x18\x06 \x01(\x05R\n" +
-	"durationMs\x12\x1f\n" +
-	"\vpreview_url\x18\a \x01(\tR\n" +
-	"previewUrlB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
+	"durationMs\x12&\n" +
+	"\x0fdeezer_track_id\x18\a \x01(\tR\rdeezerTrackIdB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
 
 var (
 	file_resource_v1_resource_proto_rawDescOnce sync.Once

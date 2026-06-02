@@ -12,9 +12,9 @@ import (
 )
 
 const createAtom = `-- name: CreateAtom :one
-INSERT INTO atoms (profile_id, text, resource_id, quoted_atom_id)
-VALUES ($1, $2, $3, $4)
-RETURNING id, profile_id, text, resource_id, quoted_atom_id, created_at, edited_at
+INSERT INTO atoms (profile_id, text, resource_id, quoted_atom_id, layout)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, profile_id, text, resource_id, quoted_atom_id, layout, created_at, edited_at
 `
 
 type CreateAtomParams struct {
@@ -22,6 +22,7 @@ type CreateAtomParams struct {
 	Text         pgtype.Text
 	ResourceID   pgtype.UUID
 	QuotedAtomID pgtype.UUID
+	Layout       string
 }
 
 func (q *Queries) CreateAtom(ctx context.Context, arg CreateAtomParams) (*Atom, error) {
@@ -30,6 +31,7 @@ func (q *Queries) CreateAtom(ctx context.Context, arg CreateAtomParams) (*Atom, 
 		arg.Text,
 		arg.ResourceID,
 		arg.QuotedAtomID,
+		arg.Layout,
 	)
 	var i Atom
 	err := row.Scan(
@@ -38,6 +40,7 @@ func (q *Queries) CreateAtom(ctx context.Context, arg CreateAtomParams) (*Atom, 
 		&i.Text,
 		&i.ResourceID,
 		&i.QuotedAtomID,
+		&i.Layout,
 		&i.CreatedAt,
 		&i.EditedAt,
 	)
@@ -65,6 +68,7 @@ SELECT
   a.profile_id,
   a.text,
   a.quoted_atom_id,
+  a.layout,
   a.created_at,
   a.edited_at,
   r.id       AS resource_id,
@@ -82,6 +86,7 @@ type GetAtomRow struct {
 	ProfileID         pgtype.UUID
 	Text              pgtype.Text
 	QuotedAtomID      pgtype.UUID
+	Layout            string
 	CreatedAt         pgtype.Timestamptz
 	EditedAt          pgtype.Timestamptz
 	ResourceID        pgtype.UUID
@@ -99,6 +104,7 @@ func (q *Queries) GetAtom(ctx context.Context, id pgtype.UUID) (*GetAtomRow, err
 		&i.ProfileID,
 		&i.Text,
 		&i.QuotedAtomID,
+		&i.Layout,
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.ResourceID,
@@ -116,6 +122,7 @@ SELECT
   a.profile_id,
   a.text,
   a.quoted_atom_id,
+  a.layout,
   a.created_at,
   a.edited_at,
   r.id       AS resource_id,
@@ -146,6 +153,7 @@ type ListAtomsByProfileRow struct {
 	ProfileID         pgtype.UUID
 	Text              pgtype.Text
 	QuotedAtomID      pgtype.UUID
+	Layout            string
 	CreatedAt         pgtype.Timestamptz
 	EditedAt          pgtype.Timestamptz
 	ResourceID        pgtype.UUID
@@ -174,6 +182,7 @@ func (q *Queries) ListAtomsByProfile(ctx context.Context, arg ListAtomsByProfile
 			&i.ProfileID,
 			&i.Text,
 			&i.QuotedAtomID,
+			&i.Layout,
 			&i.CreatedAt,
 			&i.EditedAt,
 			&i.ResourceID,

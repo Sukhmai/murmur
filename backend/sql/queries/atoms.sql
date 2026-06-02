@@ -1,6 +1,6 @@
 -- name: CreateAtom :one
-INSERT INTO atoms (profile_id, text, resource_id, quoted_atom_id)
-VALUES ($1, $2, $3, $4)
+INSERT INTO atoms (profile_id, text, resource_id, quoted_atom_id, layout)
+VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: GetAtom :one
@@ -9,6 +9,7 @@ SELECT
   a.profile_id,
   a.text,
   a.quoted_atom_id,
+  a.layout,
   a.created_at,
   a.edited_at,
   r.id       AS resource_id,
@@ -26,6 +27,7 @@ SELECT
   a.profile_id,
   a.text,
   a.quoted_atom_id,
+  a.layout,
   a.created_at,
   a.edited_at,
   r.id       AS resource_id,

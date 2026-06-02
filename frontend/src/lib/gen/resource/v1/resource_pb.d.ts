@@ -49,9 +49,9 @@ export declare type SpotifyTrackMetadata = Message<"resource.v1.SpotifyTrackMeta
   durationMs: number;
 
   /**
-   * @generated from field: string preview_url = 7;
+   * @generated from field: string deezer_track_id = 7;
    */
-  previewUrl: string;
+  deezerTrackId: string;
 };
 
 /**

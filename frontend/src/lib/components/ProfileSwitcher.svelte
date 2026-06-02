@@ -117,7 +117,7 @@
     flex-direction: column;
     align-items: stretch;
     overflow: hidden;
-    max-width: 3.75rem;
+    max-width: 4rem;
     transition:
       max-width 0.25s ease,
       border-color 0.2s,

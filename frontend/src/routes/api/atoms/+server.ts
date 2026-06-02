@@ -6,10 +6,11 @@ export async function POST({ request, locals }) {
   if (!locals.userId) error(401, "Unauthorized");
 
   const body = await request.json();
-  const { profileId, url, text } = body as {
+  const { profileId, url, text, layout } = body as {
     profileId: string;
     url?: string;
     text?: string;
+    layout?: string;
   };
 
   if (!profileId) error(400, "profileId is required");
@@ -20,6 +21,7 @@ export async function POST({ request, locals }) {
   const reqMsg: Parameters<typeof client.createAtom>[0] = {
     profileId,
     text: text ?? "",
+    layout: layout ?? "compact",
     source: url ? { case: "resourceUrl" as const, value: url } : { case: undefined },
   };
 

@@ -21,6 +21,7 @@ export async function load({ locals, parent }) {
   try {
     const res = await atomClient.listAtomsByProfile({ profileId: profile.id, pageSize: 20 });
     atoms = res.atoms;
+    console.log(atoms)
   } catch {
     // Non-fatal
   }

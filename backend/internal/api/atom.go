@@ -80,11 +80,17 @@ func (h *AtomHandler) CreateAtom(ctx context.Context, req *connect.Request[atomv
 		}
 	}
 
+	layout := req.Msg.Layout
+	if layout == "" {
+		layout = "compact"
+	}
+
 	atom, err := h.db.CreateAtom(ctx, db.CreateAtomParams{
 		ProfileID:    profileID,
 		Text:         pgtype.Text{String: req.Msg.Text, Valid: hasText},
 		ResourceID:   resourceID,
 		QuotedAtomID: quotedAtomID,
+		Layout:       layout,
 	})
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
@@ -239,6 +245,7 @@ func listAtomRowToProto(row *db.ListAtomsByProfileRow) *atomv1.Atom {
 		Id:        row.ID.String(),
 		ProfileId: row.ProfileID.String(),
 		Text:      row.Text.String,
+		Layout:    row.Layout,
 		CreatedAt: row.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
 	}
 	if row.EditedAt.Valid {
@@ -266,6 +273,7 @@ func atomRowToProto(row *db.GetAtomRow) *atomv1.Atom {
 		Id:        row.ID.String(),
 		ProfileId: row.ProfileID.String(),
 		Text:      row.Text.String,
+		Layout:    row.Layout,
 		CreatedAt: row.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
 	}
 	if row.EditedAt.Valid {

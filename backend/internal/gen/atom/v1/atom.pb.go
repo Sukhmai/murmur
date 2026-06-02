@@ -134,6 +134,7 @@ type Atom struct {
 	QuotedAtomId  string                 `protobuf:"bytes,5,opt,name=quoted_atom_id,json=quotedAtomId,proto3" json:"quoted_atom_id,omitempty"` // set when atom quotes another atom
 	CreatedAt     string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	EditedAt      string                 `protobuf:"bytes,7,opt,name=edited_at,json=editedAt,proto3" json:"edited_at,omitempty"` // empty if never edited
+	Layout        string                 `protobuf:"bytes,8,opt,name=layout,proto3" json:"layout,omitempty"`                     // "compact" | "stacked" | "landscape", defaults to "compact"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -217,6 +218,13 @@ func (x *Atom) GetEditedAt() string {
 	return ""
 }
 
+func (x *Atom) GetLayout() string {
+	if x != nil {
+		return x.Layout
+	}
+	return ""
+}
+
 type CreateAtomRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	ProfileId string                 `protobuf:"bytes,1,opt,name=profile_id,json=profileId,proto3" json:"profile_id,omitempty"`
@@ -226,6 +234,7 @@ type CreateAtomRequest struct {
 	//	*CreateAtomRequest_ResourceUrl
 	//	*CreateAtomRequest_QuotedAtomId
 	Source        isCreateAtomRequest_Source `protobuf_oneof:"source"`
+	Layout        string                     `protobuf:"bytes,5,opt,name=layout,proto3" json:"layout,omitempty"` // "compact" | "stacked" | "landscape"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -295,6 +304,13 @@ func (x *CreateAtomRequest) GetQuotedAtomId() string {
 		if x, ok := x.Source.(*CreateAtomRequest_QuotedAtomId); ok {
 			return x.QuotedAtomId
 		}
+	}
+	return ""
+}
+
+func (x *CreateAtomRequest) GetLayout() string {
+	if x != nil {
+		return x.Layout
 	}
 	return ""
 }
@@ -669,7 +685,7 @@ const file_atom_v1_atom_proto_rawDesc = "" +
 	"\rspotify_track\x18\x04 \x01(\v2!.resource.v1.SpotifyTrackMetadataH\x00R\fspotifyTrack\x12\x18\n" +
 	"\afetched\x18\x05 \x01(\bR\afetchedB\n" +
 	"\n" +
-	"\bmetadata\"\xda\x01\n" +
+	"\bmetadata\"\xf2\x01\n" +
 	"\x04Atom\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -679,13 +695,15 @@ const file_atom_v1_atom_proto_rawDesc = "" +
 	"\x0equoted_atom_id\x18\x05 \x01(\tR\fquotedAtomId\x12\x1d\n" +
 	"\n" +
 	"created_at\x18\x06 \x01(\tR\tcreatedAt\x12\x1b\n" +
-	"\tedited_at\x18\a \x01(\tR\beditedAt\"\x9d\x01\n" +
+	"\tedited_at\x18\a \x01(\tR\beditedAt\x12\x16\n" +
+	"\x06layout\x18\b \x01(\tR\x06layout\"\xb5\x01\n" +
 	"\x11CreateAtomRequest\x12\x1d\n" +
 	"\n" +
 	"profile_id\x18\x01 \x01(\tR\tprofileId\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12#\n" +
 	"\fresource_url\x18\x03 \x01(\tH\x00R\vresourceUrl\x12&\n" +
-	"\x0equoted_atom_id\x18\x04 \x01(\tH\x00R\fquotedAtomIdB\b\n" +
+	"\x0equoted_atom_id\x18\x04 \x01(\tH\x00R\fquotedAtomId\x12\x16\n" +
+	"\x06layout\x18\x05 \x01(\tR\x06layoutB\b\n" +
 	"\x06source\"7\n" +
 	"\x12CreateAtomResponse\x12!\n" +
 	"\x04atom\x18\x01 \x01(\v2\r.atom.v1.AtomR\x04atom\")\n" +

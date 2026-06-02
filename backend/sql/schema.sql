@@ -51,6 +51,7 @@ CREATE TABLE atoms (
     text            TEXT,
     resource_id     UUID        REFERENCES resources(id),
     quoted_atom_id  UUID        REFERENCES atoms(id) ON DELETE SET NULL,
+    layout          VARCHAR(20) NOT NULL DEFAULT 'compact',
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     edited_at       TIMESTAMPTZ,
     CONSTRAINT atom_has_content CHECK (

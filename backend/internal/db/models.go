@@ -61,6 +61,7 @@ type Atom struct {
 	Text         pgtype.Text
 	ResourceID   pgtype.UUID
 	QuotedAtomID pgtype.UUID
+	Layout       string
 	CreatedAt    pgtype.Timestamptz
 	EditedAt     pgtype.Timestamptz
 }
