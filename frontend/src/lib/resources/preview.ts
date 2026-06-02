@@ -1,0 +1,128 @@
+// Source-agnostic compose-time preview helpers. ComposeButton uses these so it
+// carries no per-source logic. To add a new resource type:
+//   1. Add a union arm to NormalizedPreview (ResourceSource updates automatically)
+//   2. Add an entry to URL_PATTERNS (set clientFetch if the source has oembed)
+//   3. Add a case to buildPreviewMetadata
+
+import { create } from "@bufbuild/protobuf";
+import {
+  SpotifyTrackMetadataSchema,
+  MovieMetadataSchema,
+  BookMetadataSchema,
+} from "$lib/gen/resource/v1/resource_pb.js";
+
+// Each arm carries exactly the fields its source needs — no optional bleed-over
+// between sources. ResourceSource is derived so adding a union arm is the only
+// place the type needs to change.
+export type NormalizedPreview =
+  | { source: "spotify";    coverUrl: string; title: string; artist: string }
+  | { source: "letterboxd"; coverUrl: string; title: string; releaseYear: number; director: string }
+  | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number };
+
+export type ResourceSource = NormalizedPreview["source"];
+
+type SourcePattern = {
+  source: ResourceSource;
+  re: RegExp;
+  // Present when the source supports oembed (client-side fetch). Absent sources
+  // go through the server /api/preview endpoint.
+  clientFetch?: (url: string) => Promise<NormalizedPreview | null>;
+};
+
+// Per-source URL recognizers. Mirrors the backend's DetectSource.
+// Adding an entry here is the only change needed to wire up preview fetching.
+const URL_PATTERNS: SourcePattern[] = [
+  { source: "spotify",    re: /https?:\/\/open\.spotify\.com\/track\/[^\s]+/, clientFetch: fetchSpotifyPreview },
+  { source: "letterboxd", re: /https?:\/\/(?:[\w.-]*letterboxd\.com\/film\/[^\s]+|boxd\.it\/[^\s]+)/ },
+  { source: "goodreads",  re: /https?:\/\/(?:www\.)?goodreads\.com\/(?:[a-z]{2}\/)?book\/show\/[^\s]+/ },
+];
+
+export function detectSource(url: string): ResourceSource | null {
+  return URL_PATTERNS.find((p) => p.re.test(url))?.source ?? null;
+}
+
+// extractResourceUrl pulls the first recognized resource URL out of free text,
+// returning it, the remaining text, and its source.
+export function extractResourceUrl(
+  text: string
+): { url: string; rest: string; source: ResourceSource } | null {
+  for (const { source, re } of URL_PATTERNS) {
+    const m = text.match(re);
+    if (m) return { url: m[0], rest: text.replace(m[0], "").trim(), source };
+  }
+  return null;
+}
+
+// fetchPreview returns a normalized preview, or null on failure. Sources with
+// a clientFetch are fetched in the browser (lowest latency); others go through
+// the server endpoint (CORS / scraping / API keys).
+export async function fetchPreview(
+  url: string,
+  source: ResourceSource
+): Promise<NormalizedPreview | null> {
+  const pattern = URL_PATTERNS.find((p) => p.source === source);
+  if (!pattern) return null;
+  if (pattern.clientFetch) return pattern.clientFetch(url);
+  return fetchServerPreview(url, source);
+}
+
+async function fetchSpotifyPreview(url: string): Promise<NormalizedPreview | null> {
+  try {
+    const res = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    return {
+      source: "spotify" as const,
+      coverUrl: body.thumbnail_url ?? "",
+      title: body.title ?? "",
+      artist: body.author_name ?? "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchServerPreview(url: string, source: ResourceSource): Promise<NormalizedPreview | null> {
+  try {
+    const res = await fetch(`/api/preview?url=${encodeURIComponent(url)}&source=${source}`);
+    if (!res.ok) return null;
+    return (await res.json()) as NormalizedPreview;
+  } catch {
+    return null;
+  }
+}
+
+// buildPreviewMetadata maps a normalized preview to the Resource.metadata oneof
+// so the optimistic atom renders identically to the posted one.
+export function buildPreviewMetadata(p: NormalizedPreview) {
+  if (p.source === "spotify") {
+    return {
+      case: "spotifyTrack" as const,
+      value: create(SpotifyTrackMetadataSchema, {
+        title: p.title,
+        artist: p.artist,
+        coverUrl: p.coverUrl,
+      }),
+    };
+  }
+  if (p.source === "goodreads") {
+    return {
+      case: "book" as const,
+      value: create(BookMetadataSchema, {
+        title: p.title,
+        coverUrl: p.coverUrl,
+        author: p.author,
+        publicationYear: p.publicationYear,
+      }),
+    };
+  }
+  return {
+    case: "movie" as const,
+    value: create(MovieMetadataSchema, {
+      title: p.title,
+      posterUrl: p.coverUrl,
+      releaseYear: p.releaseYear,
+      director: p.director,
+    }),
+  };
+}

@@ -2,6 +2,7 @@ package resource
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -17,6 +18,12 @@ const (
 	SourceGoodreads  Source = "goodreads"
 )
 
+// knownSources is the single allow-list that drives parseSource. Add new
+// Source constants here to keep them in sync.
+var knownSources = []Source{
+	SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads,
+}
+
 // DetectSource derives a Source from a URL. Always returns a valid Source,
 // falling back to SourceGeneric for unrecognised hosts.
 func DetectSource(rawURL string) Source {
@@ -25,7 +32,7 @@ func DetectSource(rawURL string) Source {
 		return SourceSpotify
 	case strings.Contains(rawURL, "youtube.com") || strings.Contains(rawURL, "youtu.be"):
 		return SourceYouTube
-	case strings.Contains(rawURL, "letterboxd.com"):
+	case strings.Contains(rawURL, "letterboxd.com") || strings.Contains(rawURL, "boxd.it"):
 		return SourceLetterboxd
 	case strings.Contains(rawURL, "goodreads.com"):
 		return SourceGoodreads
@@ -38,10 +45,9 @@ func DetectSource(rawURL string) Source {
 // back from the DB. Returns an error if the stored value is unrecognised —
 // that indicates a deployment skew worth surfacing.
 func parseSource(s string) (Source, error) {
-	switch Source(s) {
-	case SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads:
-		return Source(s), nil
-	default:
-		return "", fmt.Errorf("resource: unknown source %q stored in DB", s)
+	src := Source(s)
+	if slices.Contains(knownSources, src) {
+		return src, nil
 	}
+	return "", fmt.Errorf("resource: unknown source %q stored in DB", s)
 }

@@ -1,0 +1,130 @@
+import { json, error } from "@sveltejs/kit";
+import { env } from "$env/dynamic/private";
+import type { RequestHandler } from "./$types";
+import type { ResourceSource } from "$lib/resources/preview.js";
+
+// Server-side preview endpoint. The client passes ?url=...&source=... so we
+// route to the right handler without re-detecting the source. To add a new
+// server-side source, implement a handler and add it to HANDLERS.
+
+type Handler = (url: string, fetch: typeof globalThis.fetch) => Promise<Response>;
+
+const HANDLERS: Record<string, Handler> = {
+  letterboxd: handleLetterboxd,
+  goodreads: handleGoodreads,
+};
+
+export const GET: RequestHandler = async ({ url, fetch }) => {
+  const target = url.searchParams.get("url");
+  const source = url.searchParams.get("source") as ResourceSource | null;
+  if (!target) error(400, "url is required");
+  if (!source || !HANDLERS[source]) error(400, "unsupported source");
+  return HANDLERS[source](target, fetch);
+};
+
+async function handleLetterboxd(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const TMDB = "https://api.themoviedb.org/3";
+  const IMG = "https://image.tmdb.org/t/p/w500";
+
+  const token = env.TMDB_ACCESS_TOKEN;
+  if (!token) error(500, "TMDB not configured");
+  const auth = {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  };
+
+  // Resolve boxd.it short links to the canonical /film/ URL, then parse the slug.
+  const filmUrl = await resolveFilmUrl(target, fetch);
+  const { title: query, year } = parseFilmSlug(filmUrl);
+  if (!query) error(422, "could not parse film from url");
+
+  const searchUrl =
+    `${TMDB}/search/movie?query=${encodeURIComponent(query)}` +
+    (year ? `&year=${year}` : "");
+  const sres = await fetch(searchUrl, auth);
+  if (!sres.ok) error(502, "tmdb search failed");
+  const hit = (await sres.json())?.results?.[0];
+  if (!hit) error(404, "movie not found");
+
+  const dres = await fetch(`${TMDB}/movie/${hit.id}?append_to_response=credits`, auth);
+  const movie = dres.ok ? await dres.json() : hit;
+
+  const director =
+    movie.credits?.crew?.find((c: { job: string }) => c.job === "Director")?.name ?? "";
+  const releaseYear = Number((movie.release_date ?? "").slice(0, 4)) || 0;
+
+  return json({
+    source: "letterboxd",
+    coverUrl: movie.poster_path ? IMG + movie.poster_path : "",
+    title: movie.title ?? "",
+    releaseYear,
+    director,
+  });
+}
+
+// resolveFilmUrl follows a boxd.it short link to its canonical letterboxd.com
+// /film/ URL. The final page may be Cloudflare-blocked, but res.url still
+// reflects the resolved location.
+async function resolveFilmUrl(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<string> {
+  if (target.includes("/film/")) return target;
+  try {
+    const res = await fetch(target, { redirect: "follow" });
+    return res.url || target;
+  } catch {
+    return target;
+  }
+}
+
+// parseFilmSlug extracts a searchable title and year from a Letterboxd film URL.
+// e.g. https://letterboxd.com/film/backrooms-2026/ → { title: "backrooms", year: "2026" }
+function parseFilmSlug(filmUrl: string): { title: string; year: string } {
+  const i = filmUrl.indexOf("/film/");
+  if (i === -1) return { title: "", year: "" };
+  const slug = filmUrl.slice(i + "/film/".length).split("/")[0];
+  if (!slug) return { title: "", year: "" };
+
+  const parts = slug.split("-");
+  let year = "";
+  if (parts.length > 1 && /^\d{4}$/.test(parts[parts.length - 1])) {
+    year = parts.pop()!;
+  }
+  return { title: parts.join(" "), year };
+}
+
+// handleGoodreads fetches a fast book preview from Open Library (no API key needed).
+async function handleGoodreads(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const m = target.match(/\/book\/show\/\d+-([^/?#]+)/);
+  if (!m) error(422, "could not parse book title from url");
+  const title = m[1].replace(/-/g, " ");
+
+  const olUrl =
+    `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}` +
+    `&fields=title,author_name,first_publish_year,cover_i&limit=1`;
+
+  const res = await fetch(olUrl, { headers: { Accept: "application/json" } });
+  if (!res.ok) error(502, "open library request failed");
+
+  const data = await res.json();
+  const doc = data?.docs?.[0];
+  if (!doc) error(404, "book not found");
+
+  const coverUrl = doc.cover_i
+    ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`
+    : "";
+
+  return json({
+    source: "goodreads",
+    coverUrl,
+    title: doc.title ?? "",
+    author: doc.author_name?.[0] ?? "",
+    publicationYear: doc.first_publish_year ?? 0,
+  });
+}

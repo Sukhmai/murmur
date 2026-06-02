@@ -5,21 +5,26 @@
   import { addPendingAtom, removePendingAtom, updatePendingAtom } from "$lib/stores/pendingAtoms.js";
   import AtomCard from "$lib/components/AtomCard.svelte";
   import { AtomSchema, ResourceSchema } from "$lib/gen/atom/v1/atom_pb.js";
-  import { SpotifyTrackMetadataSchema } from "$lib/gen/resource/v1/resource_pb.js";
+  import {
+    extractResourceUrl,
+    fetchPreview,
+    buildPreviewMetadata,
+    type ResourceSource,
+    type NormalizedPreview,
+  } from "$lib/resources/preview.js";
 
   let open = $state(false);
   let rawInput = $state("");
   let textInput = $state("");
   let urlInput = $state("");
   let selectedLayout = $state<"compact" | "stacked" | "landscape">("compact");
-  let previewCoverUrl = $state("");
-  let previewTitle = $state("");
-  let previewArtist = $state("");
+  let previewSource = $state<ResourceSource | null>(null);
+  let preview = $state<NormalizedPreview | null>(null);
   let previewLoading = $state(false);
   let submitting = $state(false);
   let error = $state<string | null>(null);
 
-  const hasPreview = $derived(!!previewCoverUrl || !!previewTitle);
+  const hasPreview = $derived(!!preview);
   const inPreviewMode = $derived(!!urlInput);
   const canSubmit = $derived(
     !submitting && (urlInput.trim() !== "" || textInput.trim() !== "")
@@ -34,69 +39,29 @@
         ? create(ResourceSchema, {
             id: "preview",
             url: urlInput,
-            source: "spotify",
+            source: previewSource ?? "",
             fetched: hasPreview,
-            metadata: hasPreview
-              ? {
-                  case: "spotifyTrack" as const,
-                  value: create(SpotifyTrackMetadataSchema, {
-                    title: previewTitle,
-                    artist: previewArtist,
-                    coverUrl: previewCoverUrl,
-                  }),
-                }
-              : { case: undefined },
+            metadata: preview ? buildPreviewMetadata(preview) : { case: undefined },
           })
         : undefined,
     })
   );
 
-  function parseSpotifyTrackId(url: string): string | null {
-    try {
-      const u = new URL(url.trim());
-      if (!u.hostname.includes("open.spotify.com")) return null;
-      const parts = u.pathname.split("/").filter(Boolean);
-      if (parts[0] === "track" && parts[1]) return parts[1];
-    } catch {
-      // invalid URL
-    }
-    return null;
-  }
-
-  function extractSpotifyUrl(text: string): { url: string; rest: string } | null {
-    const match = text.match(/https?:\/\/open\.spotify\.com\/track\/[^\s]+/);
-    if (!match) return null;
-    return { url: match[0], rest: text.replace(match[0], "").trim() };
-  }
-
-  async function fetchPreview(url: string) {
-    previewCoverUrl = "";
-    previewTitle = "";
-    previewArtist = "";
+  async function loadPreview(url: string, source: ResourceSource) {
+    preview = null;
     previewLoading = true;
-    try {
-      const res = await fetch(
-        `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`
-      );
-      if (!res.ok) return;
-      const body = await res.json();
-      previewCoverUrl = body.thumbnail_url ?? "";
-      previewTitle = body.title ?? "";
-      previewArtist = body.author_name ?? "";
-    } catch {
-      // silent
-    } finally {
-      previewLoading = false;
-    }
+    preview = await fetchPreview(url, source);
+    previewLoading = false;
   }
 
   function onRawInput() {
-    const extracted = extractSpotifyUrl(rawInput);
+    const extracted = extractResourceUrl(rawInput);
     if (extracted) {
       urlInput = extracted.url;
       textInput = extracted.rest;
+      previewSource = extracted.source;
       rawInput = "";
-      fetchPreview(extracted.url);
+      loadPreview(extracted.url, extracted.source);
     } else {
       textInput = rawInput;
     }
@@ -105,9 +70,8 @@
   function clearUrl() {
     rawInput = textInput;
     urlInput = "";
-    previewCoverUrl = "";
-    previewTitle = "";
-    previewArtist = "";
+    previewSource = null;
+    preview = null;
   }
 
   function close() {
@@ -115,9 +79,8 @@
     rawInput = "";
     textInput = "";
     urlInput = "";
-    previewCoverUrl = "";
-    previewTitle = "";
-    previewArtist = "";
+    previewSource = null;
+    preview = null;
     selectedLayout = "compact";
     error = null;
   }
@@ -159,18 +122,9 @@
             ? create(ResourceSchema, {
                 id: created.resource?.id ?? "",
                 url: urlInput,
-                source: "spotify",
+                source: previewSource ?? "",
                 fetched: true,
-                metadata: previewTitle
-                  ? {
-                      case: "spotifyTrack" as const,
-                      value: create(SpotifyTrackMetadataSchema, {
-                        title: previewTitle,
-                        artist: previewArtist,
-                        coverUrl: previewCoverUrl,
-                      }),
-                    }
-                  : { case: undefined },
+                metadata: preview ? buildPreviewMetadata(preview) : { case: undefined },
               })
             : undefined,
         });
@@ -303,7 +257,7 @@
         <textarea
           bind:value={rawInput}
           oninput={onRawInput}
-          placeholder="Type a note or paste a Spotify link…"
+          placeholder="Type a note or paste a link…"
           rows="3"
           disabled={submitting}
           autofocus
@@ -364,7 +318,7 @@
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 61;
-    width: min(28rem, calc(100vw - 2rem));
+    width: min(28.625rem, calc(100vw - 2rem));
     background: var(--color-bg);
     border: 1.5px solid var(--color-border);
     border-radius: var(--radius-lg);

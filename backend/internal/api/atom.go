@@ -235,6 +235,16 @@ func resourceToProto(id, url, source string, fetched bool, metadata []byte) *ato
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
 			r.Metadata = &atomv1.Resource_SpotifyTrack{SpotifyTrack: &m}
 		}
+	case resource.SourceLetterboxd:
+		var m resourcev1.MovieMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_Movie{Movie: &m}
+		}
+	case resource.SourceGoodreads:
+		var m resourcev1.BookMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_Book{Book: &m}
+		}
 	}
 	return r
 }

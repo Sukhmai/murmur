@@ -8,7 +8,7 @@ import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
  * Describes the file resource/v1/resource.proto.
  */
 export const file_resource_v1_resource = /*@__PURE__*/
-  fileDesc("ChpyZXNvdXJjZS92MS9yZXNvdXJjZS5wcm90bxILcmVzb3VyY2UudjEimAEKFFNwb3RpZnlUcmFja01ldGFkYXRhEhEKCWVtYmVkX3VybBgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZhcnRpc3QYAyABKAkSDQoFYWxidW0YBCABKAkSEQoJY292ZXJfdXJsGAUgASgJEhMKC2R1cmF0aW9uX21zGAYgASgFEhcKD2RlZXplcl90cmFja19pZBgHIAEoCUI9WjtnaXRodWIuY29tL3N1a2htYWkvdGFrZS9pbnRlcm5hbC9nZW4vcmVzb3VyY2UvdjE7cmVzb3VyY2V2MWIGcHJvdG8z");
+  fileDesc("ChpyZXNvdXJjZS92MS9yZXNvdXJjZS5wcm90bxILcmVzb3VyY2UudjEimAEKFFNwb3RpZnlUcmFja01ldGFkYXRhEhEKCWVtYmVkX3VybBgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZhcnRpc3QYAyABKAkSDQoFYWxidW0YBCABKAkSEQoJY292ZXJfdXJsGAUgASgJEhMKC2R1cmF0aW9uX21zGAYgASgFEhcKD2RlZXplcl90cmFja19pZBgHIAEoCSLZAQoNTW92aWVNZXRhZGF0YRISCgpwb3N0ZXJfdXJsGAEgASgJEg0KBXRpdGxlGAIgASgJEhQKDHJlbGVhc2VfeWVhchgDIAEoBRIQCghkaXJlY3RvchgEIAEoCRIOCgZnZW5yZXMYBSADKAkSFwoPcnVudGltZV9taW51dGVzGAYgASgFEhAKCG92ZXJ2aWV3GAcgASgJEhkKEWxldHRlcmJveGRfcmF0aW5nGAggASgBEhYKDmxldHRlcmJveGRfdXJsGAkgASgJEg8KB3RtZGJfaWQYCiABKAkiigEKDEJvb2tNZXRhZGF0YRIRCgljb3Zlcl91cmwYASABKAkSDQoFdGl0bGUYAiABKAkSDgoGYXV0aG9yGAMgASgJEhgKEHB1YmxpY2F0aW9uX3llYXIYBCABKAUSFQoNZ29vZHJlYWRzX3VybBgFIAEoCRIXCg9vcGVuX2xpYnJhcnlfaWQYBiABKAlCPVo7Z2l0aHViLmNvbS9zdWtobWFpL3Rha2UvaW50ZXJuYWwvZ2VuL3Jlc291cmNlL3YxO3Jlc291cmNldjFiBnByb3RvMw");
 
 /**
  * Describes the message resource.v1.SpotifyTrackMetadata.
@@ -16,4 +16,18 @@ export const file_resource_v1_resource = /*@__PURE__*/
  */
 export const SpotifyTrackMetadataSchema = /*@__PURE__*/
   messageDesc(file_resource_v1_resource, 0);
+
+/**
+ * Describes the message resource.v1.MovieMetadata.
+ * Use `create(MovieMetadataSchema)` to create a new message.
+ */
+export const MovieMetadataSchema = /*@__PURE__*/
+  messageDesc(file_resource_v1_resource, 1);
+
+/**
+ * Describes the message resource.v1.BookMetadata.
+ * Use `create(BookMetadataSchema)` to create a new message.
+ */
+export const BookMetadataSchema = /*@__PURE__*/
+  messageDesc(file_resource_v1_resource, 2);
 

@@ -49,8 +49,15 @@ func main() {
 		log.Fatal("SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET are required")
 	}
 
+	tmdbToken := os.Getenv("TMDB_ACCESS_TOKEN")
+	if tmdbToken == "" {
+		log.Fatal("TMDB_ACCESS_TOKEN is required")
+	}
+
 	worker := resource.NewWorker(rdb, db.New(pool)).
-		WithFetcher(resource.SourceSpotify, resource.NewSpotifyFetcher(clientID, clientSecret))
+		WithFetcher(resource.SourceSpotify, resource.NewSpotifyFetcher(clientID, clientSecret)).
+		WithFetcher(resource.SourceLetterboxd, resource.NewLetterboxdFetcher(tmdbToken)).
+		WithFetcher(resource.SourceGoodreads, resource.NewGoodreadsFetcher())
 
 	slog.Info("resource worker starting")
 	if err := worker.Run(ctx); err != nil {

@@ -60,3 +60,118 @@ export declare type SpotifyTrackMetadata = Message<"resource.v1.SpotifyTrackMeta
  */
 export declare const SpotifyTrackMetadataSchema: GenMessage<SpotifyTrackMetadata>;
 
+/**
+ * MovieMetadata is stored in the resource.metadata JSONB column when
+ * source = "letterboxd" and fetched = true, and embedded in the Resource
+ * message returned over the wire. Content (poster, title, year, director,
+ * genres, runtime, overview) comes from TMDB; letterboxd_rating is scraped
+ * best-effort from the Letterboxd page and is 0 when unavailable.
+ *
+ * @generated from message resource.v1.MovieMetadata
+ */
+export declare type MovieMetadata = Message<"resource.v1.MovieMetadata"> & {
+  /**
+   * @generated from field: string poster_url = 1;
+   */
+  posterUrl: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: int32 release_year = 3;
+   */
+  releaseYear: number;
+
+  /**
+   * @generated from field: string director = 4;
+   */
+  director: string;
+
+  /**
+   * @generated from field: repeated string genres = 5;
+   */
+  genres: string[];
+
+  /**
+   * @generated from field: int32 runtime_minutes = 6;
+   */
+  runtimeMinutes: number;
+
+  /**
+   * @generated from field: string overview = 7;
+   */
+  overview: string;
+
+  /**
+   * out of 5; 0 = unavailable
+   *
+   * @generated from field: double letterboxd_rating = 8;
+   */
+  letterboxdRating: number;
+
+  /**
+   * canonical letterboxd.com film URL
+   *
+   * @generated from field: string letterboxd_url = 9;
+   */
+  letterboxdUrl: string;
+
+  /**
+   * @generated from field: string tmdb_id = 10;
+   */
+  tmdbId: string;
+};
+
+/**
+ * Describes the message resource.v1.MovieMetadata.
+ * Use `create(MovieMetadataSchema)` to create a new message.
+ */
+export declare const MovieMetadataSchema: GenMessage<MovieMetadata>;
+
+/**
+ * BookMetadata is stored in the resource.metadata JSONB column when
+ * source = "goodreads" and fetched = true. Content comes from Open Library.
+ *
+ * @generated from message resource.v1.BookMetadata
+ */
+export declare type BookMetadata = Message<"resource.v1.BookMetadata"> & {
+  /**
+   * @generated from field: string cover_url = 1;
+   */
+  coverUrl: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string author = 3;
+   */
+  author: string;
+
+  /**
+   * @generated from field: int32 publication_year = 4;
+   */
+  publicationYear: number;
+
+  /**
+   * @generated from field: string goodreads_url = 5;
+   */
+  goodreadsUrl: string;
+
+  /**
+   * @generated from field: string open_library_id = 6;
+   */
+  openLibraryId: string;
+};
+
+/**
+ * Describes the message resource.v1.BookMetadata.
+ * Use `create(BookMetadataSchema)` to create a new message.
+ */
+export declare const BookMetadataSchema: GenMessage<BookMetadata>;
+

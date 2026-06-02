@@ -1,5 +1,12 @@
 <script lang="ts">
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
+  import type { ResourceSource } from "$lib/resources/preview.js";
+
+  const SOURCE_LABEL: Record<ResourceSource, string> = {
+    spotify:    "Spotify",
+    letterboxd: "Letterboxd",
+    goodreads:  "Goodreads",
+  };
 
   let {
     atom,
@@ -11,11 +18,62 @@
     bindText?: string;
   } = $props();
 
-  const track = $derived(
-    atom.resource?.metadata.case === "spotifyTrack"
-      ? atom.resource.metadata.value
-      : null
-  );
+  type CardView = {
+    source: "spotify" | "letterboxd" | "goodreads";
+    coverUrl: string;
+    title: string;
+    subtitle: string;
+    externalUrl?: string;
+    deezerTrackId?: string; // spotify only
+    rating?: number; // letterboxd only (out of 5)
+  };
+
+  // Normalize whichever resource metadata case is active into one view-model so
+  // the snippets below stay source-agnostic.
+  const view = $derived.by((): CardView | null => {
+    const meta = atom.resource?.metadata;
+    if (meta?.case === "spotifyTrack") {
+      const t = meta.value;
+      // embedUrl is https://open.spotify.com/embed/track/… → strip /embed
+      const externalUrl = t.embedUrl
+        ? t.embedUrl.replace("open.spotify.com/embed/", "open.spotify.com/")
+        : undefined;
+      return {
+        source: "spotify",
+        coverUrl: t.coverUrl,
+        title: t.title,
+        subtitle: t.artist,
+        externalUrl,
+        deezerTrackId: t.deezerTrackId,
+      };
+    }
+    if (meta?.case === "movie") {
+      const m = meta.value;
+      return {
+        source: "letterboxd",
+        coverUrl: m.posterUrl,
+        title: m.title,
+        subtitle: [m.releaseYear ? String(m.releaseYear) : "", m.director]
+          .filter(Boolean)
+          .join(" · "),
+        externalUrl: m.letterboxdUrl || undefined,
+        rating: m.letterboxdRating,
+      };
+    }
+    if (meta?.case === "book") {
+      const b = meta.value;
+      return {
+        source: "goodreads",
+        coverUrl: b.coverUrl,
+        title: b.title,
+        subtitle: [b.publicationYear ? String(b.publicationYear) : "", b.author]
+          .filter(Boolean)
+          .join(" · "),
+        externalUrl: b.goodreadsUrl || undefined,
+      };
+    }
+    return null;
+  });
 
   let playing = $state(false);
   let audio = $state<HTMLAudioElement | undefined>();
@@ -50,49 +108,51 @@
     class:thumb-xl={size === "xl"}
     class:loading={atom.resource && !atom.resource.fetched}
   >
-    {#if track?.coverUrl}
-      <img src={track.coverUrl} alt="{track.title} cover" />
+    {#if view?.coverUrl}
+      <img src={view.coverUrl} alt={view.title} />
     {/if}
   </div>
 {/snippet}
 
 {#snippet metaContent()}
   <div class="meta">
-    {#if track}
-      <span class="track-title">{track.title}</span>
-      <span class="track-artist">{track.artist}</span>
+    {#if view}
+      <span class="track-title">{view.title}</span>
+      <span class="track-artist">{view.subtitle}</span>
     {:else}
       <span class="track-title loading-text">Loading…</span>
     {/if}
 
-    {#if track}
-      <button
-        class="play-btn"
-        onclick={track.deezerTrackId ? togglePlay : undefined}
-        aria-label={playing ? "Pause" : "Play"}
-        disabled={!track.deezerTrackId}
-      >
-        {#if playing}
-          <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14">
-            <rect x="3" y="2" width="3.5" height="12" rx="1"/>
-            <rect x="9.5" y="2" width="3.5" height="12" rx="1"/>
-          </svg>
-        {:else}
-          <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14">
-            <path d="M3 2.5a.5.5 0 0 1 .765-.424l10 5.5a.5.5 0 0 1 0 .848l-10 5.5A.5.5 0 0 1 3 13.5v-11z"/>
-          </svg>
+    {#if view?.source === "spotify"}
+      <div class="actions-row">
+        <button
+          class="play-btn"
+          onclick={view.deezerTrackId ? togglePlay : undefined}
+          aria-label={playing ? "Pause" : "Play"}
+          disabled={!view.deezerTrackId}
+        >
+          {#if playing}
+            <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14">
+              <rect x="3" y="2" width="3.5" height="12" rx="1"/>
+              <rect x="9.5" y="2" width="3.5" height="12" rx="1"/>
+            </svg>
+          {:else}
+            <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14">
+              <path d="M3 2.5a.5.5 0 0 1 .765-.424l10 5.5a.5.5 0 0 1 0 .848l-10 5.5A.5.5 0 0 1 3 13.5v-11z"/>
+            </svg>
+          {/if}
+        </button>
+        {#if view.deezerTrackId}
+          <audio
+            bind:this={audio}
+            src={`/api/preview/${view.deezerTrackId}`}
+            preload="none"
+            onplay={() => (playing = true)}
+            onpause={() => (playing = false)}
+            onended={() => (playing = false)}
+          ></audio>
         {/if}
-      </button>
-      {#if track.deezerTrackId}
-        <audio
-          bind:this={audio}
-          src={`/api/preview/${track.deezerTrackId}`}
-          preload="none"
-          onplay={() => (playing = true)}
-          onpause={() => (playing = false)}
-          onended={() => (playing = false)}
-        ></audio>
-      {/if}
+      </div>
     {/if}
   </div>
 {/snippet}
@@ -118,7 +178,7 @@
   Stacked keeps flex-column since it doesn't need that wrapping behaviour.
 -->
 <div class="card" class:card-flow={layout === "landscape"}>
-  {#if track || (atom.resource && !atom.resource.fetched)}
+  {#if view || (atom.resource && !atom.resource.fetched)}
     {#if layout === "landscape"}
       {@render thumbContent("large")}
       {@render metaContent()}
@@ -139,10 +199,28 @@
   {:else}
     {@render textContent()}
   {/if}
+
+  {#if view?.externalUrl}
+    <a
+      class="source-link"
+      href={view.externalUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Open on {SOURCE_LABEL[view.source]}"
+    >
+      <img
+        src="/logos/{view.source}.svg"
+        alt={SOURCE_LABEL[view.source]}
+        width="20"
+        height="20"
+      />
+    </a>
+  {/if}
 </div>
 
 <style>
   .card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -174,6 +252,23 @@
   /* Meta is already a BFC (flex container) so it sits beside the float */
   .card-flow > .meta {
     margin-bottom: var(--space-1);
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    gap: 0 var(--space-3);
+  }
+
+  .card-flow > .meta .track-title,
+  .card-flow > .meta .track-artist {
+    grid-column: 1;
+  }
+
+  .card-flow > .meta .actions-row {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    margin-top: 0;
   }
 
   /* <p>: normal block (no BFC) — line boxes are shortened beside the float
@@ -265,6 +360,13 @@
     font-size: var(--text-sm);
   }
 
+  .actions-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
   .play-btn {
     width: 2rem;
     height: 2rem;
@@ -276,7 +378,6 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    margin-top: var(--space-2);
     transition: background 0.15s, border-color 0.15s;
     padding: 0;
   }
@@ -284,6 +385,30 @@
   .play-btn:hover {
     background: var(--color-surface);
     border-color: var(--color-border-focus);
+  }
+
+  .rating {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .source-link {
+    position: absolute;
+    bottom: var(--space-2);
+    right: var(--space-2);
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    opacity: 0.3;
+    transition: opacity 0.15s;
+  }
+
+  .source-link:hover {
+    opacity: 0.6;
+  }
+
+  .source-link img {
+    display: block;
   }
 
   /* ── Text ── */

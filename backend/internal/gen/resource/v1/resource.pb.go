@@ -116,6 +116,213 @@ func (x *SpotifyTrackMetadata) GetDeezerTrackId() string {
 	return ""
 }
 
+// MovieMetadata is stored in the resource.metadata JSONB column when
+// source = "letterboxd" and fetched = true, and embedded in the Resource
+// message returned over the wire. Content (poster, title, year, director,
+// genres, runtime, overview) comes from TMDB; letterboxd_rating is scraped
+// best-effort from the Letterboxd page and is 0 when unavailable.
+type MovieMetadata struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	PosterUrl        string                 `protobuf:"bytes,1,opt,name=poster_url,json=posterUrl,proto3" json:"poster_url,omitempty"`
+	Title            string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	ReleaseYear      int32                  `protobuf:"varint,3,opt,name=release_year,json=releaseYear,proto3" json:"release_year,omitempty"`
+	Director         string                 `protobuf:"bytes,4,opt,name=director,proto3" json:"director,omitempty"`
+	Genres           []string               `protobuf:"bytes,5,rep,name=genres,proto3" json:"genres,omitempty"`
+	RuntimeMinutes   int32                  `protobuf:"varint,6,opt,name=runtime_minutes,json=runtimeMinutes,proto3" json:"runtime_minutes,omitempty"`
+	Overview         string                 `protobuf:"bytes,7,opt,name=overview,proto3" json:"overview,omitempty"`
+	LetterboxdRating float64                `protobuf:"fixed64,8,opt,name=letterboxd_rating,json=letterboxdRating,proto3" json:"letterboxd_rating,omitempty"` // out of 5; 0 = unavailable
+	LetterboxdUrl    string                 `protobuf:"bytes,9,opt,name=letterboxd_url,json=letterboxdUrl,proto3" json:"letterboxd_url,omitempty"`            // canonical letterboxd.com film URL
+	TmdbId           string                 `protobuf:"bytes,10,opt,name=tmdb_id,json=tmdbId,proto3" json:"tmdb_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *MovieMetadata) Reset() {
+	*x = MovieMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MovieMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MovieMetadata) ProtoMessage() {}
+
+func (x *MovieMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MovieMetadata.ProtoReflect.Descriptor instead.
+func (*MovieMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *MovieMetadata) GetPosterUrl() string {
+	if x != nil {
+		return x.PosterUrl
+	}
+	return ""
+}
+
+func (x *MovieMetadata) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *MovieMetadata) GetReleaseYear() int32 {
+	if x != nil {
+		return x.ReleaseYear
+	}
+	return 0
+}
+
+func (x *MovieMetadata) GetDirector() string {
+	if x != nil {
+		return x.Director
+	}
+	return ""
+}
+
+func (x *MovieMetadata) GetGenres() []string {
+	if x != nil {
+		return x.Genres
+	}
+	return nil
+}
+
+func (x *MovieMetadata) GetRuntimeMinutes() int32 {
+	if x != nil {
+		return x.RuntimeMinutes
+	}
+	return 0
+}
+
+func (x *MovieMetadata) GetOverview() string {
+	if x != nil {
+		return x.Overview
+	}
+	return ""
+}
+
+func (x *MovieMetadata) GetLetterboxdRating() float64 {
+	if x != nil {
+		return x.LetterboxdRating
+	}
+	return 0
+}
+
+func (x *MovieMetadata) GetLetterboxdUrl() string {
+	if x != nil {
+		return x.LetterboxdUrl
+	}
+	return ""
+}
+
+func (x *MovieMetadata) GetTmdbId() string {
+	if x != nil {
+		return x.TmdbId
+	}
+	return ""
+}
+
+// BookMetadata is stored in the resource.metadata JSONB column when
+// source = "goodreads" and fetched = true. Content comes from Open Library.
+type BookMetadata struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	CoverUrl        string                 `protobuf:"bytes,1,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`
+	Title           string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Author          string                 `protobuf:"bytes,3,opt,name=author,proto3" json:"author,omitempty"`
+	PublicationYear int32                  `protobuf:"varint,4,opt,name=publication_year,json=publicationYear,proto3" json:"publication_year,omitempty"`
+	GoodreadsUrl    string                 `protobuf:"bytes,5,opt,name=goodreads_url,json=goodreadsUrl,proto3" json:"goodreads_url,omitempty"`
+	OpenLibraryId   string                 `protobuf:"bytes,6,opt,name=open_library_id,json=openLibraryId,proto3" json:"open_library_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *BookMetadata) Reset() {
+	*x = BookMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BookMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BookMetadata) ProtoMessage() {}
+
+func (x *BookMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BookMetadata.ProtoReflect.Descriptor instead.
+func (*BookMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *BookMetadata) GetCoverUrl() string {
+	if x != nil {
+		return x.CoverUrl
+	}
+	return ""
+}
+
+func (x *BookMetadata) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *BookMetadata) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *BookMetadata) GetPublicationYear() int32 {
+	if x != nil {
+		return x.PublicationYear
+	}
+	return 0
+}
+
+func (x *BookMetadata) GetGoodreadsUrl() string {
+	if x != nil {
+		return x.GoodreadsUrl
+	}
+	return ""
+}
+
+func (x *BookMetadata) GetOpenLibraryId() string {
+	if x != nil {
+		return x.OpenLibraryId
+	}
+	return ""
+}
+
 var File_resource_v1_resource_proto protoreflect.FileDescriptor
 
 const file_resource_v1_resource_proto_rawDesc = "" +
@@ -129,7 +336,27 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\tcover_url\x18\x05 \x01(\tR\bcoverUrl\x12\x1f\n" +
 	"\vduration_ms\x18\x06 \x01(\x05R\n" +
 	"durationMs\x12&\n" +
-	"\x0fdeezer_track_id\x18\a \x01(\tR\rdeezerTrackIdB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
+	"\x0fdeezer_track_id\x18\a \x01(\tR\rdeezerTrackId\"\xcd\x02\n" +
+	"\rMovieMetadata\x12\x1d\n" +
+	"\n" +
+	"poster_url\x18\x01 \x01(\tR\tposterUrl\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12!\n" +
+	"\frelease_year\x18\x03 \x01(\x05R\vreleaseYear\x12\x1a\n" +
+	"\bdirector\x18\x04 \x01(\tR\bdirector\x12\x16\n" +
+	"\x06genres\x18\x05 \x03(\tR\x06genres\x12'\n" +
+	"\x0fruntime_minutes\x18\x06 \x01(\x05R\x0eruntimeMinutes\x12\x1a\n" +
+	"\boverview\x18\a \x01(\tR\boverview\x12+\n" +
+	"\x11letterboxd_rating\x18\b \x01(\x01R\x10letterboxdRating\x12%\n" +
+	"\x0eletterboxd_url\x18\t \x01(\tR\rletterboxdUrl\x12\x17\n" +
+	"\atmdb_id\x18\n" +
+	" \x01(\tR\x06tmdbId\"\xd1\x01\n" +
+	"\fBookMetadata\x12\x1b\n" +
+	"\tcover_url\x18\x01 \x01(\tR\bcoverUrl\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x16\n" +
+	"\x06author\x18\x03 \x01(\tR\x06author\x12)\n" +
+	"\x10publication_year\x18\x04 \x01(\x05R\x0fpublicationYear\x12#\n" +
+	"\rgoodreads_url\x18\x05 \x01(\tR\fgoodreadsUrl\x12&\n" +
+	"\x0fopen_library_id\x18\x06 \x01(\tR\ropenLibraryIdB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
 
 var (
 	file_resource_v1_resource_proto_rawDescOnce sync.Once
@@ -143,9 +370,11 @@ func file_resource_v1_resource_proto_rawDescGZIP() []byte {
 	return file_resource_v1_resource_proto_rawDescData
 }
 
-var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_resource_v1_resource_proto_goTypes = []any{
 	(*SpotifyTrackMetadata)(nil), // 0: resource.v1.SpotifyTrackMetadata
+	(*MovieMetadata)(nil),        // 1: resource.v1.MovieMetadata
+	(*BookMetadata)(nil),         // 2: resource.v1.BookMetadata
 }
 var file_resource_v1_resource_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -166,7 +395,7 @@ func file_resource_v1_resource_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_resource_v1_resource_proto_rawDesc), len(file_resource_v1_resource_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

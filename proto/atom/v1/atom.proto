@@ -16,6 +16,8 @@ message Resource {
   // The active oneof case is determined by source.
   oneof metadata {
     resource.v1.SpotifyTrackMetadata spotify_track = 4;
+    resource.v1.MovieMetadata        movie         = 6;
+    resource.v1.BookMetadata         book          = 7;
   }
   bool fetched = 5;
 }

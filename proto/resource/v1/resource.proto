@@ -16,3 +16,32 @@ message SpotifyTrackMetadata {
   int32  duration_ms = 6;
   string deezer_track_id = 7;
 }
+
+// MovieMetadata is stored in the resource.metadata JSONB column when
+// source = "letterboxd" and fetched = true, and embedded in the Resource
+// message returned over the wire. Content (poster, title, year, director,
+// genres, runtime, overview) comes from TMDB; letterboxd_rating is scraped
+// best-effort from the Letterboxd page and is 0 when unavailable.
+message MovieMetadata {
+  string poster_url        = 1;
+  string title             = 2;
+  int32  release_year      = 3;
+  string director          = 4;
+  repeated string genres   = 5;
+  int32  runtime_minutes   = 6;
+  string overview          = 7;
+  double letterboxd_rating = 8; // out of 5; 0 = unavailable
+  string letterboxd_url    = 9; // canonical letterboxd.com film URL
+  string tmdb_id           = 10;
+}
+
+// BookMetadata is stored in the resource.metadata JSONB column when
+// source = "goodreads" and fetched = true. Content comes from Open Library.
+message BookMetadata {
+  string cover_url         = 1;
+  string title             = 2;
+  string author            = 3;
+  int32  publication_year  = 4;
+  string goodreads_url     = 5;
+  string open_library_id   = 6;
+}

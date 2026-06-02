@@ -35,6 +35,8 @@ type Resource struct {
 	// Types that are valid to be assigned to Metadata:
 	//
 	//	*Resource_SpotifyTrack
+	//	*Resource_Movie
+	//	*Resource_Book
 	Metadata      isResource_Metadata `protobuf_oneof:"metadata"`
 	Fetched       bool                `protobuf:"varint,5,opt,name=fetched,proto3" json:"fetched,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -108,6 +110,24 @@ func (x *Resource) GetSpotifyTrack() *v1.SpotifyTrackMetadata {
 	return nil
 }
 
+func (x *Resource) GetMovie() *v1.MovieMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_Movie); ok {
+			return x.Movie
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetBook() *v1.BookMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_Book); ok {
+			return x.Book
+		}
+	}
+	return nil
+}
+
 func (x *Resource) GetFetched() bool {
 	if x != nil {
 		return x.Fetched
@@ -123,7 +143,19 @@ type Resource_SpotifyTrack struct {
 	SpotifyTrack *v1.SpotifyTrackMetadata `protobuf:"bytes,4,opt,name=spotify_track,json=spotifyTrack,proto3,oneof"`
 }
 
+type Resource_Movie struct {
+	Movie *v1.MovieMetadata `protobuf:"bytes,6,opt,name=movie,proto3,oneof"`
+}
+
+type Resource_Book struct {
+	Book *v1.BookMetadata `protobuf:"bytes,7,opt,name=book,proto3,oneof"`
+}
+
 func (*Resource_SpotifyTrack) isResource_Metadata() {}
+
+func (*Resource_Movie) isResource_Metadata() {}
+
+func (*Resource_Book) isResource_Metadata() {}
 
 type Atom struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -677,12 +709,14 @@ var File_atom_v1_atom_proto protoreflect.FileDescriptor
 
 const file_atom_v1_atom_proto_rawDesc = "" +
 	"\n" +
-	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\xb4\x01\n" +
+	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\x99\x02\n" +
 	"\bResource\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x16\n" +
 	"\x06source\x18\x03 \x01(\tR\x06source\x12H\n" +
-	"\rspotify_track\x18\x04 \x01(\v2!.resource.v1.SpotifyTrackMetadataH\x00R\fspotifyTrack\x12\x18\n" +
+	"\rspotify_track\x18\x04 \x01(\v2!.resource.v1.SpotifyTrackMetadataH\x00R\fspotifyTrack\x122\n" +
+	"\x05movie\x18\x06 \x01(\v2\x1a.resource.v1.MovieMetadataH\x00R\x05movie\x12/\n" +
+	"\x04book\x18\a \x01(\v2\x19.resource.v1.BookMetadataH\x00R\x04book\x12\x18\n" +
 	"\afetched\x18\x05 \x01(\bR\afetchedB\n" +
 	"\n" +
 	"\bmetadata\"\xf2\x01\n" +
@@ -759,26 +793,30 @@ var file_atom_v1_atom_proto_goTypes = []any{
 	(*DeleteAtomRequest)(nil),          // 8: atom.v1.DeleteAtomRequest
 	(*DeleteAtomResponse)(nil),         // 9: atom.v1.DeleteAtomResponse
 	(*v1.SpotifyTrackMetadata)(nil),    // 10: resource.v1.SpotifyTrackMetadata
+	(*v1.MovieMetadata)(nil),           // 11: resource.v1.MovieMetadata
+	(*v1.BookMetadata)(nil),            // 12: resource.v1.BookMetadata
 }
 var file_atom_v1_atom_proto_depIdxs = []int32{
 	10, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.SpotifyTrackMetadata
-	0,  // 1: atom.v1.Atom.resource:type_name -> atom.v1.Resource
-	1,  // 2: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 3: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 4: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
-	2,  // 5: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
-	4,  // 6: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
-	6,  // 7: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
-	8,  // 8: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
-	3,  // 9: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
-	5,  // 10: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
-	7,  // 11: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
-	9,  // 12: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	11, // 1: atom.v1.Resource.movie:type_name -> resource.v1.MovieMetadata
+	12, // 2: atom.v1.Resource.book:type_name -> resource.v1.BookMetadata
+	0,  // 3: atom.v1.Atom.resource:type_name -> atom.v1.Resource
+	1,  // 4: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 5: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 6: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
+	2,  // 7: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
+	4,  // 8: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
+	6,  // 9: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
+	8,  // 10: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
+	3,  // 11: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
+	5,  // 12: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
+	7,  // 13: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
+	9,  // 14: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
+	11, // [11:15] is the sub-list for method output_type
+	7,  // [7:11] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_atom_v1_atom_proto_init() }
@@ -788,6 +826,8 @@ func file_atom_v1_atom_proto_init() {
 	}
 	file_atom_v1_atom_proto_msgTypes[0].OneofWrappers = []any{
 		(*Resource_SpotifyTrack)(nil),
+		(*Resource_Movie)(nil),
+		(*Resource_Book)(nil),
 	}
 	file_atom_v1_atom_proto_msgTypes[2].OneofWrappers = []any{
 		(*CreateAtomRequest_ResourceUrl)(nil),
