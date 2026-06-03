@@ -164,6 +164,7 @@
     class="card"
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
+    style={!atom.resource ? "--text-clamp: 10" : undefined}
     onclick={onopen}
   >
     {@render cardBody()}
@@ -173,6 +174,7 @@
     class="card"
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
+    style={!atom.resource ? "--text-clamp: 10" : undefined}
   >
     {@render cardBody()}
   </div>
@@ -416,8 +418,8 @@
   }
 
   .card:not(.card-flow):not(.card-stacked) .text:not(.text-edit) {
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
+    -webkit-line-clamp: var(--text-clamp, 6);
+    line-clamp: var(--text-clamp, 6);
   }
 
   .card-flow .text:not(.text-edit) {

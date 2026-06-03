@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { invalidateAll } from "$app/navigation";
   import { create } from "@bufbuild/protobuf";
   import { composeContext } from "$lib/stores/compose.js";
   import { addPendingAtom, removePendingAtom, updatePendingAtom } from "$lib/stores/pendingAtoms.js";
   import AtomCard from "$lib/components/AtomCard.svelte";
+  import AtomFullView from "$lib/components/AtomFullView.svelte";
   import { AtomSchema, ResourceSchema } from "$lib/gen/atom/v1/atom_pb.js";
   import {
     extractResourceUrl,
@@ -29,6 +31,48 @@
   const canSubmit = $derived(
     !submitting && (urlInput.trim() !== "" || textInput.trim() !== "")
   );
+
+  // Matches the -webkit-line-clamp values in AtomCard.svelte
+  const CLAMP_LINES: Record<"compact" | "stacked" | "landscape", number> = {
+    compact: 6,
+    landscape: 4,
+    stacked: 8,
+  };
+  const TEXT_CLAMP = 10;
+
+  // Conservative estimate — erring early is better than showing the preview too late
+  function estimateLines(text: string): number {
+    return text.split("\n").reduce(
+      (n, line) => n + Math.max(1, Math.ceil(line.length / 44)),
+      0
+    );
+  }
+
+  const showFullPreview = $derived(
+    inPreviewMode
+      ? estimateLines(textInput) > CLAMP_LINES[selectedLayout]
+      : estimateLines(textInput) > TEXT_CLAMP
+  );
+
+  let previewCardEl = $state<HTMLDivElement | undefined>();
+  let rawTextareaEl = $state<HTMLTextAreaElement | undefined>();
+
+  function resizeRawTextarea() {
+    if (!rawTextareaEl) return;
+    rawTextareaEl.style.height = "auto";
+    rawTextareaEl.style.height = rawTextareaEl.scrollHeight + "px";
+  }
+
+  $effect(() => {
+    if (!showFullPreview) {
+      if (inPreviewMode) {
+        tick().then(() => previewCardEl?.querySelector("textarea")?.focus());
+      } else {
+        rawInput = textInput;
+        tick().then(() => { rawTextareaEl?.focus(); resizeRawTextarea(); });
+      }
+    }
+  });
 
   const previewAtom = $derived(
     create(AtomSchema, {
@@ -64,6 +108,7 @@
       loadPreview(extracted.url, extracted.source);
     } else {
       textInput = rawInput;
+      resizeRawTextarea();
     }
   }
 
@@ -187,6 +232,7 @@
     onkeydown={(e) => e.key === "Escape" && close()}
   ></div>
 
+  <div class="compose-shell">
   <div class="modal" role="dialog" aria-modal="true">
     {#if !inPreviewMode}
     <button class="modal-close" onclick={close} aria-label="Close">
@@ -199,8 +245,12 @@
     <div class="modal-body">
       {#if inPreviewMode}
         <div class="preview-wrap">
-          <div class="preview-card">
-            <AtomCard atom={previewAtom} layout={selectedLayout} bind:bindText={textInput} />
+          <div class="preview-card" bind:this={previewCardEl}>
+            {#if showFullPreview}
+              <AtomCard atom={previewAtom} layout={selectedLayout} />
+            {:else}
+              <AtomCard atom={previewAtom} layout={selectedLayout} bind:bindText={textInput} />
+            {/if}
             <button class="clear-url" onclick={clearUrl} aria-label="Remove link">
               <svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12">
                 <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06z"/>
@@ -253,14 +303,16 @@
             </button>
           </div>
         </div>
+      {:else if showFullPreview}
+        <AtomCard atom={previewAtom} layout="compact" />
       {:else}
         <textarea
+          bind:this={rawTextareaEl}
           bind:value={rawInput}
           oninput={onRawInput}
           placeholder="Type a note or paste a link…"
           rows="3"
           disabled={submitting}
-          autofocus
         ></textarea>
       {/if}
     </div>
@@ -274,6 +326,15 @@
       </button>
     </div>
   </div>
+
+  {#if showFullPreview}
+    <div class="full-panel" role="dialog" aria-modal="true">
+      <p class="full-panel-label">Full view</p>
+      <AtomFullView atom={previewAtom} bind:bindText={textInput} />
+    </div>
+  {/if}
+
+  </div><!-- compose-shell -->
 {/if}
 
 <style>
@@ -365,6 +426,7 @@
     background: var(--color-bg);
     color: var(--color-text);
     resize: none;
+    overflow: hidden;
     box-sizing: border-box;
     transition: border-color 0.15s;
   }
@@ -471,5 +533,55 @@
   .post-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  /* ── Two-panel compose shell ── */
+  .compose-shell {
+    position: fixed;
+    top: 33%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 61;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    max-width: calc(100vw - 2rem);
+  }
+
+  /* Override modal's own fixed positioning — shell owns the position now */
+  .compose-shell .modal {
+    position: static;
+    top: unset;
+    left: unset;
+    transform: none;
+    flex-shrink: 0;
+  }
+
+  .full-panel {
+    width: min(28.625rem, calc(100vw - 35rem));
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--color-bg);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.16);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .full-panel-label {
+    font-size: var(--text-xs);
+    color: var(--color-text-faint);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .full-panel :global(.full-view) {
+    height: auto;
+    overflow-y: visible;
+    padding: 0;
   }
 </style>

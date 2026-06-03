@@ -2,12 +2,30 @@
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
 
-  let { atom }: { atom: Atom } = $props();
+  let {
+    atom,
+    bindText = $bindable<string | undefined>(undefined),
+  }: {
+    atom: Atom;
+    bindText?: string;
+  } = $props();
 
   const view = $derived(resolveAtomView(atom));
 
   let playing = $state(false);
   let audio = $state<HTMLAudioElement | undefined>();
+  let textareaEl = $state<HTMLTextAreaElement | undefined>();
+
+  function resizeTextarea() {
+    if (!textareaEl) return;
+    textareaEl.style.height = "auto";
+    textareaEl.style.height = textareaEl.scrollHeight + "px";
+  }
+
+  $effect(() => {
+    bindText;
+    resizeTextarea();
+  });
 
   function togglePlay() {
     if (!audio) return;
@@ -81,7 +99,16 @@
     </div>
   {/if}
 
-  {#if atom.text}
+  {#if bindText !== undefined}
+    <textarea
+      class="text text-edit"
+      bind:this={textareaEl}
+      bind:value={bindText}
+      oninput={resizeTextarea}
+      placeholder="Add a note…"
+      autofocus
+    ></textarea>
+  {:else if atom.text}
     <p class="text">{atom.text}</p>
   {/if}
 </article>
@@ -195,6 +222,23 @@
     margin: 0;
     white-space: pre-wrap;
     word-break: break-word;
+  }
+
+  .text-edit {
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+    font-size: var(--text-base);
+    line-height: 1.6;
+    color: var(--color-text);
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    display: block;
+    overflow: hidden;
+    min-height: 1.6em;
   }
 
   /* ── Others section ── */
