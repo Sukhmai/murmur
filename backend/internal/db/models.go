@@ -88,11 +88,31 @@ type CommunityPostVote struct {
 	CreatedAt       pgtype.Timestamptz
 }
 
+type Conversation struct {
+	ID        pgtype.UUID
+	Name      pgtype.Text
+	CreatedAt pgtype.Timestamptz
+}
+
+type ConversationParticipant struct {
+	ConversationID pgtype.UUID
+	ProfileID      pgtype.UUID
+	JoinedAt       pgtype.Timestamptz
+}
+
 type Credential struct {
 	ID             pgtype.UUID
 	UserID         pgtype.UUID
 	Type           CredentialType
 	CredentialData []byte
+	CreatedAt      pgtype.Timestamptz
+}
+
+type Message struct {
+	ID             pgtype.UUID
+	ConversationID pgtype.UUID
+	SenderID       pgtype.UUID
+	Body           string
 	CreatedAt      pgtype.Timestamptz
 }
 

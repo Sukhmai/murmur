@@ -1,6 +1,9 @@
 DROP TABLE IF EXISTS community_post_votes;
 DROP TABLE IF EXISTS community_posts;
 DROP TABLE IF EXISTS communities;
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS conversation_participants;
+DROP TABLE IF EXISTS conversations;
 DROP TABLE IF EXISTS atoms;
 DROP TABLE IF EXISTS credentials;
 DROP TABLE IF EXISTS profiles;
@@ -92,3 +95,28 @@ CREATE TABLE community_post_votes (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (community_post_id, profile_id)
 );
+
+CREATE TABLE conversations (
+    id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    name       TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE conversation_participants (
+    conversation_id UUID        NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    profile_id      UUID        NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    joined_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (conversation_id, profile_id)
+);
+
+CREATE INDEX ON conversation_participants (profile_id);
+
+CREATE TABLE messages (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID        NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    sender_id       UUID        NOT NULL REFERENCES profiles(id),
+    body            TEXT        NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX ON messages (conversation_id, created_at DESC);

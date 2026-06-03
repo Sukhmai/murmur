@@ -1,0 +1,86 @@
+syntax = "proto3";
+
+package chat.v1;
+
+option go_package = "github.com/sukhmai/take/internal/gen/chat/v1;chatv1";
+
+message Message {
+  string id              = 1;
+  string conversation_id = 2;
+  string sender_id       = 3;
+  string body            = 4;
+  string created_at      = 5;
+}
+
+message Conversation {
+  string          id          = 1;
+  repeated string profile_ids = 2;
+  string          created_at  = 3;
+  string          name        = 4; // optional; empty for DMs
+}
+
+// --- GetOrCreateConversation ---
+
+message GetOrCreateConversationRequest {
+  repeated string profile_ids = 1; // all participants including caller; 2 = DM, 3+ = group
+}
+
+message GetOrCreateConversationResponse {
+  Conversation conversation = 1;
+}
+
+// --- SendMessage ---
+
+message SendMessageRequest {
+  string profile_id       = 1;
+  string conversation_id  = 2;
+  string body             = 3;
+}
+
+message SendMessageResponse {
+  Message message = 1;
+}
+
+// --- ListMessages ---
+
+message ListMessagesRequest {
+  string profile_id       = 1;
+  string conversation_id  = 2;
+  string cursor_time      = 3; // RFC3339, omit for first page
+  string cursor_id        = 4; // message UUID, omit for first page
+  int32  page_size        = 5; // defaults to 50
+}
+
+message ListMessagesResponse {
+  repeated Message messages     = 1;
+  bool             has_next_page = 2;
+}
+
+// --- WatchConversation (server-streaming) ---
+
+message WatchConversationRequest {
+  string profile_id      = 1;
+  string conversation_id = 2;
+}
+
+message WatchConversationResponse {
+  Message message = 1;
+}
+
+// --- ListConversations ---
+
+message ListConversationsRequest {
+  string profile_id = 1;
+}
+
+message ListConversationsResponse {
+  repeated Conversation conversations = 1;
+}
+
+service ChatService {
+  rpc GetOrCreateConversation(GetOrCreateConversationRequest)             returns (GetOrCreateConversationResponse)          {}
+  rpc SendMessage(SendMessageRequest)                                     returns (SendMessageResponse)                     {}
+  rpc ListMessages(ListMessagesRequest)                                   returns (ListMessagesResponse)                    {}
+  rpc WatchConversation(WatchConversationRequest)                         returns (stream WatchConversationResponse)        {}
+  rpc ListConversations(ListConversationsRequest)                         returns (ListConversationsResponse)               {}
+}

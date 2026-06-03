@@ -15,9 +15,9 @@ import {
 // between sources. ResourceSource is derived so adding a union arm is the only
 // place the type needs to change.
 export type NormalizedPreview =
-  | { source: "spotify";    coverUrl: string; title: string; artist: string }
-  | { source: "letterboxd"; coverUrl: string; title: string; releaseYear: number; director: string }
-  | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number };
+  | { source: "spotify";    coverUrl: string; title: string; embedUrl: string }
+  | { source: "letterboxd"; coverUrl: string; title: string; releaseYear: number; director: string, letterboxdUrl: string }
+  | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number, goodreadsUrl: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -75,7 +75,7 @@ async function fetchSpotifyPreview(url: string): Promise<NormalizedPreview | nul
       source: "spotify" as const,
       coverUrl: body.thumbnail_url ?? "",
       title: body.title ?? "",
-      artist: body.author_name ?? "",
+      embedUrl: url,
     };
   } catch {
     return null;
@@ -100,8 +100,9 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
       case: "spotifyTrack" as const,
       value: create(SpotifyTrackMetadataSchema, {
         title: p.title,
-        artist: p.artist,
+        artist: "Artist Name",
         coverUrl: p.coverUrl,
+        embedUrl: p.embedUrl,
       }),
     };
   }
@@ -113,6 +114,7 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         coverUrl: p.coverUrl,
         author: p.author,
         publicationYear: p.publicationYear,
+        goodreadsUrl: p.goodreadsUrl,
       }),
     };
   }
@@ -123,6 +125,7 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
       posterUrl: p.coverUrl,
       releaseYear: p.releaseYear,
       director: p.director,
+      letterboxdUrl: p.letterboxdUrl,
     }),
   };
 }

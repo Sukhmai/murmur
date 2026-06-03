@@ -1,79 +1,20 @@
 <script lang="ts">
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
-  import type { ResourceSource } from "$lib/resources/preview.js";
-
-  const SOURCE_LABEL: Record<ResourceSource, string> = {
-    spotify:    "Spotify",
-    letterboxd: "Letterboxd",
-    goodreads:  "Goodreads",
-  };
+  import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
 
   let {
     atom,
     layout = "compact",
     bindText = $bindable<string | undefined>(undefined),
+    onopen,
   }: {
     atom: Atom;
     layout?: "compact" | "stacked" | "landscape";
     bindText?: string;
+    onopen?: () => void;
   } = $props();
 
-  type CardView = {
-    source: "spotify" | "letterboxd" | "goodreads";
-    coverUrl: string;
-    title: string;
-    subtitle: string;
-    externalUrl?: string;
-    deezerTrackId?: string; // spotify only
-    rating?: number; // letterboxd only (out of 5)
-  };
-
-  // Normalize whichever resource metadata case is active into one view-model so
-  // the snippets below stay source-agnostic.
-  const view = $derived.by((): CardView | null => {
-    const meta = atom.resource?.metadata;
-    if (meta?.case === "spotifyTrack") {
-      const t = meta.value;
-      // embedUrl is https://open.spotify.com/embed/track/… → strip /embed
-      const externalUrl = t.embedUrl
-        ? t.embedUrl.replace("open.spotify.com/embed/", "open.spotify.com/")
-        : undefined;
-      return {
-        source: "spotify",
-        coverUrl: t.coverUrl,
-        title: t.title,
-        subtitle: t.artist,
-        externalUrl,
-        deezerTrackId: t.deezerTrackId,
-      };
-    }
-    if (meta?.case === "movie") {
-      const m = meta.value;
-      return {
-        source: "letterboxd",
-        coverUrl: m.posterUrl,
-        title: m.title,
-        subtitle: [m.releaseYear ? String(m.releaseYear) : "", m.director]
-          .filter(Boolean)
-          .join(" · "),
-        externalUrl: m.letterboxdUrl || undefined,
-        rating: m.letterboxdRating,
-      };
-    }
-    if (meta?.case === "book") {
-      const b = meta.value;
-      return {
-        source: "goodreads",
-        coverUrl: b.coverUrl,
-        title: b.title,
-        subtitle: [b.publicationYear ? String(b.publicationYear) : "", b.author]
-          .filter(Boolean)
-          .join(" · "),
-        externalUrl: b.goodreadsUrl || undefined,
-      };
-    }
-    return null;
-  });
+  const view = $derived(resolveAtomView(atom));
 
   let playing = $state(false);
   let audio = $state<HTMLAudioElement | undefined>();
@@ -127,7 +68,7 @@
       <div class="actions-row">
         <button
           class="play-btn"
-          onclick={view.deezerTrackId ? togglePlay : undefined}
+          onclick={(e) => { e.stopPropagation(); if (view.deezerTrackId) togglePlay(); }}
           aria-label={playing ? "Pause" : "Play"}
           disabled={!view.deezerTrackId}
         >
@@ -171,13 +112,7 @@
   {/if}
 {/snippet}
 
-<!--
-  Compact + landscape use float-based layout so text wraps around the
-  thumbnail like a figure in a paper — flowing beside it while the float
-  is taller, then continuing at full width below.
-  Stacked keeps flex-column since it doesn't need that wrapping behaviour.
--->
-<div class="card" class:card-flow={layout === "landscape"}>
+{#snippet cardBody()}
   {#if view || (atom.resource && !atom.resource.fetched)}
     {#if layout === "landscape"}
       {@render thumbContent("large")}
@@ -207,6 +142,7 @@
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Open on {SOURCE_LABEL[view.source]}"
+      onclick={(e) => e.stopPropagation()}
     >
       <img
         src="/logos/{view.source}.svg"
@@ -216,7 +152,31 @@
       />
     </a>
   {/if}
-</div>
+{/snippet}
+
+<!--
+  Landscape uses a two-column grid: thumbnail in col 1 spanning all rows,
+  meta + text stacked in col 2. Grid works identically for <p> and <textarea>.
+  Stacked uses flex-column with a resource-row for the thumbnail+meta pair.
+-->
+{#if onopen}
+  <button
+    class="card"
+    class:card-flow={layout === "landscape"}
+    class:card-stacked={layout === "stacked"}
+    onclick={onopen}
+  >
+    {@render cardBody()}
+  </button>
+{:else}
+  <div
+    class="card"
+    class:card-flow={layout === "landscape"}
+    class:card-stacked={layout === "stacked"}
+  >
+    {@render cardBody()}
+  </div>
+{/if}
 
 <style>
   .card {
@@ -228,30 +188,30 @@
     border: 1.5px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-bg);
-    min-width: 0;
+    width: 24rem;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
-  /* ── Float layout (landscape) ── */
+  /* ── Grid layout (landscape) ── */
   .card-flow {
-    display: block;
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-3);
   }
 
-  .card-flow::after {
-    content: '';
-    display: table;
-    clear: both;
-  }
-
-  /* Thumbnail floats left; meta + text follow in normal flow */
+  /* Thumbnail spans both rows so meta + text stack in column 2 */
   .card-flow > .thumbnail {
-    float: left;
-    margin-right: var(--space-3);
-    margin-bottom: var(--space-1);
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: start;
   }
 
-  /* Meta is already a BFC (flex container) so it sits beside the float */
   .card-flow > .meta {
-    margin-bottom: var(--space-1);
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
     display: grid;
     grid-template-columns: auto auto;
     justify-content: start;
@@ -271,14 +231,11 @@
     margin-top: 0;
   }
 
-  /* <p>: normal block (no BFC) — line boxes are shortened beside the float
-     and automatically return to full width once past the thumbnail bottom */
-
-  /* <textarea>: replaced element, can't reflow line boxes. BFC + auto width
-     keeps it beside the float without overlapping it. */
+  .card-flow > .text,
   .card-flow > .text-edit {
-    overflow: hidden;
-    width: auto;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
   }
 
   /* ── Stacked layout ── */
@@ -417,6 +374,7 @@
     line-height: 1.2;
     color: var(--color-text);
     margin: 0;
+    white-space: pre-wrap;
     word-break: break-word;
     flex: 1;
     min-width: 0;
@@ -428,8 +386,6 @@
     outline: none;
     resize: none;
     font-family: inherit;
-    font-size: inherit;
-    line-height: inherit;
     color: inherit;
     padding: 0;
     margin: 0;
@@ -441,6 +397,37 @@
 
   .loading-text {
     color: var(--color-text-faint);
+  }
+
+  button.card {
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button.card:hover {
+    border-color: var(--color-border-focus);
+  }
+
+  .card .text:not(.text-edit) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card:not(.card-flow):not(.card-stacked) .text:not(.text-edit) {
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+
+  .card-flow .text:not(.text-edit) {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+
+  .card-stacked .text:not(.text-edit) {
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
   }
 
   @keyframes pulse {

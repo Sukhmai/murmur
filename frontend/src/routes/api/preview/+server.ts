@@ -61,6 +61,7 @@ async function handleLetterboxd(
     title: movie.title ?? "",
     releaseYear,
     director,
+    letterboxdUrl: filmUrl,
   });
 }
 
@@ -126,5 +127,6 @@ async function handleGoodreads(
     title: doc.title ?? "",
     author: doc.author_name?.[0] ?? "",
     publicationYear: doc.first_publish_year ?? 0,
+    goodreadsUrl: target,
   });
 }

@@ -1,10 +1,17 @@
 <script lang="ts">
   import { tick, untrack } from "svelte";
+  import { goto } from "$app/navigation";
   import AtomCard from "$lib/components/AtomCard.svelte";
   import { composeContext } from "$lib/stores/compose.js";
   import { pendingAtoms } from "$lib/stores/pendingAtoms.js";
+  import { paneAtom } from "$lib/stores/pane.js";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
+
+  function openAtomPane(atom: Atom) {
+    paneAtom.set(atom);
+    goto(`?p=${atom.id}&pt=atom`, { noScroll: true });
+  }
 
   let {
     profile,
@@ -101,14 +108,14 @@
       <div class="col">
         {#each leftAtoms as atom, i (atom.id)}
           <div bind:this={leftEls[i]}>
-            <AtomCard {atom} layout={(atom.layout || "compact") as "compact" | "stacked" | "landscape"} />
+            <AtomCard {atom} layout={(atom.layout || "compact") as "compact" | "stacked" | "landscape"} onopen={() => openAtomPane(atom)} />
           </div>
         {/each}
       </div>
       <div class="col">
         {#each rightAtoms as atom, i (atom.id)}
           <div bind:this={rightEls[i]}>
-            <AtomCard {atom} layout={(atom.layout || "compact") as "compact" | "stacked" | "landscape"} />
+            <AtomCard {atom} layout={(atom.layout || "compact") as "compact" | "stacked" | "landscape"} onopen={() => openAtomPane(atom)} />
           </div>
         {/each}
       </div>
@@ -178,11 +185,11 @@
   }
 
   .col {
-    flex: 1;
+    flex: none;
+    width: 24rem;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    min-width: 0;
   }
 
   .empty {
