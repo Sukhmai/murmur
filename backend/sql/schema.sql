@@ -1,15 +1,15 @@
-DROP TABLE IF EXISTS community_post_votes;
-DROP TABLE IF EXISTS community_posts;
-DROP TABLE IF EXISTS communities;
-DROP TABLE IF EXISTS messages;
-DROP TABLE IF EXISTS conversation_participants;
-DROP TABLE IF EXISTS conversations;
-DROP TABLE IF EXISTS atoms;
-DROP TABLE IF EXISTS credentials;
-DROP TABLE IF EXISTS profiles;
-DROP TABLE IF EXISTS resources;
-DROP TABLE IF EXISTS users;
-DROP TYPE IF EXISTS credential_type;
+-- DROP TABLE IF EXISTS community_post_votes;
+-- DROP TABLE IF EXISTS community_posts;
+-- DROP TABLE IF EXISTS communities;
+-- DROP TABLE IF EXISTS messages;
+-- DROP TABLE IF EXISTS conversation_participants;
+-- DROP TABLE IF EXISTS conversations;
+-- DROP TABLE IF EXISTS atoms;
+-- DROP TABLE IF EXISTS credentials;
+-- DROP TABLE IF EXISTS profiles;
+-- DROP TABLE IF EXISTS resources;
+-- DROP TABLE IF EXISTS users;
+-- DROP TYPE IF EXISTS credential_type;
 
 CREATE TABLE users (
     id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),

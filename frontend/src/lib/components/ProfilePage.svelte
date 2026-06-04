@@ -4,31 +4,54 @@
   import AtomCard from "$lib/components/AtomCard.svelte";
   import { composeContext } from "$lib/stores/compose.js";
   import { pendingAtoms } from "$lib/stores/pendingAtoms.js";
-  import { paneAtom } from "$lib/stores/pane.js";
+  import { paneAtom, chatPane } from "$lib/stores/pane.js";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
   function openAtomPane(atom: Atom) {
+    chatPane.set(null);
     paneAtom.set(atom);
     goto(`?p=${atom.id}&pt=atom`, { noScroll: true });
+  }
+
+  async function startChat() {
+    if (!activeProfileId) return;
+    const res = await fetch("/api/chat/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profileIds: [activeProfileId, profile.id] }),
+    });
+    if (!res.ok) return;
+    const { conversationId } = await res.json();
+    if (!conversationId) return;
+    paneAtom.set(null);
+    goto(window.location.pathname, { noScroll: true });
+    chatPane.set({ conversationId });
   }
 
   let {
     profile,
     atoms: serverAtoms,
+    hasNextPage: serverHasNextPage,
     isActiveProfile,
+    activeProfileId = null,
   }: {
     profile: Profile;
     atoms: Atom[];
+    hasNextPage: boolean;
     isOwner: boolean;
     isActiveProfile: boolean;
+    activeProfileId?: string | null;
   } = $props();
 
   // untrack: intentionally one-time snapshot; $effect below handles navigation updates.
   let atoms = $state<Atom[]>(untrack(() => serverAtoms));
+  let hasNextPage = $state(untrack(() => serverHasNextPage));
+  let loadingMore = $state(false);
 
   $effect(() => {
     atoms = serverAtoms;
+    hasNextPage = serverHasNextPage;
   });
 
   // Overlay pending atoms (optimistic + being polled) over server atoms.
@@ -41,6 +64,42 @@
       composeContext.set({ type: "atom", profileId: profile.id });
       return () => composeContext.set(null);
     }
+  });
+
+  // ── Pagination ──────────────────────────────────────────────────────────────
+
+  async function loadMore() {
+    if (!hasNextPage || loadingMore || atoms.length === 0) return;
+    const last = atoms[atoms.length - 1];
+    loadingMore = true;
+    try {
+      const qs = new URLSearchParams({
+        profileId: profile.id,
+        cursorTime: last.createdAt,
+        cursorId: last.id,
+      });
+      const res = await fetch(`/api/atoms?${qs}`);
+      if (res.ok) {
+        const data = await res.json();
+        hasNextPage = data.hasNextPage;
+        atoms = [...atoms, ...data.atoms];
+      }
+    } finally {
+      loadingMore = false;
+    }
+  }
+
+  let sentinelEl = $state<HTMLDivElement | undefined>();
+
+  $effect(() => {
+    const el = sentinelEl;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) loadMore(); },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   });
 
   // ── Masonry ─────────────────────────────────────────────────────────────────
@@ -100,6 +159,9 @@
     <div class="profile-info">
       <p class="bio">{profile.bio || ""}</p>
       <p class="username">@{profile.username}</p>
+      {#if !isActiveProfile && activeProfileId}
+        <button class="message-btn" onclick={startChat}>Message</button>
+      {/if}
     </div>
   </header>
 
@@ -122,6 +184,11 @@
     </div>
   {:else}
     <p class="empty">No posts yet.</p>
+  {/if}
+
+  <div bind:this={sentinelEl} class="sentinel"></div>
+  {#if loadingMore}
+    <p class="loading-more">Loading…</p>
   {/if}
 </main>
 
@@ -197,6 +264,35 @@
     color: var(--color-text-faint);
     font-size: var(--text-base);
     margin-top: 3rem;
+  }
+
+  .sentinel {
+    height: 1px;
+  }
+
+  .loading-more {
+    text-align: center;
+    color: var(--color-text-faint);
+    font-size: var(--text-sm);
+    padding: var(--space-4) 0;
+    margin: 0;
+  }
+
+  .message-btn {
+    margin-top: var(--space-3);
+    padding: 0.375rem 1rem;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    background: var(--color-ink);
+    color: var(--color-bg);
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .message-btn:hover {
+    background: var(--color-ink-hover);
   }
 
 

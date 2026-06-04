@@ -10,4 +10,5 @@
   atoms={data.atoms}
   isOwner={data.isOwner}
   isActiveProfile={data.isActiveProfile}
+  activeProfileId={data.activeProfileId}
 />

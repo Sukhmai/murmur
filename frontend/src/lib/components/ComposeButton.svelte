@@ -14,6 +14,7 @@
     type ResourceSource,
     type NormalizedPreview,
   } from "$lib/resources/preview.js";
+  import CloseButton from "$lib/components/CloseButton.svelte";
 
   let open = $state(false);
   let rawInput = $state("");
@@ -233,15 +234,10 @@
   ></div>
 
   <div class="compose-shell">
+  {#if !inPreviewMode}
+    <CloseButton onclick={close} style="position:absolute; top:calc(-1 * var(--space-4)); right:calc(-1 * var(--space-4)); z-index:62;" />
+  {/if}
   <div class="modal" role="dialog" aria-modal="true">
-    {#if !inPreviewMode}
-    <button class="modal-close" onclick={close} aria-label="Close">
-      <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14">
-        <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06z"/>
-      </svg>
-    </button>
-    {/if}
-
     <div class="modal-body">
       {#if inPreviewMode}
         <div class="preview-wrap">
@@ -254,51 +250,6 @@
             <button class="clear-url" onclick={clearUrl} aria-label="Remove link">
               <svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12">
                 <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.75.75 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.75.75 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06z"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="layout-picker">
-            <button
-              class="layout-btn"
-              class:active={selectedLayout === "compact"}
-              onclick={() => (selectedLayout = "compact")}
-              aria-label="Compact layout"
-              title="Compact"
-            >
-              <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
-                <rect x="1" y="2" width="5" height="12" rx="1"/>
-                <rect x="8" y="2" width="4" height="4" rx="0.5"/>
-                <rect x="8" y="7.5" width="4" height="2.5" rx="0.5"/>
-                <rect x="14" y="2" width="5" height="12" rx="1"/>
-              </svg>
-            </button>
-            <button
-              class="layout-btn"
-              class:active={selectedLayout === "stacked"}
-              onclick={() => (selectedLayout = "stacked")}
-              aria-label="Stacked layout"
-              title="Stacked"
-            >
-              <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
-                <rect x="1" y="1" width="5" height="7" rx="1"/>
-                <rect x="8" y="1" width="5" height="3" rx="0.5"/>
-                <rect x="8" y="5" width="3" height="3" rx="0.5"/>
-                <rect x="1" y="10" width="18" height="5" rx="1"/>
-              </svg>
-            </button>
-            <button
-              class="layout-btn"
-              class:active={selectedLayout === "landscape"}
-              onclick={() => (selectedLayout = "landscape")}
-              aria-label="Landscape layout"
-              title="Landscape"
-            >
-              <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
-                <rect x="1" y="1" width="8" height="14" rx="1"/>
-                <rect x="11" y="1" width="8" height="3" rx="0.5"/>
-                <rect x="11" y="6" width="8" height="2.5" rx="0.5"/>
-                <rect x="11" y="10" width="8" height="5" rx="0.5"/>
               </svg>
             </button>
           </div>
@@ -318,6 +269,52 @@
     </div>
 
     <div class="modal-footer">
+      {#if inPreviewMode}
+        <div class="layout-picker">
+          <button
+            class="layout-btn"
+            class:active={selectedLayout === "compact"}
+            onclick={() => (selectedLayout = "compact")}
+            aria-label="Compact layout"
+            title="Compact"
+          >
+            <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
+              <rect x="1" y="2" width="5" height="12" rx="1"/>
+              <rect x="8" y="2" width="4" height="4" rx="0.5"/>
+              <rect x="8" y="7.5" width="4" height="2.5" rx="0.5"/>
+              <rect x="14" y="2" width="5" height="12" rx="1"/>
+            </svg>
+          </button>
+          <button
+            class="layout-btn"
+            class:active={selectedLayout === "stacked"}
+            onclick={() => (selectedLayout = "stacked")}
+            aria-label="Stacked layout"
+            title="Stacked"
+          >
+            <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
+              <rect x="1" y="1" width="5" height="7" rx="1"/>
+              <rect x="8" y="1" width="5" height="3" rx="0.5"/>
+              <rect x="8" y="5" width="3" height="3" rx="0.5"/>
+              <rect x="1" y="10" width="18" height="5" rx="1"/>
+            </svg>
+          </button>
+          <button
+            class="layout-btn"
+            class:active={selectedLayout === "landscape"}
+            onclick={() => (selectedLayout = "landscape")}
+            aria-label="Landscape layout"
+            title="Landscape"
+          >
+            <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
+              <rect x="1" y="1" width="8" height="14" rx="1"/>
+              <rect x="11" y="1" width="8" height="3" rx="0.5"/>
+              <rect x="11" y="6" width="8" height="2.5" rx="0.5"/>
+              <rect x="11" y="10" width="8" height="5" rx="0.5"/>
+            </svg>
+          </button>
+        </div>
+      {/if}
       {#if error}
         <p class="error" role="alert">{error}</p>
       {/if}
@@ -379,7 +376,7 @@
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 61;
-    width: min(28.625rem, calc(100vw - 2rem));
+    width: min(26rem, calc(100vw - 2rem));
     background: var(--color-bg);
     border: 1.5px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -390,40 +387,15 @@
     padding: var(--space-4);
   }
 
-  .modal-close {
-    position: absolute;
-    top: var(--space-3);
-    right: var(--space-3);
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: var(--radius-full);
-    border: 1.5px solid var(--color-border);
-    background: var(--color-bg);
-    color: var(--color-text-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: background 0.15s;
-  }
-
-  .modal-close:hover {
-    background: var(--color-surface);
-  }
-
-  .modal-body {
-    margin-top: var(--space-2);
-  }
-
   .modal-body textarea {
-    width: 100%;
-    padding: var(--space-2) var(--space-3);
+    width: 24rem;
+    max-width: 100%;
+    padding: var(--space-3);
     font-size: var(--text-base);
     font-family: inherit;
     border: 1.5px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg);
+    border-radius: var(--radius-md);
+    background: var(--color-card);
     color: var(--color-text);
     resize: none;
     overflow: hidden;
@@ -438,8 +410,6 @@
 
   .preview-wrap {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
   }
 
   .preview-card {
@@ -448,9 +418,9 @@
 
   .layout-picker {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     gap: var(--space-1);
-    flex-shrink: 0;
+    margin-right: auto;
   }
 
   .layout-btn {

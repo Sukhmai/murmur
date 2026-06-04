@@ -1,8 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { authenticatedClient } from "$lib/server/rpc.js";
 import { ProfileService } from "$lib/gen/profile/v1/profile_pb.js";
-import { AtomService } from "$lib/gen/atom/v1/atom_pb.js";
-import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
+import { loadProfileAtoms } from "$lib/server/atoms.js";
 import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
 export async function load({ params, locals, parent }) {
@@ -24,17 +23,10 @@ export async function load({ params, locals, parent }) {
     error(404, "Profile not found");
   }
 
-  const atomClient = authenticatedClient(AtomService, locals.userId);
-  let atoms: Atom[] = [];
-  try {
-    const res = await atomClient.listAtomsByProfile({ profileId: profile.id, pageSize: 20 });
-    atoms = res.atoms;
-  } catch {
-    // Non-fatal
-  }
+  const { atoms, hasNextPage } = await loadProfileAtoms(locals.userId, profile.id);
 
   const isOwner = (profiles as Profile[]).some((p) => p.id === profile.id);
   const isActiveProfile = activeProfileId === profile.id;
 
-  return { profile, atoms, isOwner, isActiveProfile };
+  return { profile, atoms, hasNextPage, isOwner, isActiveProfile };
 }

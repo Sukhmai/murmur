@@ -6,15 +6,22 @@
   import ProfileSwitcher from "$lib/components/ProfileSwitcher.svelte";
   import ComposeButton from "$lib/components/ComposeButton.svelte";
   import AtomFullView from "$lib/components/AtomFullView.svelte";
-  import { paneAtom } from "$lib/stores/pane.js";
+  import ChatBubble from "$lib/components/ChatBubble.svelte";
+  import ChatPane from "$lib/components/ChatPane.svelte";
+  import { paneAtom, chatPane } from "$lib/stores/pane.js";
+  import CloseButton from "$lib/components/CloseButton.svelte";
 
   let { children, data } = $props();
 
-  const showPane = $derived(!!page.url.searchParams.get("p"));
+  const showPane = $derived(!!page.url.searchParams.get("p") || !!$chatPane);
 
   function closePane() {
-    goto(page.url.pathname, { noScroll: true });
-    setTimeout(() => paneAtom.set(null), 280);
+    if ($chatPane) {
+      chatPane.set(null);
+    } else {
+      goto(page.url.pathname, { noScroll: true });
+      setTimeout(() => paneAtom.set(null), 280);
+    }
   }
 </script>
 
@@ -31,12 +38,13 @@
 
   <div class="detail">
     <div class="detail-inner">
-      {#if $paneAtom}
-        <button class="close-btn" onclick={closePane} aria-label="Close pane">
-          <svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12">
-            <path d="M3.293 3.293a1 1 0 011.414 0L8 6.586l3.293-3.293a1 1 0 111.414 1.414L9.414 8l3.293 3.293a1 1 0 01-1.414 1.414L8 9.414l-3.293 3.293a1 1 0 01-1.414-1.414L6.586 8 3.293 4.707a1 1 0 010-1.414z"/>
-          </svg>
-        </button>
+      {#if $chatPane !== null}
+        <CloseButton onclick={closePane} style="position:absolute; top:var(--space-2); right:var(--space-2); z-index:1;" />
+        {#if data.activeProfileId}
+          <ChatPane activeProfileId={data.activeProfileId} />
+        {/if}
+      {:else if $paneAtom}
+        <CloseButton onclick={closePane} style="position:absolute; top:var(--space-1); right:var(--space-1); z-index:1;" />
         <AtomFullView atom={$paneAtom} />
       {/if}
     </div>
@@ -48,6 +56,9 @@
 {/if}
 
 <ComposeButton />
+{#if $chatPane === null}
+  <ChatBubble activeProfileId={data.activeProfileId} />
+{/if}
 
 <style>
   .shell {
@@ -101,27 +112,4 @@
                 transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .close-btn {
-    position: absolute;
-    top: var(--space-4);
-    right: var(--space-4);
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: var(--radius-full);
-    border: 1.5px solid var(--color-border);
-    background: var(--color-bg);
-    color: var(--color-ink);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-    padding: 0;
-    z-index: 1;
-  }
-
-  .close-btn:hover {
-    background: var(--color-surface);
-    border-color: var(--color-border-focus);
-  }
 </style>

@@ -122,6 +122,12 @@
     height: 100%;
     overflow-y: auto;
     box-sizing: border-box;
+    background: var(--color-card);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    /* box-shadow: 0 4px 24px 0 rgba(0,0,0,0.06); */
+    margin: var(--space-4);
+    height: calc(100% - var(--space-8));
   }
 
   /* ── Resource block — mirrors stacked card layout ── */

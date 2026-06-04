@@ -14,6 +14,7 @@
     onopen?: () => void;
   } = $props();
 
+
   const view = $derived(resolveAtomView(atom));
 
   let playing = $state(false);
@@ -164,7 +165,7 @@
     class="card"
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
-    style={!atom.resource ? "--text-clamp: 10" : undefined}
+    style={!atom.resource ? "--text-clamp:10" : undefined}
     onclick={onopen}
   >
     {@render cardBody()}
@@ -174,7 +175,7 @@
     class="card"
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
-    style={!atom.resource ? "--text-clamp: 10" : undefined}
+    style={!atom.resource ? "--text-clamp:10" : undefined}
   >
     {@render cardBody()}
   </div>
@@ -189,7 +190,7 @@
     padding: var(--space-3);
     border: 1.5px solid var(--color-border);
     border-radius: var(--radius-md);
-    background: var(--color-bg);
+    background: var(--color-card);
     width: 24rem;
     max-width: 100%;
     box-sizing: border-box;
