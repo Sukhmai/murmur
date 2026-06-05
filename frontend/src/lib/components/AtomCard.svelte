@@ -31,6 +31,20 @@
     }
   }
 
+  const URL_RE = /https?:\/\/[^\s]+/g;
+  function parseTweetSegments(text: string) {
+    const segments: { text: string; url?: string }[] = [];
+    let last = 0, m: RegExpExecArray | null;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text)) !== null) {
+      if (m.index > last) segments.push({ text: text.slice(last, m.index) });
+      segments.push({ text: m[0], url: m[0] });
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) segments.push({ text: text.slice(last) });
+    return segments;
+  }
+
   function resizeTextarea() {
     if (!textareaEl) return;
     textareaEl.style.height = "auto";
@@ -44,22 +58,32 @@
 </script>
 
 {#snippet thumbContent(size: "default" | "large" | "xl")}
-  <div
-    class="thumbnail"
-    class:thumb-large={size === "large"}
-    class:thumb-xl={size === "xl"}
-    class:loading={atom.resource && !atom.resource.fetched}
-  >
-    {#if view?.coverUrl}
-      <img src={view.coverUrl} alt={view.title} />
-    {/if}
-  </div>
+  {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
+    <div
+      class="thumbnail"
+      class:thumb-large={size === "large"}
+      class:thumb-xl={size === "xl"}
+      class:loading={atom.resource && !atom.resource.fetched}
+    >
+      {#if view?.coverUrl}
+        <img src={view.coverUrl} alt={view.title} />
+      {/if}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet metaContent()}
-  <div class="meta">
+  <div class="meta" class:meta-wrap={view?.source === "x"}>
     {#if view}
-      <span class="track-title">{view.title}</span>
+      <span class="track-title">
+        {#if view.source === "x"}
+          {#each parseTweetSegments(view.title) as seg}
+            {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer" onclick={(e) => e.stopPropagation()}>{seg.text}</a>{:else}{seg.text}{/if}
+          {/each}
+        {:else}
+          {view.title}
+        {/if}
+      </span>
       <span class="track-artist">{view.subtitle}</span>
     {:else}
       <span class="track-title loading-text">Loading…</span>
@@ -312,6 +336,24 @@
     text-overflow: ellipsis;
   }
 
+  .meta-wrap .track-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    word-break: break-word;
+  }
+
+  .tweet-link {
+    color: var(--color-accent, inherit);
+    text-decoration: none;
+    opacity: 0.7;
+  }
+
+  .tweet-link:hover {
+    opacity: 1;
+    text-decoration: underline;
+  }
+
   .stacked .track-title {
     font-size: var(--text-base);
   }
@@ -345,11 +387,6 @@
   .play-btn:hover {
     background: var(--color-surface);
     border-color: var(--color-border-focus);
-  }
-
-  .rating {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
   }
 
   .source-link {

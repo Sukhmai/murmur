@@ -45,3 +45,13 @@ message BookMetadata {
   string goodreads_url     = 5;
   string open_library_id   = 6;
 }
+
+// TweetMetadata is stored in the resource.metadata JSONB column when
+// source = "x" and fetched = true. Content comes from the X oEmbed endpoint
+// (no API key required). tweet_text is stripped of HTML tags.
+message TweetMetadata {
+  string tweet_url   = 1;
+  string text        = 2;
+  string author_name = 3;
+  string handle      = 4; // username without the @ prefix
+}

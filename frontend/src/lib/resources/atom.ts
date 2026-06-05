@@ -9,7 +9,7 @@ import type { ResourceSource } from "$lib/resources/preview.js";
 
 export type AtomView = {
   source: ResourceSource;
-  coverUrl: string;
+  coverUrl?: string;       // absent = no thumbnail rendered
   title: string;
   subtitle: string;
   externalUrl?: string;
@@ -21,6 +21,17 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   spotify:    "Spotify",
   letterboxd: "Letterboxd",
   goodreads:  "Goodreads",
+  x:          "X",
+};
+
+export type AtomLayout = "compact" | "stacked" | "landscape";
+
+// Per-source allowed layouts. Landscape requires a cover image to look right.
+export const SUPPORTED_LAYOUTS: Record<ResourceSource, AtomLayout[]> = {
+  spotify:    ["compact", "stacked", "landscape"],
+  letterboxd: ["compact", "stacked", "landscape"],
+  goodreads:  ["compact", "stacked", "landscape"],
+  x:          ["compact", "stacked"],
 };
 
 export function resolveAtomView(atom: Atom): AtomView | null {
@@ -54,6 +65,16 @@ export function resolveAtomView(atom: Atom): AtomView | null {
       title: b.title,
       subtitle: [b.publicationYear ? String(b.publicationYear) : "", b.author].filter(Boolean).join(" · "),
       externalUrl: b.goodreadsUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "tweet") {
+    const t = meta.value;
+    return {
+      source: "x",
+      title: t.text,
+      subtitle: `@${t.handle}`,
+      externalUrl: t.tweetUrl || undefined,
     };
   }
 

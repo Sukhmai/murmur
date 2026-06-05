@@ -175,3 +175,40 @@ export declare type BookMetadata = Message<"resource.v1.BookMetadata"> & {
  */
 export declare const BookMetadataSchema: GenMessage<BookMetadata>;
 
+/**
+ * TweetMetadata is stored in the resource.metadata JSONB column when
+ * source = "x" and fetched = true. Content comes from the X oEmbed endpoint
+ * (no API key required). tweet_text is stripped of HTML tags.
+ *
+ * @generated from message resource.v1.TweetMetadata
+ */
+export declare type TweetMetadata = Message<"resource.v1.TweetMetadata"> & {
+  /**
+   * @generated from field: string tweet_url = 1;
+   */
+  tweetUrl: string;
+
+  /**
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * @generated from field: string author_name = 3;
+   */
+  authorName: string;
+
+  /**
+   * username without the @ prefix
+   *
+   * @generated from field: string handle = 4;
+   */
+  handle: string;
+};
+
+/**
+ * Describes the message resource.v1.TweetMetadata.
+ * Use `create(TweetMetadataSchema)` to create a new message.
+ */
+export declare const TweetMetadataSchema: GenMessage<TweetMetadata>;
+

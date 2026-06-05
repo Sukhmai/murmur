@@ -323,6 +323,77 @@ func (x *BookMetadata) GetOpenLibraryId() string {
 	return ""
 }
 
+// TweetMetadata is stored in the resource.metadata JSONB column when
+// source = "x" and fetched = true. Content comes from the X oEmbed endpoint
+// (no API key required). tweet_text is stripped of HTML tags.
+type TweetMetadata struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TweetUrl      string                 `protobuf:"bytes,1,opt,name=tweet_url,json=tweetUrl,proto3" json:"tweet_url,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	AuthorName    string                 `protobuf:"bytes,3,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	Handle        string                 `protobuf:"bytes,4,opt,name=handle,proto3" json:"handle,omitempty"` // username without the @ prefix
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TweetMetadata) Reset() {
+	*x = TweetMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TweetMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TweetMetadata) ProtoMessage() {}
+
+func (x *TweetMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TweetMetadata.ProtoReflect.Descriptor instead.
+func (*TweetMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *TweetMetadata) GetTweetUrl() string {
+	if x != nil {
+		return x.TweetUrl
+	}
+	return ""
+}
+
+func (x *TweetMetadata) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *TweetMetadata) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *TweetMetadata) GetHandle() string {
+	if x != nil {
+		return x.Handle
+	}
+	return ""
+}
+
 var File_resource_v1_resource_proto protoreflect.FileDescriptor
 
 const file_resource_v1_resource_proto_rawDesc = "" +
@@ -356,7 +427,13 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\x06author\x18\x03 \x01(\tR\x06author\x12)\n" +
 	"\x10publication_year\x18\x04 \x01(\x05R\x0fpublicationYear\x12#\n" +
 	"\rgoodreads_url\x18\x05 \x01(\tR\fgoodreadsUrl\x12&\n" +
-	"\x0fopen_library_id\x18\x06 \x01(\tR\ropenLibraryIdB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
+	"\x0fopen_library_id\x18\x06 \x01(\tR\ropenLibraryId\"y\n" +
+	"\rTweetMetadata\x12\x1b\n" +
+	"\ttweet_url\x18\x01 \x01(\tR\btweetUrl\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1f\n" +
+	"\vauthor_name\x18\x03 \x01(\tR\n" +
+	"authorName\x12\x16\n" +
+	"\x06handle\x18\x04 \x01(\tR\x06handleB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
 
 var (
 	file_resource_v1_resource_proto_rawDescOnce sync.Once
@@ -370,11 +447,12 @@ func file_resource_v1_resource_proto_rawDescGZIP() []byte {
 	return file_resource_v1_resource_proto_rawDescData
 }
 
-var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_resource_v1_resource_proto_goTypes = []any{
 	(*SpotifyTrackMetadata)(nil), // 0: resource.v1.SpotifyTrackMetadata
 	(*MovieMetadata)(nil),        // 1: resource.v1.MovieMetadata
 	(*BookMetadata)(nil),         // 2: resource.v1.BookMetadata
+	(*TweetMetadata)(nil),        // 3: resource.v1.TweetMetadata
 }
 var file_resource_v1_resource_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -395,7 +473,7 @@ func file_resource_v1_resource_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_resource_v1_resource_proto_rawDesc), len(file_resource_v1_resource_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

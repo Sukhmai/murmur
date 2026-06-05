@@ -16,12 +16,13 @@ const (
 	SourceYouTube    Source = "youtube"
 	SourceLetterboxd Source = "letterboxd"
 	SourceGoodreads  Source = "goodreads"
+	SourceX          Source = "x"
 )
 
 // knownSources is the single allow-list that drives parseSource. Add new
 // Source constants here to keep them in sync.
 var knownSources = []Source{
-	SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads,
+	SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads, SourceX,
 }
 
 // DetectSource derives a Source from a URL. Always returns a valid Source,
@@ -36,6 +37,8 @@ func DetectSource(rawURL string) Source {
 		return SourceLetterboxd
 	case strings.Contains(rawURL, "goodreads.com"):
 		return SourceGoodreads
+	case strings.Contains(rawURL, "twitter.com") || strings.Contains(rawURL, "x.com") || strings.Contains(rawURL, "t.co"):
+		return SourceX
 	default:
 		return SourceGeneric
 	}

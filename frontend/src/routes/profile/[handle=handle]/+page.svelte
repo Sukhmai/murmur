@@ -8,6 +8,7 @@
 <ProfilePage
   profile={data.profile}
   atoms={data.atoms}
+  hasNextPage={data.hasNextPage}
   isOwner={data.isOwner}
   isActiveProfile={data.isActiveProfile}
   activeProfileId={data.activeProfileId}

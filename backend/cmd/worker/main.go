@@ -57,7 +57,8 @@ func main() {
 	worker := resource.NewWorker(rdb, db.New(pool)).
 		WithFetcher(resource.SourceSpotify, resource.NewSpotifyFetcher(clientID, clientSecret)).
 		WithFetcher(resource.SourceLetterboxd, resource.NewLetterboxdFetcher(tmdbToken)).
-		WithFetcher(resource.SourceGoodreads, resource.NewGoodreadsFetcher())
+		WithFetcher(resource.SourceGoodreads, resource.NewGoodreadsFetcher()).
+		WithFetcher(resource.SourceX, resource.NewXFetcher())
 
 	slog.Info("resource worker starting")
 	if err := worker.Run(ctx); err != nil {

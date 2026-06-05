@@ -14,13 +14,14 @@
     type ResourceSource,
     type NormalizedPreview,
   } from "$lib/resources/preview.js";
+  import { SUPPORTED_LAYOUTS, type AtomLayout } from "$lib/resources/atom.js";
   import CloseButton from "$lib/components/CloseButton.svelte";
 
   let open = $state(false);
   let rawInput = $state("");
   let textInput = $state("");
   let urlInput = $state("");
-  let selectedLayout = $state<"compact" | "stacked" | "landscape">("compact");
+  let selectedLayout = $state<AtomLayout>("compact");
   let previewSource = $state<ResourceSource | null>(null);
   let preview = $state<NormalizedPreview | null>(null);
   let previewLoading = $state(false);
@@ -29,6 +30,14 @@
 
   const hasPreview = $derived(!!preview);
   const inPreviewMode = $derived(!!urlInput);
+  const allowedLayouts = $derived<AtomLayout[]>(
+    previewSource ? SUPPORTED_LAYOUTS[previewSource] : ["compact", "stacked", "landscape"]
+  );
+
+  // Reset layout if the pasted source doesn't support the current selection.
+  $effect(() => {
+    if (!allowedLayouts.includes(selectedLayout)) selectedLayout = "compact";
+  });
   const canSubmit = $derived(
     !submitting && (urlInput.trim() !== "" || textInput.trim() !== "")
   );
@@ -271,48 +280,54 @@
     <div class="modal-footer">
       {#if inPreviewMode}
         <div class="layout-picker">
-          <button
-            class="layout-btn"
-            class:active={selectedLayout === "compact"}
-            onclick={() => (selectedLayout = "compact")}
-            aria-label="Compact layout"
-            title="Compact"
-          >
-            <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
-              <rect x="1" y="2" width="5" height="12" rx="1"/>
-              <rect x="8" y="2" width="4" height="4" rx="0.5"/>
-              <rect x="8" y="7.5" width="4" height="2.5" rx="0.5"/>
-              <rect x="14" y="2" width="5" height="12" rx="1"/>
-            </svg>
-          </button>
-          <button
-            class="layout-btn"
-            class:active={selectedLayout === "stacked"}
-            onclick={() => (selectedLayout = "stacked")}
-            aria-label="Stacked layout"
-            title="Stacked"
-          >
-            <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
-              <rect x="1" y="1" width="5" height="7" rx="1"/>
-              <rect x="8" y="1" width="5" height="3" rx="0.5"/>
-              <rect x="8" y="5" width="3" height="3" rx="0.5"/>
-              <rect x="1" y="10" width="18" height="5" rx="1"/>
-            </svg>
-          </button>
-          <button
-            class="layout-btn"
-            class:active={selectedLayout === "landscape"}
-            onclick={() => (selectedLayout = "landscape")}
-            aria-label="Landscape layout"
-            title="Landscape"
-          >
-            <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
-              <rect x="1" y="1" width="8" height="14" rx="1"/>
-              <rect x="11" y="1" width="8" height="3" rx="0.5"/>
-              <rect x="11" y="6" width="8" height="2.5" rx="0.5"/>
-              <rect x="11" y="10" width="8" height="5" rx="0.5"/>
-            </svg>
-          </button>
+          {#if allowedLayouts.includes("compact")}
+            <button
+              class="layout-btn"
+              class:active={selectedLayout === "compact"}
+              onclick={() => (selectedLayout = "compact")}
+              aria-label="Compact layout"
+              title="Compact"
+            >
+              <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
+                <rect x="1" y="2" width="5" height="12" rx="1"/>
+                <rect x="8" y="2" width="4" height="4" rx="0.5"/>
+                <rect x="8" y="7.5" width="4" height="2.5" rx="0.5"/>
+                <rect x="14" y="2" width="5" height="12" rx="1"/>
+              </svg>
+            </button>
+          {/if}
+          {#if allowedLayouts.includes("stacked")}
+            <button
+              class="layout-btn"
+              class:active={selectedLayout === "stacked"}
+              onclick={() => (selectedLayout = "stacked")}
+              aria-label="Stacked layout"
+              title="Stacked"
+            >
+              <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
+                <rect x="1" y="1" width="5" height="7" rx="1"/>
+                <rect x="8" y="1" width="5" height="3" rx="0.5"/>
+                <rect x="8" y="5" width="3" height="3" rx="0.5"/>
+                <rect x="1" y="10" width="18" height="5" rx="1"/>
+              </svg>
+            </button>
+          {/if}
+          {#if allowedLayouts.includes("landscape")}
+            <button
+              class="layout-btn"
+              class:active={selectedLayout === "landscape"}
+              onclick={() => (selectedLayout = "landscape")}
+              aria-label="Landscape layout"
+              title="Landscape"
+            >
+              <svg viewBox="0 0 20 16" fill="currentColor" width="20" height="16">
+                <rect x="1" y="1" width="8" height="14" rx="1"/>
+                <rect x="11" y="1" width="8" height="3" rx="0.5"/>
+                <rect x="11" y="6" width="8" height="2.5" rx="0.5"/>
+                <rect x="11" y="10" width="8" height="5" rx="0.5"/>
+              </svg>
+            </button>
+          {/if}
         </div>
       {/if}
       {#if error}
@@ -549,9 +564,4 @@
     letter-spacing: 0.05em;
   }
 
-  .full-panel :global(.full-view) {
-    height: auto;
-    overflow-y: visible;
-    padding: 0;
-  }
 </style>

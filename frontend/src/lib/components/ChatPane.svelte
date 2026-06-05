@@ -157,6 +157,7 @@
     const el = messagesEl;
     if (!el) return;
     function onScroll() {
+      if (!el) return;
       const threshold = (el.scrollHeight - el.clientHeight) * 0.2;
       if (el.scrollTop < threshold && hasNextPage && !loadingMore) loadMore();
     }
@@ -216,12 +217,12 @@
   // ── Helpers ──────────────────────────────────────────────────────────────────
 
   function openConversation(id: string) {
-    chatPane.update((s) => s ? { ...s, conversationId: id } : s);
+    chatPane.update((s: { conversationId: string | null } | null) => s ? { ...s, conversationId: id } : s);
   }
 
   function backToList() {
     closeSSE();
-    chatPane.update((s) => s ? { ...s, conversationId: null } : s);
+    chatPane.update((s: { conversationId: string | null } | null) => s ? { ...s, conversationId: null } : s);
   }
 
   function initials(username: string) {

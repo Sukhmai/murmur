@@ -2,6 +2,20 @@
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
 
+  const URL_RE = /https?:\/\/[^\s]+/g;
+  function parseTweetSegments(text: string) {
+    const segments: { text: string; url?: string }[] = [];
+    let last = 0, m: RegExpExecArray | null;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(text)) !== null) {
+      if (m.index > last) segments.push({ text: text.slice(last, m.index) });
+      segments.push({ text: m[0], url: m[0] });
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) segments.push({ text: text.slice(last) });
+    return segments;
+  }
+
   let {
     atom,
     bindText = $bindable<string | undefined>(undefined),
@@ -27,6 +41,10 @@
     resizeTextarea();
   });
 
+  $effect(() => {
+    if (textareaEl) textareaEl.focus();
+  });
+
   function togglePlay() {
     if (!audio) return;
     if (playing) {
@@ -41,14 +59,24 @@
 <article class="full-view">
   {#if view}
     <div class="resource-row">
-      <div class="cover" class:loading={atom.resource && !atom.resource.fetched}>
-        {#if view.coverUrl}
-          <img src={view.coverUrl} alt={view.title} />
-        {/if}
-      </div>
+      {#if view.coverUrl || (atom.resource && !atom.resource.fetched)}
+        <div class="cover" class:loading={atom.resource && !atom.resource.fetched}>
+          {#if view.coverUrl}
+            <img src={view.coverUrl} alt={view.title} />
+          {/if}
+        </div>
+      {/if}
 
       <div class="resource-meta">
-        <p class="title">{view.title}</p>
+        <p class="title">
+          {#if view.source === "x"}
+            {#each parseTweetSegments(view.title) as seg}
+              {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer">{seg.text}</a>{:else}{seg.text}{/if}
+            {/each}
+          {:else}
+            {view.title}
+          {/if}
+        </p>
         <p class="subtitle">{view.subtitle}</p>
 
         <div class="resource-footer">
@@ -106,7 +134,6 @@
       bind:value={bindText}
       oninput={resizeTextarea}
       placeholder="Add a note…"
-      autofocus
     ></textarea>
   {:else if atom.text}
     <p class="text">{atom.text}</p>
@@ -169,6 +196,17 @@
     color: var(--color-text);
     margin: 0;
     line-height: 1.3;
+  }
+
+  .tweet-link {
+    color: var(--color-accent, inherit);
+    text-decoration: none;
+    opacity: 0.7;
+  }
+
+  .tweet-link:hover {
+    opacity: 1;
+    text-decoration: underline;
   }
 
   .subtitle {
@@ -247,27 +285,6 @@
     min-height: 1.6em;
   }
 
-  /* ── Others section ── */
-  .others {
-    border-top: 1px solid var(--color-border);
-    padding-top: var(--space-5);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .others-label {
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--color-text);
-    margin: 0;
-  }
-
-  .others-empty {
-    font-size: var(--text-sm);
-    color: var(--color-text-faint);
-    margin: 0;
-  }
 
   @keyframes pulse {
     0%, 100% { opacity: 1; }

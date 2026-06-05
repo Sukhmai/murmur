@@ -9,6 +9,7 @@ import {
   SpotifyTrackMetadataSchema,
   MovieMetadataSchema,
   BookMetadataSchema,
+  TweetMetadataSchema,
 } from "$lib/gen/resource/v1/resource_pb.js";
 
 // Each arm carries exactly the fields its source needs — no optional bleed-over
@@ -17,7 +18,8 @@ import {
 export type NormalizedPreview =
   | { source: "spotify";    coverUrl: string; title: string; embedUrl: string }
   | { source: "letterboxd"; coverUrl: string; title: string; releaseYear: number; director: string, letterboxdUrl: string }
-  | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number, goodreadsUrl: string };
+  | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number, goodreadsUrl: string }
+  | { source: "x";          tweetUrl: string; text: string; authorName: string; handle: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -35,6 +37,7 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "spotify",    re: /https?:\/\/open\.spotify\.com\/track\/[^\s]+/, clientFetch: fetchSpotifyPreview },
   { source: "letterboxd", re: /https?:\/\/(?:[\w.-]*letterboxd\.com\/film\/[^\s]+|boxd\.it\/[^\s]+)/ },
   { source: "goodreads",  re: /https?:\/\/(?:www\.)?goodreads\.com\/(?:[a-z]{2}\/)?book\/show\/[^\s]+/ },
+  { source: "x",          re: /https?:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/\w+\/status\/\d+[^\s]*|t\.co\/[^\s]+)/, clientFetch: fetchXPreview },
 ];
 
 export function detectSource(url: string): ResourceSource | null {
@@ -48,7 +51,12 @@ export function extractResourceUrl(
 ): { url: string; rest: string; source: ResourceSource } | null {
   for (const { source, re } of URL_PATTERNS) {
     const m = text.match(re);
-    if (m) return { url: m[0], rest: text.replace(m[0], "").trim(), source };
+    if (m) {
+      // Strip query string and fragment so dedup is on the canonical URL,
+      // but use the full match to remove tracking params from the remaining text.
+      const url = m[0].split("?")[0].split("#")[0];
+      return { url, rest: text.replace(m[0], "").trim(), source };
+    }
   }
   return null;
 }
@@ -80,6 +88,42 @@ async function fetchSpotifyPreview(url: string): Promise<NormalizedPreview | nul
   } catch {
     return null;
   }
+}
+
+async function fetchXPreview(url: string): Promise<NormalizedPreview | null> {
+  try {
+    const res = await fetch(`https://publish.x.com/oembed?omit_script=true&url=${encodeURIComponent(url)}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    const handle = new URL(body.author_url ?? "https://x.com").pathname.replace(/^\//, "");
+    const text = extractTweetText(body.html ?? "");
+    return {
+      source: "x" as const,
+      tweetUrl: url,
+      text,
+      authorName: body.author_name ?? "",
+      handle,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// extractTweetText pulls the tweet body out of the oEmbed HTML blob.
+// <a> tags are replaced with their href so URLs remain in the text as
+// plain strings (the card renders them as clickable links).
+function extractTweetText(html: string): string {
+  const m = html.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
+  if (!m) return "";
+  return m[1]
+    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>[\s\S]*?<\/a>/gi, "$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .trim();
 }
 
 async function fetchServerPreview(url: string, source: ResourceSource): Promise<NormalizedPreview | null> {
@@ -115,6 +159,17 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         author: p.author,
         publicationYear: p.publicationYear,
         goodreadsUrl: p.goodreadsUrl,
+      }),
+    };
+  }
+  if (p.source === "x") {
+    return {
+      case: "tweet" as const,
+      value: create(TweetMetadataSchema, {
+        tweetUrl: p.tweetUrl,
+        text: p.text,
+        authorName: p.authorName,
+        handle: p.handle,
       }),
     };
   }

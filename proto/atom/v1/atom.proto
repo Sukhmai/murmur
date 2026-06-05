@@ -18,6 +18,7 @@ message Resource {
     resource.v1.SpotifyTrackMetadata spotify_track = 4;
     resource.v1.MovieMetadata        movie         = 6;
     resource.v1.BookMetadata         book          = 7;
+    resource.v1.TweetMetadata        tweet         = 8;
   }
   bool fetched = 5;
 }
