@@ -1,24 +1,18 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { invalidateAll } from "$app/navigation";
-  import { create } from "@bufbuild/protobuf";
   import { composeContext } from "$lib/stores/compose.js";
-  import { addPendingMolecule, removePendingMolecule } from "$lib/stores/pendingMolecules.js";
   import AtomCard from "$lib/components/AtomCard.svelte";
   import AtomFullView from "$lib/components/AtomFullView.svelte";
   import MoleculeCard from "$lib/components/MoleculeCard.svelte";
   import CloseButton from "$lib/components/CloseButton.svelte";
-  import { AtomSchema, ResourceSchema } from "$lib/gen/atom/v1/atom_pb.js";
-  import { MoleculeSchema } from "$lib/gen/molecule/v1/molecule_pb.js";
-  import {
-    extractResourceUrl,
-    fetchPreview,
-    buildPreviewMetadata,
-    type ResourceSource,
-    type NormalizedPreview,
-  } from "$lib/resources/preview.js";
+  import { extractResourceUrl, fetchPreview } from "$lib/resources/preview.js";
+  import { createMoleculeDraft, slotPreviewAtom } from "$lib/compose/moleculeDraft.svelte.js";
 
   let { onclose }: { onclose: () => void } = $props();
+
+  // Slot state model + submit pipeline live in the shared controller; this
+  // component owns only the inline-textarea slot UI bound to draft.slots.
+  const draft = createMoleculeDraft(() => $composeContext?.profileId ?? "");
 
   const TILE_CLAMP_URL = 6;
   const TILE_CLAMP_TEXT = 10;
@@ -30,19 +24,6 @@
     );
   }
 
-  type SlotState = {
-    text: string;
-    url: string;
-    source: ResourceSource | null;
-    preview: NormalizedPreview | null;
-    loading: boolean;
-  };
-
-  function emptySlot(): SlotState {
-    return { text: "", url: "", source: null, preview: null, loading: false };
-  }
-
-  let slots = $state<SlotState[]>([emptySlot(), emptySlot(), emptySlot(), emptySlot()]);
   let slotEls = $state<(HTMLDivElement | undefined)[]>([undefined, undefined, undefined, undefined]);
   let slotTextareaEls = $state<(HTMLTextAreaElement | undefined)[]>([undefined, undefined, undefined, undefined]);
 
@@ -53,13 +34,10 @@
     el.style.height = el.scrollHeight + "px";
   }
 
-  let title = $state("");
-  let submitting = $state(false);
-  let error = $state<string | null>(null);
   let focusedSlot = $state<number | null>(null);
 
   const slotShowFull = $derived(
-    slots.map(s =>
+    draft.slots.map(s =>
       s.url
         ? estimateLines(s.text) > TILE_CLAMP_URL
         : estimateLines(s.text) > TILE_CLAMP_TEXT
@@ -81,10 +59,10 @@
       const prev = prevActiveFullSlot;
       tick().then(() => {
         // Resize the textarea that just re-appeared after being in static mode.
-        if (!slots[prev].url) resizeSlotTextarea(prev);
+        if (!draft.slots[prev].url) resizeSlotTextarea(prev);
         // Only restore focus when text shrank in the same slot (not a click-away).
         if (current === null && focusedSlot === prev) {
-          if (slots[prev].url) {
+          if (draft.slots[prev].url) {
             slotEls[prev]?.querySelector<HTMLTextAreaElement>(".text-edit")?.focus();
           } else {
             slotTextareaEls[prev]?.focus();
@@ -95,29 +73,9 @@
     prevActiveFullSlot = current;
   });
 
-  const allSlotsFilled = $derived(slots.every((s) => s.url.trim() !== "" || s.text.trim() !== ""));
-  const canSubmit = $derived(!submitting && title.trim() !== "" && allSlotsFilled);
-
-  function previewAtom(slot: SlotState, profileId: string) {
-    return create(AtomSchema, {
-      id: "preview",
-      profileId,
-      text: slot.text,
-      resource: slot.url
-        ? create(ResourceSchema, {
-            id: "preview",
-            url: slot.url,
-            source: slot.source ?? "",
-            fetched: !!slot.preview,
-            metadata: slot.preview ? buildPreviewMetadata(slot.preview) : { case: undefined },
-          })
-        : undefined,
-    });
-  }
-
   async function onSlotInput(i: number) {
     focusedSlot = i;
-    const slot = slots[i];
+    const slot = draft.slots[i];
     const extracted = extractResourceUrl(slot.text);
     if (extracted) {
       slot.url = extracted.url;
@@ -134,7 +92,7 @@
 
   function clearSlot(i: number) {
     focusedSlot = i;
-    const s = slots[i];
+    const s = draft.slots[i];
     s.url = "";
     s.source = null;
     s.preview = null;
@@ -142,102 +100,7 @@
   }
 
   async function submit() {
-    const ctx = $composeContext;
-    if (!ctx) return;
-
-    submitting = true;
-    error = null;
-    try {
-      const createdAtoms = await Promise.all(
-        slots.map((slot) =>
-          fetch("/api/atoms", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              profileId: ctx.profileId,
-              url: slot.url.trim() || undefined,
-              text: slot.text.trim() || undefined,
-            }),
-          })
-            .then((r) => r.json())
-            .then((d) => d.atom as { id: string; profileId: string; resource?: { id: string } })
-        )
-      );
-
-      const atomIds = createdAtoms.map((a) => a.id);
-
-      const res = await fetch("/api/molecules", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profileId: ctx.profileId, title: title.trim(), atomIds }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-
-      const { molecule: created } = await res.json();
-
-      // Optimistically show molecule with preview metadata we already fetched.
-      const optimisticAtoms = slots.map((slot, i) =>
-        create(AtomSchema, {
-          id: createdAtoms[i].id,
-          profileId: ctx.profileId,
-          text: slot.text,
-          resource: slot.url
-            ? create(ResourceSchema, {
-                id: createdAtoms[i].resource?.id ?? "",
-                url: slot.url,
-                source: slot.source ?? "",
-                fetched: true,
-                metadata: slot.preview ? buildPreviewMetadata(slot.preview) : { case: undefined },
-              })
-            : undefined,
-        })
-      );
-
-      addPendingMolecule(
-        create(MoleculeSchema, {
-          id: created.id,
-          profileId: ctx.profileId,
-          title: title.trim(),
-          atoms: optimisticAtoms,
-          createdAt: created.createdAt,
-        })
-      );
-
-      pollUntilFetched(created.id, atomIds);
-
-      await invalidateAll();
-      onclose();
-    } catch (e) {
-      error = e instanceof Error ? e.message : "Failed to post";
-    } finally {
-      submitting = false;
-    }
-  }
-
-  function pollUntilFetched(moleculeId: string, atomIds: string[]) {
-    let attempts = 0;
-    const MAX = 15;
-
-    const interval = setInterval(async () => {
-      attempts++;
-      try {
-        const results = await Promise.all(
-          atomIds.map((id) => fetch(`/api/atoms/${id}`).then((r) => r.ok ? r.json() : null))
-        );
-        const allFetched = results.every((d) => d?.atom?.resource?.fetched);
-        if (allFetched) {
-          clearInterval(interval);
-          await invalidateAll();
-          removePendingMolecule(moleculeId);
-        }
-      } catch {
-        // silent — keep polling
-      }
-      if (attempts >= MAX) {
-        clearInterval(interval);
-        removePendingMolecule(moleculeId);
-      }
-    }, 2000);
+    if (await draft.submit()) onclose();
   }
 </script>
 
@@ -245,8 +108,8 @@
 <div class="modal" role="dialog" aria-modal="true" aria-label="Create molecule">
   <CloseButton onclick={onclose} style="position:absolute; top:var(--space-2); right:var(--space-2); z-index:1;" />
 
-  <MoleculeCard bind:bindTitle={title}>
-    {#each slots as slot, i}
+  <MoleculeCard bind:bindTitle={draft.title}>
+    {#each draft.slots as slot, i}
       {@const profileId = $composeContext?.profileId ?? ""}
       <div
         class="slot"
@@ -256,9 +119,9 @@
         {#if slot.url}
           <div class="slot-preview">
             {#if activeFullSlot === i}
-              <AtomCard atom={previewAtom(slot, profileId)} layout="tile" />
+              <AtomCard atom={slotPreviewAtom(slot, profileId)} layout="tile" />
             {:else}
-              <AtomCard atom={previewAtom(slot, profileId)} layout="tile" bind:bindText={slot.text} />
+              <AtomCard atom={slotPreviewAtom(slot, profileId)} layout="tile" bind:bindText={slot.text} />
             {/if}
             <button class="clear-slot" onclick={() => clearSlot(i)} aria-label="Remove">
               <svg viewBox="0 0 16 16" fill="currentColor" width="10" height="10">
@@ -274,7 +137,7 @@
             bind:value={slot.text}
             oninput={() => { onSlotInput(i); resizeSlotTextarea(i); }}
             placeholder="paste a link or type thoughts"
-            disabled={submitting}
+            disabled={draft.submitting}
             style="background: var(--color-card)"
           ></textarea>
         {/if}
@@ -283,11 +146,11 @@
   </MoleculeCard>
 
   <div class="footer">
-    {#if error}
-      <p class="error" role="alert">{error}</p>
+    {#if draft.error}
+      <p class="error" role="alert">{draft.error}</p>
     {/if}
-    <button class="post-btn" onclick={submit} disabled={!canSubmit}>
-      {submitting ? "Creating…" : "Create"}
+    <button class="post-btn" onclick={submit} disabled={!draft.canSubmit}>
+      {draft.submitting ? "Creating…" : "Create"}
     </button>
   </div>
 </div>
@@ -297,8 +160,8 @@
   <div class="full-panel">
     <p class="full-panel-label">Full view</p>
     <AtomFullView
-      atom={previewAtom(slots[activeFullSlot], profileId)}
-      bind:bindText={slots[activeFullSlot].text}
+      atom={slotPreviewAtom(draft.slots[activeFullSlot], profileId)}
+      bind:bindText={draft.slots[activeFullSlot].text}
     />
   </div>
 {/if}

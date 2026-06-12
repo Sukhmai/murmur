@@ -65,3 +65,16 @@ message WikipediaMetadata {
   string description    = 3; // short description blurb
   string wikipedia_url  = 4; // canonical desktop URL
 }
+
+// SteamGameMetadata is stored in the resource.metadata JSONB column when
+// source = "steam" and fetched = true. Content comes from the Steam Store API
+// (store.steampowered.com/api/appdetails) — no API key required.
+message SteamGameMetadata {
+  string cover_url     = 1; // header_image from Steam API
+  string title         = 2; // game name
+  string developer     = 3; // first entry in developers[]
+  string publisher     = 4; // first entry in publishers[]
+  int32  release_year  = 5; // parsed from release_date.date
+  string steam_url     = 6; // canonical store.steampowered.com/app/... URL
+  string app_id        = 7; // Steam app ID string
+}

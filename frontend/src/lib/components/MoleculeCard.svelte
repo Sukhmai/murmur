@@ -9,10 +9,12 @@
   let {
     molecule,
     bindTitle = $bindable<string | undefined>(undefined),
+    columns = 2,
     children,
   }: {
     molecule?: Molecule;
     bindTitle?: string;
+    columns?: number;
     children?: Snippet;
   } = $props();
 
@@ -40,11 +42,11 @@
   </header>
 
   {#if children}
-    <div class="grid">
+    <div class="grid" style="grid-template-columns: repeat({columns}, 1fr)">
       {@render children()}
     </div>
   {:else if molecule && atomCount > 0}
-    <div class="grid">
+    <div class="grid" style="grid-template-columns: repeat({columns}, 1fr)">
       {#each molecule.atoms as atom (atom.id)}
         <AtomCard
           {atom}
@@ -103,7 +105,6 @@
 
   .grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
     gap: 1px;
     background: var(--color-border);
     border-top: 1px solid var(--color-border);

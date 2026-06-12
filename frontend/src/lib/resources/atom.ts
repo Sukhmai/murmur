@@ -23,6 +23,7 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   goodreads:  "Goodreads",
   x:          "X",
   wikipedia:  "Wikipedia",
+  steam:      "Steam",
 };
 
 export type AtomLayout = "compact" | "stacked" | "landscape";
@@ -34,6 +35,7 @@ export const SUPPORTED_LAYOUTS: Record<ResourceSource, AtomLayout[]> = {
   goodreads:  ["compact", "stacked", "landscape"],
   x:          ["compact", "stacked"],
   wikipedia:  ["compact", "stacked", "landscape"],
+  steam:      ["compact", "stacked", "landscape"],
 };
 
 export function resolveAtomView(atom: Atom): AtomView | null {
@@ -88,6 +90,17 @@ export function resolveAtomView(atom: Atom): AtomView | null {
       title: w.title,
       subtitle: w.description,
       externalUrl: w.wikipediaUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "steamGame") {
+    const g = meta.value;
+    return {
+      source: "steam",
+      coverUrl: g.coverUrl,
+      title: g.title,
+      subtitle: [g.releaseYear ? String(g.releaseYear) : "", g.developer].filter(Boolean).join(" · "),
+      externalUrl: g.steamUrl || undefined,
     };
   }
 

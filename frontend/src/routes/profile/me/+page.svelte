@@ -1,14 +1,18 @@
 <script lang="ts">
-  import ProfilePageMolecule from "$lib/components/ProfilePageMolecule.svelte";
+  import { VARIANT_COMPONENTS } from "$lib/profile/variantComponents.js";
   import type { PageData } from "./$types.js";
 
   let { data }: { data: PageData } = $props();
+
+  const Variant = $derived(VARIANT_COMPONENTS[data.variant]);
 </script>
 
-<ProfilePageMolecule
+<Variant
   profile={data.profile}
   molecules={data.molecules}
+  atoms={data.atoms}
   hasNextPage={data.hasNextPage}
   isActiveProfile={data.isActiveProfile}
   activeProfileId={data.activeProfileId}
+  isOwner={data.isOwner}
 />

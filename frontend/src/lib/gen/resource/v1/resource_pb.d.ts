@@ -251,3 +251,67 @@ export declare type WikipediaMetadata = Message<"resource.v1.WikipediaMetadata">
  */
 export declare const WikipediaMetadataSchema: GenMessage<WikipediaMetadata>;
 
+/**
+ * SteamGameMetadata is stored in the resource.metadata JSONB column when
+ * source = "steam" and fetched = true. Content comes from the Steam Store API
+ * (store.steampowered.com/api/appdetails) — no API key required.
+ *
+ * @generated from message resource.v1.SteamGameMetadata
+ */
+export declare type SteamGameMetadata = Message<"resource.v1.SteamGameMetadata"> & {
+  /**
+   * header_image from Steam API
+   *
+   * @generated from field: string cover_url = 1;
+   */
+  coverUrl: string;
+
+  /**
+   * game name
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * first entry in developers[]
+   *
+   * @generated from field: string developer = 3;
+   */
+  developer: string;
+
+  /**
+   * first entry in publishers[]
+   *
+   * @generated from field: string publisher = 4;
+   */
+  publisher: string;
+
+  /**
+   * parsed from release_date.date
+   *
+   * @generated from field: int32 release_year = 5;
+   */
+  releaseYear: number;
+
+  /**
+   * canonical store.steampowered.com/app/... URL
+   *
+   * @generated from field: string steam_url = 6;
+   */
+  steamUrl: string;
+
+  /**
+   * Steam app ID string
+   *
+   * @generated from field: string app_id = 7;
+   */
+  appId: string;
+};
+
+/**
+ * Describes the message resource.v1.SteamGameMetadata.
+ * Use `create(SteamGameMetadataSchema)` to create a new message.
+ */
+export declare const SteamGameMetadataSchema: GenMessage<SteamGameMetadata>;
+

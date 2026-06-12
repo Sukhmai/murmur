@@ -1,8 +1,11 @@
 import { error } from "@sveltejs/kit";
-import { loadProfileMolecules } from "$lib/server/molecules.js";
+import { resolveVariant } from "$lib/profile/variants.js";
+import { VARIANT_DATA } from "$lib/profile/variants.server.js";
 import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
+import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
+import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
 
-export async function load({ locals, parent }) {
+export async function load({ locals, parent, url }) {
   if (!locals.userId) error(401, "Unauthorized");
 
   const { profiles, activeProfileId } = await parent();
@@ -14,7 +17,17 @@ export async function load({ locals, parent }) {
 
   if (!profile) error(404, "No profile found");
 
-  const { molecules, hasNextPage } = await loadProfileMolecules(locals.userId, profile.id);
+  const variant = resolveVariant(url.searchParams.get("v"));
+  const dataCfg = VARIANT_DATA[variant];
 
-  return { profile, molecules, hasNextPage, isOwner: true, isActiveProfile: true };
+  let molecules: Molecule[] = [];
+  let atoms: Atom[] = [];
+  let hasNextPage = false;
+  if (dataCfg.kind === "molecules") {
+    ({ molecules, hasNextPage } = await dataCfg.load(locals.userId, profile.id));
+  } else {
+    ({ atoms, hasNextPage } = await dataCfg.load(locals.userId, profile.id));
+  }
+
+  return { variant, profile, molecules, atoms, hasNextPage, isOwner: true, isActiveProfile: true };
 }

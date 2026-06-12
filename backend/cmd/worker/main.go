@@ -59,7 +59,8 @@ func main() {
 		WithFetcher(resource.SourceLetterboxd, resource.NewLetterboxdFetcher(tmdbToken)).
 		WithFetcher(resource.SourceGoodreads, resource.NewGoodreadsFetcher()).
 		WithFetcher(resource.SourceX, resource.NewXFetcher()).
-		WithFetcher(resource.SourceWikipedia, resource.NewWikipediaFetcher())
+		WithFetcher(resource.SourceWikipedia, resource.NewWikipediaFetcher()).
+		WithFetcher(resource.SourceSteam, resource.NewSteamFetcher())
 
 	slog.Info("resource worker starting")
 	if err := worker.Run(ctx); err != nil {

@@ -11,6 +11,7 @@ import {
   BookMetadataSchema,
   TweetMetadataSchema,
   WikipediaMetadataSchema,
+  SteamGameMetadataSchema,
 } from "$lib/gen/resource/v1/resource_pb.js";
 
 // Each arm carries exactly the fields its source needs — no optional bleed-over
@@ -21,7 +22,8 @@ export type NormalizedPreview =
   | { source: "letterboxd"; coverUrl: string; title: string; releaseYear: number; director: string, letterboxdUrl: string }
   | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number, goodreadsUrl: string }
   | { source: "x";          tweetUrl: string; text: string; authorName: string; handle: string }
-  | { source: "wikipedia";  coverUrl: string; title: string; description: string; wikipediaUrl: string };
+  | { source: "wikipedia";  coverUrl: string; title: string; description: string; wikipediaUrl: string }
+  | { source: "steam";      coverUrl: string; title: string; developer: string; releaseYear: number; steamUrl: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -41,6 +43,7 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "goodreads",  re: /https?:\/\/(?:www\.)?goodreads\.com\/(?:[a-z]{2}\/)?book\/show\/[^\s]+/ },
   { source: "x",          re: /https?:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/\w+\/status\/\d+[^\s]*|t\.co\/[^\s]+)/, clientFetch: fetchXPreview },
   { source: "wikipedia",  re: /https?:\/\/[a-z-]+\.wikipedia\.org\/wiki\/[^\s]+/ },
+  { source: "steam",      re: /https?:\/\/(?:store\.steampowered\.com\/app\/\d+[^\s]*|s\.team\/[^\s]+)/ },
 ];
 
 export function detectSource(url: string): ResourceSource | null {
@@ -184,6 +187,18 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         title: p.title,
         description: p.description,
         wikipediaUrl: p.wikipediaUrl,
+      }),
+    };
+  }
+  if (p.source === "steam") {
+    return {
+      case: "steamGame" as const,
+      value: create(SteamGameMetadataSchema, {
+        coverUrl: p.coverUrl,
+        title: p.title,
+        developer: p.developer,
+        releaseYear: p.releaseYear,
+        steamUrl: p.steamUrl,
       }),
     };
   }

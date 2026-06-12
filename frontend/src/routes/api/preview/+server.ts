@@ -13,6 +13,7 @@ const HANDLERS: Record<string, Handler> = {
   letterboxd: handleLetterboxd,
   goodreads: handleGoodreads,
   wikipedia: handleWikipedia,
+  steam: handleSteam,
 };
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
@@ -166,4 +167,60 @@ function parseWikipediaUrl(target: string): { lang: string; title: string } {
   } catch {
     return { lang: "", title: "" };
   }
+}
+
+// handleSteam fetches a fast game preview from the Steam Store API (no API key).
+// s.team short links are followed before extracting the app ID.
+async function handleSteam(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const storeUrl = await resolveSteamUrl(target, fetch);
+  const m = storeUrl.match(/\/app\/(\d+)/);
+  if (!m) error(422, "could not parse Steam app ID from url");
+  const appId = m[1];
+
+  const apiUrl = `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us&l=en`;
+  const res = await fetch(apiUrl, { headers: { Accept: "application/json" } });
+  if (!res.ok) error(502, "Steam API request failed");
+
+  const raw = await res.json();
+  const entry = raw?.[appId];
+  if (!entry?.success) error(404, "Steam game not found");
+
+  const data = entry.data;
+  const developer: string = data.developers?.[0] ?? "";
+  const releaseYear = parseSteamYear(data.release_date?.date ?? "");
+  const steamUrl = `https://store.steampowered.com/app/${appId}/`;
+
+  return json({
+    source: "steam",
+    coverUrl: data.header_image ?? "",
+    title: data.name ?? "",
+    developer,
+    releaseYear,
+    steamUrl,
+  });
+}
+
+async function resolveSteamUrl(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<string> {
+  if (target.includes("store.steampowered.com")) return target;
+  try {
+    const res = await fetch(target, { redirect: "follow" });
+    return res.url || target;
+  } catch {
+    return target;
+  }
+}
+
+function parseSteamYear(date: string): number {
+  const parts = date.split(/\s+/);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const y = parseInt(parts[i], 10);
+    if (!isNaN(y) && y > 1970 && y < 2100) return y;
+  }
+  return 0;
 }

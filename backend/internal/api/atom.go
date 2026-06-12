@@ -255,6 +255,11 @@ func resourceToProto(id, url, source string, fetched bool, metadata []byte) *ato
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
 			r.Metadata = &atomv1.Resource_Wikipedia{Wikipedia: &m}
 		}
+	case resource.SourceSteam:
+		var m resourcev1.SteamGameMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_SteamGame{SteamGame: &m}
+		}
 	}
 	return r
 }
