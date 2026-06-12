@@ -1,13 +1,12 @@
 import { error } from "@sveltejs/kit";
 import { authenticatedClient } from "$lib/server/rpc.js";
 import { ProfileService } from "$lib/gen/profile/v1/profile_pb.js";
-import { loadProfileAtoms } from "$lib/server/atoms.js";
+import { loadProfileMolecules } from "$lib/server/molecules.js";
 import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
 export async function load({ params, locals, parent }) {
   if (!locals.userId) error(401, "Unauthorized");
 
-  // params.handle is "@username" — strip the sigil to get the bare username
   const username = params.handle.slice(1);
 
   const { profiles, activeProfileId } = await parent();
@@ -23,10 +22,10 @@ export async function load({ params, locals, parent }) {
     error(404, "Profile not found");
   }
 
-  const { atoms, hasNextPage } = await loadProfileAtoms(locals.userId, profile.id);
+  const { molecules, hasNextPage } = await loadProfileMolecules(locals.userId, profile.id);
 
   const isOwner = (profiles as Profile[]).some((p) => p.id === profile.id);
   const isActiveProfile = activeProfileId === profile.id;
 
-  return { profile, atoms, hasNextPage, isOwner, isActiveProfile };
+  return { profile, molecules, hasNextPage, isOwner, isActiveProfile };
 }

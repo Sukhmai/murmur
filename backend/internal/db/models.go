@@ -116,6 +116,17 @@ type Message struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type Molecule struct {
+	ID        pgtype.UUID
+	ProfileID pgtype.UUID
+	Title     string
+	Atom1     pgtype.UUID
+	Atom2     pgtype.UUID
+	Atom3     pgtype.UUID
+	Atom4     pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
 type Profile struct {
 	ID        pgtype.UUID
 	UserID    pgtype.UUID

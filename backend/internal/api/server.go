@@ -14,6 +14,7 @@ import (
 	atomv1connect "github.com/sukhmai/take/internal/gen/atom/v1/atomv1connect"
 	"github.com/sukhmai/take/internal/gen/chat/v1/chatv1connect"
 	"github.com/sukhmai/take/internal/gen/hello/v1/hellov1connect"
+	moleculev1connect "github.com/sukhmai/take/internal/gen/molecule/v1/moleculev1connect"
 	"github.com/sukhmai/take/internal/gen/profile/v1/profilev1connect"
 	"github.com/sukhmai/take/internal/gen/user/v1/userv1connect"
 	"github.com/sukhmai/take/internal/store"
@@ -56,6 +57,9 @@ func NewServer(pool *pgxpool.Pool, rdb *redis.Client, rpID, rpOrigin string, jwt
 	mux.Handle(atomv1connect.NewAtomServiceHandler(&AtomHandler{
 		db:  queries,
 		rdb: rdb,
+	}, connect.WithInterceptors(loggingInterceptor, authOptionalInterceptor)))
+	mux.Handle(moleculev1connect.NewMoleculeServiceHandler(&MoleculeHandler{
+		db: queries,
 	}, connect.WithInterceptors(loggingInterceptor, authOptionalInterceptor)))
 	mux.Handle(chatv1connect.NewChatServiceHandler(&ChatHandler{
 		pool: pool,

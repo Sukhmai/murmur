@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package molecule.v1;
+
+import "atom/v1/atom.proto";
+
+option go_package = "github.com/sukhmai/take/internal/gen/molecule/v1;moleculev1";
+
+message Molecule {
+  string            id         = 1;
+  string            profile_id = 2;
+  string            title      = 3;
+  repeated atom.v1.Atom atoms  = 4; // always exactly 4
+  string            created_at = 5;
+}
+
+message CreateMoleculeRequest {
+  string          profile_id = 1;
+  string          title      = 2;
+  repeated string atom_ids   = 3; // must be exactly 4
+}
+
+message CreateMoleculeResponse {
+  Molecule molecule = 1;
+}
+
+message ListMoleculesByProfileRequest {
+  string profile_id  = 1;
+  string cursor_time = 2; // RFC3339 timestamp
+  string cursor_id   = 3; // molecule UUID
+  int32  page_size   = 4; // defaults to 10 if 0
+}
+
+message ListMoleculesByProfileResponse {
+  repeated Molecule molecules    = 1;
+  bool              has_next_page = 2;
+}
+
+message DeleteMoleculeRequest {
+  string molecule_id = 1;
+  string profile_id  = 2;
+}
+
+message DeleteMoleculeResponse {}
+
+service MoleculeService {
+  rpc CreateMolecule(CreateMoleculeRequest)               returns (CreateMoleculeResponse)           {}
+  rpc ListMoleculesByProfile(ListMoleculesByProfileRequest) returns (ListMoleculesByProfileResponse) {}
+  rpc DeleteMolecule(DeleteMoleculeRequest)               returns (DeleteMoleculeResponse)           {}
+}

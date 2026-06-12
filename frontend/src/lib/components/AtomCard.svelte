@@ -9,7 +9,7 @@
     onopen,
   }: {
     atom: Atom;
-    layout?: "compact" | "stacked" | "landscape";
+    layout?: "compact" | "stacked" | "landscape" | "tile";
     bindText?: string;
     onopen?: () => void;
   } = $props();
@@ -130,7 +130,7 @@
       bind:this={textareaEl}
       bind:value={bindText}
       oninput={resizeTextarea}
-      placeholder="Add a note…"
+      placeholder="your thoughts..."
     ></textarea>
   {:else if atom.text}
     <p class="text">{atom.text}</p>
@@ -138,7 +138,26 @@
 {/snippet}
 
 {#snippet cardBody()}
-  {#if view || (atom.resource && !atom.resource.fetched)}
+  {#if layout === "tile"}
+    {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
+      <div class="tile-thumb">
+        {@render thumbContent("xl")}
+      </div>
+      <div class="tile-footer">
+        {@render metaContent()}
+        {@render textContent()}
+      </div>
+    {:else if view}
+      <div class="tile-footer tile-footer-only">
+        {@render metaContent()}
+        {@render textContent()}
+      </div>
+    {:else}
+      <div class="tile-text-body">
+        {@render textContent()}
+      </div>
+    {/if}
+  {:else if view || (atom.resource && !atom.resource.fetched)}
     {#if layout === "landscape"}
       {@render thumbContent("large")}
       {@render metaContent()}
@@ -189,6 +208,7 @@
     class="card"
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
+    class:card-tile={layout === "tile"}
     style={!atom.resource ? "--text-clamp:10" : undefined}
     onclick={onopen}
   >
@@ -199,6 +219,7 @@
     class="card"
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
+    class:card-tile={layout === "tile"}
     style={!atom.resource ? "--text-clamp:10" : undefined}
   >
     {@render cardBody()}
@@ -473,5 +494,84 @@
   @keyframes pulse {
     0%, 100% { opacity: 1; }
     50%       { opacity: 0.4; }
+  }
+
+  /* ── Tile layout (used inside molecule grids) ── */
+  .card-tile {
+    padding: 0;
+    gap: 0;
+    width: 100%;
+    min-width: 100%;
+    max-width: none;
+    border: none;
+    border-radius: 0;
+  }
+
+  .tile-thumb {
+    overflow: hidden;
+  }
+
+  .card-tile .thumbnail {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    border-radius: 0;
+  }
+
+  .tile-footer {
+    padding: var(--space-2) var(--space-3) calc(var(--space-3) + 1.25rem);
+  }
+
+  .tile-footer .meta {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+    gap: 0 var(--space-3);
+    padding-bottom: var(--space-2);
+  }
+
+  .tile-footer .meta .track-title,
+  .tile-footer .meta .track-artist {
+    grid-column: 1;
+  }
+
+  .tile-footer .meta .actions-row {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .tile-footer-only {
+    padding-bottom: var(--space-3);
+    min-height: 5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .tile-text-body {
+    /* aspect-ratio: 2; */
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    padding: var(--space-4);
+  }
+
+  .card-tile .text {
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    /* padding-top: 1rem; */
+  }
+
+  .tile-text-body .text {
+    -webkit-line-clamp: 10;
+    line-clamp: 10;
+  }
+
+  button.card-tile:hover {
+    border-color: transparent;
+    background: var(--color-surface);
   }
 </style>

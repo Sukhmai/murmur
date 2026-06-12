@@ -87,7 +87,7 @@
   }
 
   .shell.split .detail {
-    width: clamp(400px, 40vw, 1024px);
+    width: clamp(400px, 30vw, 750px);
     border-left-color: var(--color-border);
   }
 
@@ -95,7 +95,7 @@
      Asymmetric transitions — delay on open so content enters after panel moves;
      no delay on close so content exits immediately. */
   .detail-inner {
-    min-width: clamp(400px, 40vw, 1024px);
+    min-width: clamp(400px, 30vw, 750px);
     height: 100%;
     overflow-y: auto;
     position: relative;

@@ -16,6 +16,7 @@
   } from "$lib/resources/preview.js";
   import { SUPPORTED_LAYOUTS, type AtomLayout } from "$lib/resources/atom.js";
   import CloseButton from "$lib/components/CloseButton.svelte";
+  import ComposeMolecule from "$lib/components/ComposeMolecule.svelte";
 
   let open = $state(false);
   let rawInput = $state("");
@@ -232,7 +233,19 @@
   </div>
 {/if}
 
-{#if open}
+{#if open && $composeContext?.type === "molecule"}
+  <div
+    class="backdrop"
+    role="button"
+    tabindex="-1"
+    aria-label="Close"
+    onclick={() => (open = false)}
+    onkeydown={(e) => e.key === "Escape" && (open = false)}
+  ></div>
+  <ComposeMolecule onclose={() => (open = false)} />
+{/if}
+
+{#if open && $composeContext?.type === "atom"}
   <div
     class="backdrop"
     role="button"

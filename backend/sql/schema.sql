@@ -5,6 +5,7 @@
 -- DROP TABLE IF EXISTS conversation_participants;
 -- DROP TABLE IF EXISTS conversations;
 -- DROP TABLE IF EXISTS atoms;
+-- DROP TABLE IF EXISTS molecules;
 -- DROP TABLE IF EXISTS credentials;
 -- DROP TABLE IF EXISTS profiles;
 -- DROP TABLE IF EXISTS resources;
@@ -120,3 +121,16 @@ CREATE TABLE messages (
 );
 
 CREATE INDEX ON messages (conversation_id, created_at DESC);
+
+CREATE TABLE molecules (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    profile_id  UUID        NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    title       VARCHAR(100) NOT NULL,
+    atom_1      UUID        NOT NULL REFERENCES atoms(id),
+    atom_2      UUID        NOT NULL REFERENCES atoms(id),
+    atom_3      UUID        NOT NULL REFERENCES atoms(id),
+    atom_4      UUID        NOT NULL REFERENCES atoms(id),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX ON molecules (profile_id, created_at DESC);

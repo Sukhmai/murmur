@@ -1,15 +1,14 @@
 <script lang="ts">
-  import ProfilePage from "$lib/components/ProfilePage.svelte";
+  import ProfilePageMolecule from "$lib/components/ProfilePageMolecule.svelte";
   import type { PageData } from "./$types.js";
 
   let { data }: { data: PageData } = $props();
 </script>
 
-<ProfilePage
+<ProfilePageMolecule
   profile={data.profile}
-  atoms={data.atoms}
+  molecules={data.molecules}
   hasNextPage={data.hasNextPage}
-  isOwner={data.isOwner}
   isActiveProfile={data.isActiveProfile}
   activeProfileId={data.activeProfileId}
 />

@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { loadProfileAtoms } from "$lib/server/atoms.js";
+import { loadProfileMolecules } from "$lib/server/molecules.js";
 import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
 export async function load({ locals, parent }) {
@@ -14,8 +14,7 @@ export async function load({ locals, parent }) {
 
   if (!profile) error(404, "No profile found");
 
-  const { atoms, hasNextPage } = await loadProfileAtoms(locals.userId, profile.id);
+  const { molecules, hasNextPage } = await loadProfileMolecules(locals.userId, profile.id);
 
-  // /profile/me is always the active profile — both flags are true by definition
-  return { profile, atoms, hasNextPage, isOwner: true, isActiveProfile: true };
+  return { profile, molecules, hasNextPage, isOwner: true, isActiveProfile: true };
 }
