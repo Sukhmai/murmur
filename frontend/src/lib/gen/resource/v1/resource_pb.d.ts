@@ -212,3 +212,42 @@ export declare type TweetMetadata = Message<"resource.v1.TweetMetadata"> & {
  */
 export declare const TweetMetadataSchema: GenMessage<TweetMetadata>;
 
+/**
+ * WikipediaMetadata is stored in the resource.metadata JSONB column when
+ * source = "wikipedia" and fetched = true. Content comes from the Wikipedia
+ * REST API (no API key required). Supports all language editions.
+ *
+ * @generated from message resource.v1.WikipediaMetadata
+ */
+export declare type WikipediaMetadata = Message<"resource.v1.WikipediaMetadata"> & {
+  /**
+   * @generated from field: string thumbnail_url = 1;
+   */
+  thumbnailUrl: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * short description blurb
+   *
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * canonical desktop URL
+   *
+   * @generated from field: string wikipedia_url = 4;
+   */
+  wikipediaUrl: string;
+};
+
+/**
+ * Describes the message resource.v1.WikipediaMetadata.
+ * Use `create(WikipediaMetadataSchema)` to create a new message.
+ */
+export declare const WikipediaMetadataSchema: GenMessage<WikipediaMetadata>;
+

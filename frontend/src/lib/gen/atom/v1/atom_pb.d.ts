@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { BookMetadata, MovieMetadata, SpotifyTrackMetadata, TweetMetadata } from "../../resource/v1/resource_pb";
+import type { BookMetadata, MovieMetadata, SpotifyTrackMetadata, TweetMetadata, WikipediaMetadata } from "../../resource/v1/resource_pb";
 
 /**
  * Describes the file atom/v1/atom.proto.
@@ -63,6 +63,12 @@ export declare type Resource = Message<"atom.v1.Resource"> & {
      */
     value: TweetMetadata;
     case: "tweet";
+  } | {
+    /**
+     * @generated from field: resource.v1.WikipediaMetadata wikipedia = 9;
+     */
+    value: WikipediaMetadata;
+    case: "wikipedia";
   } | { case: undefined; value?: undefined };
 
   /**

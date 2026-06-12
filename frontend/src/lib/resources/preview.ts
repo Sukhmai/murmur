@@ -10,6 +10,7 @@ import {
   MovieMetadataSchema,
   BookMetadataSchema,
   TweetMetadataSchema,
+  WikipediaMetadataSchema,
 } from "$lib/gen/resource/v1/resource_pb.js";
 
 // Each arm carries exactly the fields its source needs — no optional bleed-over
@@ -19,7 +20,8 @@ export type NormalizedPreview =
   | { source: "spotify";    coverUrl: string; title: string; embedUrl: string }
   | { source: "letterboxd"; coverUrl: string; title: string; releaseYear: number; director: string, letterboxdUrl: string }
   | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number, goodreadsUrl: string }
-  | { source: "x";          tweetUrl: string; text: string; authorName: string; handle: string };
+  | { source: "x";          tweetUrl: string; text: string; authorName: string; handle: string }
+  | { source: "wikipedia";  coverUrl: string; title: string; description: string; wikipediaUrl: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -38,6 +40,7 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "letterboxd", re: /https?:\/\/(?:[\w.-]*letterboxd\.com\/film\/[^\s]+|boxd\.it\/[^\s]+)/ },
   { source: "goodreads",  re: /https?:\/\/(?:www\.)?goodreads\.com\/(?:[a-z]{2}\/)?book\/show\/[^\s]+/ },
   { source: "x",          re: /https?:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/\w+\/status\/\d+[^\s]*|t\.co\/[^\s]+)/, clientFetch: fetchXPreview },
+  { source: "wikipedia",  re: /https?:\/\/[a-z-]+\.wikipedia\.org\/wiki\/[^\s]+/ },
 ];
 
 export function detectSource(url: string): ResourceSource | null {
@@ -170,6 +173,17 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         text: p.text,
         authorName: p.authorName,
         handle: p.handle,
+      }),
+    };
+  }
+  if (p.source === "wikipedia") {
+    return {
+      case: "wikipedia" as const,
+      value: create(WikipediaMetadataSchema, {
+        thumbnailUrl: p.coverUrl,
+        title: p.title,
+        description: p.description,
+        wikipediaUrl: p.wikipediaUrl,
       }),
     };
   }

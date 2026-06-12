@@ -394,6 +394,77 @@ func (x *TweetMetadata) GetHandle() string {
 	return ""
 }
 
+// WikipediaMetadata is stored in the resource.metadata JSONB column when
+// source = "wikipedia" and fetched = true. Content comes from the Wikipedia
+// REST API (no API key required). Supports all language editions.
+type WikipediaMetadata struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThumbnailUrl  string                 `protobuf:"bytes,1,opt,name=thumbnail_url,json=thumbnailUrl,proto3" json:"thumbnail_url,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`                       // short description blurb
+	WikipediaUrl  string                 `protobuf:"bytes,4,opt,name=wikipedia_url,json=wikipediaUrl,proto3" json:"wikipedia_url,omitempty"` // canonical desktop URL
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WikipediaMetadata) Reset() {
+	*x = WikipediaMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WikipediaMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WikipediaMetadata) ProtoMessage() {}
+
+func (x *WikipediaMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WikipediaMetadata.ProtoReflect.Descriptor instead.
+func (*WikipediaMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *WikipediaMetadata) GetThumbnailUrl() string {
+	if x != nil {
+		return x.ThumbnailUrl
+	}
+	return ""
+}
+
+func (x *WikipediaMetadata) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *WikipediaMetadata) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *WikipediaMetadata) GetWikipediaUrl() string {
+	if x != nil {
+		return x.WikipediaUrl
+	}
+	return ""
+}
+
 var File_resource_v1_resource_proto protoreflect.FileDescriptor
 
 const file_resource_v1_resource_proto_rawDesc = "" +
@@ -433,7 +504,12 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1f\n" +
 	"\vauthor_name\x18\x03 \x01(\tR\n" +
 	"authorName\x12\x16\n" +
-	"\x06handle\x18\x04 \x01(\tR\x06handleB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
+	"\x06handle\x18\x04 \x01(\tR\x06handle\"\x95\x01\n" +
+	"\x11WikipediaMetadata\x12#\n" +
+	"\rthumbnail_url\x18\x01 \x01(\tR\fthumbnailUrl\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12#\n" +
+	"\rwikipedia_url\x18\x04 \x01(\tR\fwikipediaUrlB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
 
 var (
 	file_resource_v1_resource_proto_rawDescOnce sync.Once
@@ -447,12 +523,13 @@ func file_resource_v1_resource_proto_rawDescGZIP() []byte {
 	return file_resource_v1_resource_proto_rawDescData
 }
 
-var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_resource_v1_resource_proto_goTypes = []any{
 	(*SpotifyTrackMetadata)(nil), // 0: resource.v1.SpotifyTrackMetadata
 	(*MovieMetadata)(nil),        // 1: resource.v1.MovieMetadata
 	(*BookMetadata)(nil),         // 2: resource.v1.BookMetadata
 	(*TweetMetadata)(nil),        // 3: resource.v1.TweetMetadata
+	(*WikipediaMetadata)(nil),    // 4: resource.v1.WikipediaMetadata
 }
 var file_resource_v1_resource_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -473,7 +550,7 @@ func file_resource_v1_resource_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_resource_v1_resource_proto_rawDesc), len(file_resource_v1_resource_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

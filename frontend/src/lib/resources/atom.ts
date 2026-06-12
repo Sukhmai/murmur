@@ -22,6 +22,7 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   letterboxd: "Letterboxd",
   goodreads:  "Goodreads",
   x:          "X",
+  wikipedia:  "Wikipedia",
 };
 
 export type AtomLayout = "compact" | "stacked" | "landscape";
@@ -32,6 +33,7 @@ export const SUPPORTED_LAYOUTS: Record<ResourceSource, AtomLayout[]> = {
   letterboxd: ["compact", "stacked", "landscape"],
   goodreads:  ["compact", "stacked", "landscape"],
   x:          ["compact", "stacked"],
+  wikipedia:  ["compact", "stacked", "landscape"],
 };
 
 export function resolveAtomView(atom: Atom): AtomView | null {
@@ -75,6 +77,17 @@ export function resolveAtomView(atom: Atom): AtomView | null {
       title: t.text,
       subtitle: `@${t.handle}`,
       externalUrl: t.tweetUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "wikipedia") {
+    const w = meta.value;
+    return {
+      source: "wikipedia",
+      coverUrl: w.thumbnailUrl || undefined,
+      title: w.title,
+      subtitle: w.description,
+      externalUrl: w.wikipediaUrl || undefined,
     };
   }
 

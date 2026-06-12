@@ -38,6 +38,7 @@ type Resource struct {
 	//	*Resource_Movie
 	//	*Resource_Book
 	//	*Resource_Tweet
+	//	*Resource_Wikipedia
 	Metadata      isResource_Metadata `protobuf_oneof:"metadata"`
 	Fetched       bool                `protobuf:"varint,5,opt,name=fetched,proto3" json:"fetched,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -138,6 +139,15 @@ func (x *Resource) GetTweet() *v1.TweetMetadata {
 	return nil
 }
 
+func (x *Resource) GetWikipedia() *v1.WikipediaMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_Wikipedia); ok {
+			return x.Wikipedia
+		}
+	}
+	return nil
+}
+
 func (x *Resource) GetFetched() bool {
 	if x != nil {
 		return x.Fetched
@@ -165,6 +175,10 @@ type Resource_Tweet struct {
 	Tweet *v1.TweetMetadata `protobuf:"bytes,8,opt,name=tweet,proto3,oneof"`
 }
 
+type Resource_Wikipedia struct {
+	Wikipedia *v1.WikipediaMetadata `protobuf:"bytes,9,opt,name=wikipedia,proto3,oneof"`
+}
+
 func (*Resource_SpotifyTrack) isResource_Metadata() {}
 
 func (*Resource_Movie) isResource_Metadata() {}
@@ -172,6 +186,8 @@ func (*Resource_Movie) isResource_Metadata() {}
 func (*Resource_Book) isResource_Metadata() {}
 
 func (*Resource_Tweet) isResource_Metadata() {}
+
+func (*Resource_Wikipedia) isResource_Metadata() {}
 
 type Atom struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -725,7 +741,7 @@ var File_atom_v1_atom_proto protoreflect.FileDescriptor
 
 const file_atom_v1_atom_proto_rawDesc = "" +
 	"\n" +
-	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\xcd\x02\n" +
+	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\x8d\x03\n" +
 	"\bResource\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x16\n" +
@@ -733,7 +749,8 @@ const file_atom_v1_atom_proto_rawDesc = "" +
 	"\rspotify_track\x18\x04 \x01(\v2!.resource.v1.SpotifyTrackMetadataH\x00R\fspotifyTrack\x122\n" +
 	"\x05movie\x18\x06 \x01(\v2\x1a.resource.v1.MovieMetadataH\x00R\x05movie\x12/\n" +
 	"\x04book\x18\a \x01(\v2\x19.resource.v1.BookMetadataH\x00R\x04book\x122\n" +
-	"\x05tweet\x18\b \x01(\v2\x1a.resource.v1.TweetMetadataH\x00R\x05tweet\x12\x18\n" +
+	"\x05tweet\x18\b \x01(\v2\x1a.resource.v1.TweetMetadataH\x00R\x05tweet\x12>\n" +
+	"\twikipedia\x18\t \x01(\v2\x1e.resource.v1.WikipediaMetadataH\x00R\twikipedia\x12\x18\n" +
 	"\afetched\x18\x05 \x01(\bR\afetchedB\n" +
 	"\n" +
 	"\bmetadata\"\xf2\x01\n" +
@@ -813,29 +830,31 @@ var file_atom_v1_atom_proto_goTypes = []any{
 	(*v1.MovieMetadata)(nil),           // 11: resource.v1.MovieMetadata
 	(*v1.BookMetadata)(nil),            // 12: resource.v1.BookMetadata
 	(*v1.TweetMetadata)(nil),           // 13: resource.v1.TweetMetadata
+	(*v1.WikipediaMetadata)(nil),       // 14: resource.v1.WikipediaMetadata
 }
 var file_atom_v1_atom_proto_depIdxs = []int32{
 	10, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.SpotifyTrackMetadata
 	11, // 1: atom.v1.Resource.movie:type_name -> resource.v1.MovieMetadata
 	12, // 2: atom.v1.Resource.book:type_name -> resource.v1.BookMetadata
 	13, // 3: atom.v1.Resource.tweet:type_name -> resource.v1.TweetMetadata
-	0,  // 4: atom.v1.Atom.resource:type_name -> atom.v1.Resource
-	1,  // 5: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 6: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 7: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
-	2,  // 8: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
-	4,  // 9: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
-	6,  // 10: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
-	8,  // 11: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
-	3,  // 12: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
-	5,  // 13: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
-	7,  // 14: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
-	9,  // 15: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
-	12, // [12:16] is the sub-list for method output_type
-	8,  // [8:12] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	14, // 4: atom.v1.Resource.wikipedia:type_name -> resource.v1.WikipediaMetadata
+	0,  // 5: atom.v1.Atom.resource:type_name -> atom.v1.Resource
+	1,  // 6: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 7: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 8: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
+	2,  // 9: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
+	4,  // 10: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
+	6,  // 11: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
+	8,  // 12: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
+	3,  // 13: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
+	5,  // 14: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
+	7,  // 15: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
+	9,  // 16: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
+	13, // [13:17] is the sub-list for method output_type
+	9,  // [9:13] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_atom_v1_atom_proto_init() }
@@ -848,6 +867,7 @@ func file_atom_v1_atom_proto_init() {
 		(*Resource_Movie)(nil),
 		(*Resource_Book)(nil),
 		(*Resource_Tweet)(nil),
+		(*Resource_Wikipedia)(nil),
 	}
 	file_atom_v1_atom_proto_msgTypes[2].OneofWrappers = []any{
 		(*CreateAtomRequest_ResourceUrl)(nil),

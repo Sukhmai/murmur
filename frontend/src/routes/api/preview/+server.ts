@@ -12,6 +12,7 @@ type Handler = (url: string, fetch: typeof globalThis.fetch) => Promise<Response
 const HANDLERS: Record<string, Handler> = {
   letterboxd: handleLetterboxd,
   goodreads: handleGoodreads,
+  wikipedia: handleWikipedia,
 };
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
@@ -129,4 +130,40 @@ async function handleGoodreads(
     publicationYear: doc.first_publish_year ?? 0,
     goodreadsUrl: target,
   });
+}
+
+// handleWikipedia fetches a fast article preview from the Wikipedia REST API
+// (no API key required). Supports all language editions via the subdomain.
+async function handleWikipedia(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const { lang, title } = parseWikipediaUrl(target);
+  if (!lang || !title) error(422, "could not parse wikipedia url");
+
+  const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+  const res = await fetch(apiUrl, { headers: { Accept: "application/json" } });
+  if (!res.ok) error(502, "wikipedia API request failed");
+
+  const data = await res.json();
+
+  return json({
+    source: "wikipedia",
+    coverUrl: data.thumbnail?.source ?? "",
+    title: data.title ?? "",
+    description: data.description ?? "",
+    wikipediaUrl: data.content_urls?.desktop?.page ?? target,
+  });
+}
+
+function parseWikipediaUrl(target: string): { lang: string; title: string } {
+  try {
+    const u = new URL(target);
+    const lang = u.hostname.split(".")[0];
+    const after = u.pathname.replace(/^\/wiki\//, "");
+    const title = after.split("/")[0];
+    return { lang, title };
+  } catch {
+    return { lang: "", title: "" };
+  }
 }

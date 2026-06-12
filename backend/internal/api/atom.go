@@ -250,6 +250,11 @@ func resourceToProto(id, url, source string, fetched bool, metadata []byte) *ato
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
 			r.Metadata = &atomv1.Resource_Tweet{Tweet: &m}
 		}
+	case resource.SourceWikipedia:
+		var m resourcev1.WikipediaMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_Wikipedia{Wikipedia: &m}
+		}
 	}
 	return r
 }

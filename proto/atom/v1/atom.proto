@@ -19,6 +19,7 @@ message Resource {
     resource.v1.MovieMetadata        movie         = 6;
     resource.v1.BookMetadata         book          = 7;
     resource.v1.TweetMetadata        tweet         = 8;
+    resource.v1.WikipediaMetadata    wikipedia     = 9;
   }
   bool fetched = 5;
 }

@@ -58,7 +58,8 @@ func main() {
 		WithFetcher(resource.SourceSpotify, resource.NewSpotifyFetcher(clientID, clientSecret)).
 		WithFetcher(resource.SourceLetterboxd, resource.NewLetterboxdFetcher(tmdbToken)).
 		WithFetcher(resource.SourceGoodreads, resource.NewGoodreadsFetcher()).
-		WithFetcher(resource.SourceX, resource.NewXFetcher())
+		WithFetcher(resource.SourceX, resource.NewXFetcher()).
+		WithFetcher(resource.SourceWikipedia, resource.NewWikipediaFetcher())
 
 	slog.Info("resource worker starting")
 	if err := worker.Run(ctx); err != nil {
