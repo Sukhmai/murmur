@@ -15,14 +15,13 @@ export type Shape = {
   kind: ShapeKind;
 };
 
-// The five rotating shapes. Atom footprints map 1:1 to AtomCard layouts; the
-// molecule footprint is always 2x2. Order drives the auto-rotation cycle.
+// The rotating atom shapes. Footprints map 1:1 to AtomCard layouts.
+// Order drives the auto-rotation cycle.
 export const SHAPES: Shape[] = [
   { key: "compact", w: 1, h: 1, label: "Compact", ratio: "1×1", kind: "atom" },
   { key: "landscape", w: 2, h: 1, label: "Landscape", ratio: "2×1", kind: "atom" },
   { key: "stacked", w: 1, h: 2, label: "Stacked", ratio: "1×2", kind: "atom" },
   { key: "tile", w: 2, h: 2, label: "Tile", ratio: "2×2", kind: "atom" },
-  { key: "molecule", w: 2, h: 2, label: "Molecule", ratio: "2×2", kind: "molecule" },
 ];
 
 // A placed unit on the map. Coordinates are in grid cells (may be negative);
@@ -49,7 +48,7 @@ export type Ghost = {
   hovered: boolean;
 };
 
-export const CELL = 118;
+export const CELL = 144;
 export const GAP = 12;
 export const STEP = CELL + GAP;
 const ZMIN = 0.25;
@@ -83,9 +82,14 @@ export function placementToItem(p: Placement): MapItem {
 export type PlacedContent = { refId: string; atom?: Atom; molecule?: Molecule };
 
 export function createSlotMap(getProfileId: () => string, initial: Placement[]) {
-  let items = $state<MapItem[]>(initial.map(placementToItem));
+  // Molecules are not supported on the map for now — drop any seeded ones.
+  let items = $state<MapItem[]>(
+    initial.filter((p) => p.kind !== "molecule").map(placementToItem),
+  );
   let shapeIdx = $state(0);
-  let autoRotate = $state(true);
+  // Whether a shape is actively selected. When false, no ghosts/open slots show.
+  let active = $state(true);
+  let autoRotate = $state(false);
   let paused = $state(false);
   let hoverKey = $state<string | null>(null);
   let zoom = $state(1);
@@ -316,14 +320,19 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
   }
 
   function setShape(i: number) {
-    shapeIdx = i;
+    // Clicking the already-selected shape deselects it (hides the ghosts);
+    // clicking any shape (incl. the same one again) reselects.
+    if (active && shapeIdx === i) {
+      active = false;
+    } else {
+      shapeIdx = i;
+      active = true;
+    }
     autoRotate = false;
   }
   function toggleRotate() {
     autoRotate = !autoRotate;
-  }
-  function reset() {
-    items = [];
+    if (autoRotate) active = true;
   }
   function setHover(key: string | null) {
     hoverKey = key;
@@ -354,6 +363,9 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     },
     get shapeIdx() {
       return shapeIdx;
+    },
+    get active() {
+      return active;
     },
     get autoRotate() {
       return autoRotate;
@@ -386,7 +398,6 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     commitPlace,
     setShape,
     toggleRotate,
-    reset,
     setHover,
     zoomIn: () => zoomBtn(1.25),
     zoomOut: () => zoomBtn(0.8),

@@ -139,35 +139,30 @@
 
 {#snippet cardBody()}
   {#if layout === "tile"}
-    {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
-      <div class="tile-thumb">
-        {@render thumbContent("xl")}
-      </div>
-      <div class="tile-footer">
+    <!-- Thumbnail (compact size) top-left, meta top-right; text fills below. -->
+    {#if view || (atom.resource && !atom.resource.fetched)}
+      <div class="tile-top">
+        {@render thumbContent("default")}
         {@render metaContent()}
-        {@render textContent()}
-      </div>
-    {:else if view}
-      <div class="tile-footer tile-footer-only">
-        {@render metaContent()}
-        {@render textContent()}
-      </div>
-    {:else}
-      <div class="tile-text-body">
-        {@render textContent()}
       </div>
     {/if}
+    {@render textContent()}
   {:else if view || (atom.resource && !atom.resource.fetched)}
     {#if layout === "landscape"}
       {@render thumbContent("large")}
       {@render metaContent()}
       {@render textContent()}
     {:else if layout === "stacked"}
-      <div class="resource-row stacked">
-        {@render thumbContent("xl")}
-        {@render metaContent()}
-      </div>
+      {@render thumbContent("xl")}
+      {@render metaContent()}
       {@render textContent()}
+    {:else if layout === "compact"}
+      <!-- Compact is just the thumbnail (falls back to text if no cover). -->
+      {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
+        {@render thumbContent("default")}
+      {:else}
+        {@render textContent()}
+      {/if}
     {:else}
       <div class="resource-row">
         {@render thumbContent("default")}
@@ -209,6 +204,7 @@
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
+    class:card-compact={layout === "compact"}
     style={!atom.resource ? "--text-clamp:10" : undefined}
     onclick={onopen}
   >
@@ -220,6 +216,7 @@
     class:card-flow={layout === "landscape"}
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
+    class:card-compact={layout === "compact"}
     style={!atom.resource ? "--text-clamp:10" : undefined}
   >
     {@render cardBody()}
@@ -241,12 +238,17 @@
     box-sizing: border-box;
   }
 
-  /* ── Grid layout (landscape) ── */
+  /* ── Grid layout (landscape) ──
+     Landscape slot is 2×1 → 300×144px (CELL 144, GAP 12). */
   .card-flow {
+    width: 300px;
+    height: 144px;
+    padding: 12px;
+    gap: 0;
     display: grid;
-    grid-template-columns: 7rem 1fr;
+    grid-template-columns: 120px 1fr;
     grid-template-rows: auto 1fr;
-    column-gap: var(--space-3);
+    column-gap: 12px;
   }
 
   /* Thumbnail spans both rows so meta + text stack in column 2 */
@@ -254,6 +256,12 @@
     grid-column: 1;
     grid-row: 1 / 3;
     align-self: start;
+  }
+
+  /* Beats .thumbnail.thumb-large (same specificity, defined later). */
+  .card-flow > .thumbnail.thumb-large {
+    width: 120px;
+    height: 120px;
   }
 
   .card-flow > .meta {
@@ -299,6 +307,33 @@
   .card:not(.card-flow) > .text {
     flex: none;
     width: 100%;
+  }
+
+  /* Stacked slot is 1×2 → 144×300px. Thumbnail, meta, then text in a column. */
+  .card-stacked {
+    width: 144px;
+    height: 300px;
+    padding: 12px;
+  }
+
+  /* Beats .thumbnail.thumb-xl (same specificity, defined later). */
+  .card-stacked > .thumbnail.thumb-xl {
+    width: 120px;
+    height: 120px;
+  }
+
+  /* Compact slot is 1×1 → 144×144px: just the thumbnail, full-bleed.
+     Padding is kept only for the text-only fallback (no thumbnail). */
+  .card-compact {
+    width: 144px;
+    height: 144px;
+    padding: 12px;
+    overflow: hidden;
+  }
+  
+  .card-compact > .thumbnail {
+    width: 100%;
+    height: 100%;
   }
 
   /* ── Thumbnail ── */
@@ -373,14 +408,6 @@
   .tweet-link:hover {
     opacity: 1;
     text-decoration: underline;
-  }
-
-  .stacked .track-title {
-    font-size: var(--text-base);
-  }
-
-  .stacked .track-artist {
-    font-size: var(--text-sm);
   }
 
   .actions-row {
@@ -476,7 +503,7 @@
     overflow: hidden;
   }
 
-  .card:not(.card-flow):not(.card-stacked) .text:not(.text-edit) {
+  .card:not(.card-flow):not(.card-stacked):not(.card-tile) .text:not(.text-edit) {
     -webkit-line-clamp: var(--text-clamp, 6);
     line-clamp: var(--text-clamp, 6);
   }
@@ -496,82 +523,29 @@
     50%       { opacity: 0.4; }
   }
 
-  /* ── Tile layout (used inside molecule grids) ── */
+  /* ── Tile layout ── Tile slot is 2×2 → 300×300px.
+     Thumbnail (compact size) top-left, meta top-right, text fills the bottom. */
   .card-tile {
-    padding: 0;
-    gap: 0;
-    width: 100%;
-    min-width: 100%;
-    max-width: none;
-    border: none;
-    border-radius: 0;
+    width: 300px;
+    height: 300px;
+    padding: 12px;
+    gap: 12px;
   }
 
-  .tile-thumb {
-    overflow: hidden;
+  .tile-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
   }
 
   .card-tile .thumbnail {
-    width: 100% !important;
-    height: auto !important;
-    aspect-ratio: 1;
-    border-radius: 0;
+    width: 120px;
+    height: 120px;
+    flex-shrink: 0;
   }
 
-  .tile-footer {
-    padding: var(--space-2) var(--space-3) calc(var(--space-3) + 1.25rem);
-  }
-
-  .tile-footer .meta {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    align-items: center;
-    gap: 0 var(--space-3);
-    padding-bottom: var(--space-2);
-  }
-
-  .tile-footer .meta .track-title,
-  .tile-footer .meta .track-artist {
-    grid-column: 1;
-  }
-
-  .tile-footer .meta .actions-row {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    margin-top: 0;
-  }
-
-  .tile-footer-only {
-    padding-bottom: var(--space-3);
-    min-height: 5rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .tile-text-body {
-    /* aspect-ratio: 2; */
-    overflow: hidden;
-    display: flex;
-    align-items: flex-start;
-    padding: var(--space-4);
-  }
-
-  .card-tile .text {
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
-    /* padding-top: 1rem; */
-  }
-
-  .tile-text-body .text {
-    -webkit-line-clamp: 10;
-    line-clamp: 10;
-  }
-
-  button.card-tile:hover {
-    border-color: transparent;
-    background: var(--color-surface);
+  .card-tile .text:not(.text-edit) {
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
   }
 </style>

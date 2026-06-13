@@ -24,8 +24,10 @@
 
 <style>
   main {
-    max-width: 62rem;
-    margin: 0 auto;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
     padding: var(--space-8) var(--space-6) 4rem;
   }
 </style>

@@ -22,6 +22,12 @@
   --color-ink:        #111827;
   --color-ink-hover:  #374151;
 
+  --color-accent:     #2f6db0;
+  --color-accent-bg:  #eaf1f9;
+  --color-accent-ink: #1b3a5c;
+
+  --color-surface-warm: #fbfaf6;
+
   /* ── Radii ───────────────────────────────────────────────── */
   --radius-sm:  0.5rem;
   --radius-md:  0.875rem;

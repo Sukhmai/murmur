@@ -4,12 +4,9 @@
   import { AtomSchema, ResourceSchema } from "$lib/gen/atom/v1/atom_pb.js";
   import { buildPreviewMetadata } from "$lib/resources/preview.js";
   import AtomCard from "$lib/components/AtomCard.svelte";
-  import MoleculeCard from "$lib/components/MoleculeCard.svelte";
   import ComposeAtom from "$lib/components/ComposeAtom.svelte";
-  import ComposeMolecule from "$lib/components/ComposeMolecule.svelte";
-  import { createSlotMap, SHAPES, CELL, GAP, type Shape, type MapItem } from "$lib/compose/slotMap.svelte.js";
+  import { createSlotMap, SHAPES, CELL, GAP, type Shape } from "$lib/compose/slotMap.svelte.js";
   import type { AtomDraft } from "$lib/components/ComposeAtom.svelte";
-  import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import type { Placement } from "$lib/gen/map/v1/map_pb.js";
   import { paneAtom, chatPane } from "$lib/stores/pane.js";
@@ -35,7 +32,7 @@
   onDestroy(() => map.stop());
 
   // ---- compose flow ----
-  let composeMode = $state<null | "atom" | "molecule">(null);
+  let composeMode = $state<null | "atom">(null);
   let pendingShape: Shape | null = null;
   let committed = false;
 
@@ -45,7 +42,7 @@
     if (!shape) return;
     pendingShape = shape;
     committed = false;
-    composeMode = shape.kind === "molecule" ? "molecule" : "atom";
+    composeMode = "atom";
   }
 
   function closeCompose() {
@@ -96,12 +93,6 @@
     }
   }
 
-  // ComposeMolecule creates the molecule internally and hands it back via oncreated.
-  function onMoleculeCreated(molecule: Molecule) {
-    committed = true;
-    map.commitPlace({ refId: molecule.id, molecule });
-  }
-
   function openAtom(atom: Atom) {
     chatPane.set(null);
     paneAtom.set(atom);
@@ -113,34 +104,19 @@
   const fpHeight = (h: number) => h * CELL + (h - 1) * GAP;
 </script>
 
-<svelte:head>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
-    rel="stylesheet"
-  />
-</svelte:head>
-
 <div class="slotmap">
-  <!-- MASTHEAD -->
-  <header class="masthead">
-    <div class="eyebrow-row">
-      <div class="eyebrow">Murmur · Slot Map</div>
-      <div class="rule"></div>
-      <div class="script">a map you build, slot by slot</div>
-    </div>
-    <h1>The Slot Map</h1>
-  </header>
-
   {#if editable}
     <!-- CONTROL BAR -->
     <div class="controls">
       <div class="now">
         <span class="mono-label">now</span>
-        <div class="now-chip">
-          <span class="now-label">{map.currentShape.label}</span>
-          <span class="now-ratio">{map.currentShape.ratio}</span>
+        <div class="now-chip" class:inactive={!map.active}>
+          {#if map.active}
+            <span class="now-label">{map.currentShape.label}</span>
+            <span class="now-ratio">{map.currentShape.ratio}</span>
+          {:else}
+            <span class="now-label">None</span>
+          {/if}
         </div>
       </div>
       <div class="divider"></div>
@@ -149,7 +125,7 @@
           <button class="shape-btn" onclick={() => map.setShape(i)}>
             <span class="shape-label">{s.label}</span>
             <span class="shape-ratio">{s.ratio}</span>
-            {#if i === map.shapeIdx}
+            {#if i === map.shapeIdx && map.active}
               <div class="shape-active"></div>
             {/if}
           </button>
@@ -157,9 +133,8 @@
       </div>
       <div class="divider"></div>
       <button class="rotate-btn" onclick={() => map.toggleRotate()}>
-        {map.autoRotate ? "⏸ rotating" : "▶ auto-rotate"}
+        {map.autoRotate ? "⏸ Rotating" : "▶ Auto-rotate"}
       </button>
-      <button class="reset-btn" onclick={() => map.reset()}>↺ reset</button>
       <div class="divider"></div>
       <div class="zoom">
         <button class="zoom-sq" onclick={() => map.zoomOut()}>−</button>
@@ -167,7 +142,7 @@
         <button class="zoom-sq" onclick={() => map.zoomIn()}>+</button>
         <button class="zoom-fit" onclick={() => map.zoomFit()}>fit</button>
       </div>
-      <div class="placed"><span class="placed-n">{map.placedCount}</span> placed</div>
+      <div class="placed"><span class="placed-n">{map.placedCount}</span> atoms</div>
     </div>
   {/if}
 
@@ -184,23 +159,20 @@
         {#each map.items as it (it.id)}
           <div
             class="card-slot"
-            class:molecule={it.kind === "molecule"}
             style="left:{map.px(it.c)}px; top:{map.py(it.r)}px; width:{fpWidth(it.w)}px; height:{fpHeight(it.h)}px;"
           >
-            {#if it.kind === "molecule" && it.molecule}
-              <MoleculeCard molecule={it.molecule} />
-            {:else if it.atom}
+            {#if it.atom}
               <AtomCard atom={it.atom} layout={it.key === "molecule" ? "tile" : it.key} onopen={() => openAtom(it.atom!)} />
             {/if}
           </div>
         {/each}
 
-        {#if editable}
+        {#if editable && map.active}
           {#each map.model.ghosts as g (g.key)}
             <div
               class="ghost"
               class:pulse={g.fit && !g.hovered}
-              style="left:{map.px(g.ac)}px; top:{map.py(g.ar)}px; width:{fpWidth(map.currentShape.w)}px; height:{fpHeight(map.currentShape.h)}px; opacity:{g.fit ? (g.hovered ? 1 : 0.5) : 0}; pointer-events:{g.fit ? 'auto' : 'none'}; z-index:{g.hovered ? 6 : g.fit ? 1 : 0}; background:{g.hovered ? 'rgba(47,109,176,0.16)' : 'rgba(47,109,176,0.06)'};"
+              style="left:{map.px(g.ac)}px; top:{map.py(g.ar)}px; width:{fpWidth(map.currentShape.w)}px; height:{fpHeight(map.currentShape.h)}px; opacity:{g.fit ? (g.hovered ? 1 : 0.5) : 0}; pointer-events:{g.fit ? 'auto' : 'none'}; z-index:{g.hovered ? 6 : g.fit ? 1 : 0}; background:{g.hovered ? 'color-mix(in srgb, var(--color-accent) 16%, transparent)' : 'color-mix(in srgb, var(--color-accent) 6%, transparent)'};"
               role="button"
               tabindex={g.fit ? 0 : -1}
               onmouseenter={() => g.fit && map.setHover(g.key)}
@@ -225,125 +197,79 @@
       </div>
     </div>
   </div>
-
-  <!-- LEGEND -->
-  <div class="legend">
-    <div class="legend-item"><div class="sw-slot"></div> open slot (fits now — click)</div>
-    <div class="legend-item"><div class="sw-atom"></div> atom</div>
-    <div class="legend-item"><div class="sw-mol"></div> molecule</div>
-    {#if editable}
-      <div class="legend-hint">hover to aim · ⌘/Ctrl-scroll or pinch to zoom ✦</div>
-    {/if}
-  </div>
 </div>
 
 {#if composeMode === "atom"}
   <button class="scrim" aria-label="Close" onclick={closeCompose}></button>
   <ComposeAtom mode="draft" {profileId} onclose={closeCompose} oncommit={onAtomCommit} />
-{:else if composeMode === "molecule"}
-  <button class="scrim" aria-label="Close" onclick={closeCompose}></button>
-  <ComposeMolecule {profileId} onclose={closeCompose} oncreated={onMoleculeCreated} />
 {/if}
 
 <style>
   .slotmap {
-    background: #e8e4d9;
-    border-radius: var(--radius-lg);
-    padding: 28px 24px 40px;
-    font-family: "Space Grotesk", system-ui, sans-serif;
-    color: #1b1b1a;
+    font-family: var(--font-sans);
+    color: var(--color-text);
     display: flex;
     flex-direction: column;
-    gap: 20px;
-  }
-
-  /* masthead */
-  .masthead {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .eyebrow-row {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .eyebrow {
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: #7a766a;
-  }
-  .rule {
-    height: 1px;
+    gap: var(--space-4);
     flex: 1;
-    min-width: 40px;
-    background: #bdb9ad;
-  }
-  .script {
-    font-family: "Caveat", cursive;
-    font-size: 20px;
-    color: #2f6db0;
-  }
-  .masthead h1 {
-    font-size: 32px;
-    line-height: 1.05;
-    margin: 0;
-    font-weight: 700;
+    min-height: 0;
   }
 
   /* control bar */
   .controls {
     display: flex;
-    gap: 14px;
+    gap: var(--space-3);
     align-items: center;
     flex-wrap: wrap;
-    background: #fbfaf6;
-    border: 2px solid #1b1b1a;
-    border-radius: 12px;
-    padding: 12px 15px;
+    background: var(--color-surface-warm);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    padding: var(--space-3) var(--space-4);
   }
   .now {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: var(--space-2);
   }
   .mono-label {
-    font-family: "Space Mono", monospace;
-    font-size: 11px;
+    font-size: var(--text-xs);
     letter-spacing: 1px;
     text-transform: uppercase;
-    color: #7a766a;
+    color: var(--color-text-muted);
   }
   .now-chip {
     display: flex;
     align-items: baseline;
-    gap: 7px;
-    background: #eaf1f9;
-    border: 1.5px solid #2f6db0;
-    border-radius: 8px;
+    gap: var(--space-2);
+    background: var(--color-accent-bg);
+    border: 1.5px solid var(--color-accent);
+    border-radius: var(--radius-sm);
     padding: 5px 11px;
   }
+  .now-chip.inactive {
+    background: var(--color-surface);
+    border-color: var(--color-border);
+  }
   .now-label {
-    font-size: 15px;
+    font-size: var(--text-base);
     font-weight: 700;
-    color: #1b3a5c;
+    color: var(--color-accent-ink);
+  }
+  .now-chip.inactive .now-label {
+    color: var(--color-text-muted);
   }
   .now-ratio {
-    font-family: "Space Mono", monospace;
-    font-size: 11px;
-    color: #2f6db0;
+    font-size: var(--text-xs);
+    color: var(--color-accent);
   }
   .divider {
     width: 1px;
     height: 30px;
-    background: #d6d2c6;
+    background: var(--color-border);
   }
   .shape-picker {
     display: flex;
-    gap: 7px;
+    gap: var(--space-2);
     align-items: center;
     flex-wrap: wrap;
   }
@@ -355,21 +281,20 @@
     gap: 2px;
     cursor: pointer;
     font-family: inherit;
-    background: #fff;
-    border: 1.5px solid #1b1b1a;
-    border-radius: 8px;
+    background: var(--color-card);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
     padding: 6px 10px 7px;
     min-width: 62px;
   }
   .shape-label {
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 600;
-    color: #1b1b1a;
+    color: var(--color-ink);
   }
   .shape-ratio {
-    font-family: "Space Mono", monospace;
     font-size: 9px;
-    color: #7a766a;
+    color: var(--color-text-muted);
   }
   .shape-active {
     position: absolute;
@@ -377,28 +302,18 @@
     right: 6px;
     bottom: -1px;
     height: 3px;
-    background: #2f6db0;
+    background: var(--color-accent);
     border-radius: 3px;
   }
   .rotate-btn {
     cursor: pointer;
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
-    background: #1b1b1a;
-    color: #fbfaf6;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    background: var(--color-ink);
+    color: var(--color-surface);
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     padding: 9px 13px;
-  }
-  .reset-btn {
-    cursor: pointer;
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
-    background: #fff;
-    color: #1b1b1a;
-    border: 1.5px solid #1b1b1a;
-    border-radius: 8px;
-    padding: 8px 13px;
   }
   .zoom {
     display: flex;
@@ -411,67 +326,62 @@
     height: 32px;
     font-size: 18px;
     line-height: 1;
-    background: #fff;
-    color: #1b1b1a;
-    border: 1.5px solid #1b1b1a;
-    border-radius: 8px;
+    background: var(--color-card);
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
   }
   .zoom-pct {
     cursor: pointer;
     min-width: 54px;
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
-    background: #fff;
-    color: #1b1b1a;
-    border: 1.5px solid #1b1b1a;
-    border-radius: 8px;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    background: var(--color-card);
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
     padding: 8px;
   }
   .zoom-fit {
     cursor: pointer;
-    font-family: "Space Mono", monospace;
-    font-size: 12px;
-    background: #fff;
-    color: #1b1b1a;
-    border: 1.5px solid #1b1b1a;
-    border-radius: 8px;
+    font-family: inherit;
+    font-size: var(--text-sm);
+    background: var(--color-card);
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
     padding: 8px 11px;
   }
   .placed {
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 7px;
-    font-size: 13px;
-    color: #7a766a;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
   }
   .placed-n {
-    font-family: "Space Mono", monospace;
-    font-size: 18px;
+    font-size: var(--text-lg);
     font-weight: 700;
-    color: #1b1b1a;
+    color: var(--color-ink);
   }
 
   /* map */
   .mapscroll {
     position: relative;
-    height: 600px;
+    flex: 1;
+    min-height: 0;
     overflow: auto;
-    border: 2px solid #1b1b1a;
-    border-radius: 14px;
-    background: #fbfaf6;
+    background: var(--color-surface-warm);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    /* Scrollable, but scrollbars hidden visually (Firefox/IE). */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
+  /* Hide scrollbars visually (Chrome/Safari). */
   .mapscroll::-webkit-scrollbar {
-    height: 11px;
-    width: 11px;
-  }
-  .mapscroll::-webkit-scrollbar-thumb {
-    background: #c4c0b4;
-    border-radius: 6px;
-    border: 2px solid #fbfaf6;
-  }
-  .mapscroll::-webkit-scrollbar-track {
-    background: #f0eee6;
+    display: none;
   }
   .spacer {
     position: relative;
@@ -483,34 +393,27 @@
     left: 0;
     top: 0;
     transform-origin: 0 0;
-    background-image: radial-gradient(circle, #d8d4c8 1.3px, transparent 1.3px);
+    background-image: radial-gradient(circle, var(--color-border) 1.3px, transparent 1.3px);
   }
 
+  /* Bare positioning box — each card controls its own styling. */
   .card-slot {
     position: absolute;
     box-sizing: border-box;
     overflow: hidden;
     z-index: 2;
-    border: 1.5px solid #1b1b1a;
-    border-radius: 10px;
-    background: #faf7f2;
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
-  }
-  .card-slot.molecule {
-    border: 2px solid #2f6db0;
-    background: #fff;
   }
 
   .ghost {
     position: absolute;
     box-sizing: border-box;
-    border: 2px dashed #2f6db0;
-    border-radius: 10px;
+    border: 2px dashed var(--color-accent);
+    border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    color: #2f6db0;
+    color: var(--color-accent);
     transition: left 0.34s ease, top 0.34s ease, width 0.34s ease, height 0.34s ease,
       opacity 0.25s ease, background 0.2s;
   }
@@ -530,60 +433,18 @@
     line-height: 1;
   }
   .ghost-label {
-    font-family: "Space Mono", monospace;
+    font-family: inherit;
     font-size: 9.5px;
     font-weight: 700;
   }
   @keyframes slotPulse {
     0%,
     100% {
-      box-shadow: 0 0 0 0 rgba(47, 109, 176, 0);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 0%, transparent);
     }
     50% {
-      box-shadow: 0 0 0 5px rgba(47, 109, 176, 0.1);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 10%, transparent);
     }
-  }
-
-  /* legend */
-  .legend {
-    display: flex;
-    gap: 22px;
-    flex-wrap: wrap;
-    align-items: center;
-    font-size: 13px;
-    color: #3a382f;
-  }
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .sw-slot {
-    width: 26px;
-    height: 18px;
-    border: 2px dashed #2f6db0;
-    border-radius: 4px;
-    background: rgba(47, 109, 176, 0.08);
-  }
-  .sw-atom {
-    width: 18px;
-    height: 14px;
-    border: 1.5px solid #1b1b1a;
-    border-radius: 3px;
-    background: #faf7f2;
-  }
-  .sw-mol {
-    width: 18px;
-    height: 14px;
-    border: 2px solid #2f6db0;
-    border-radius: 3px;
-    background: #fff;
-  }
-  .legend-hint {
-    font-family: "Caveat", cursive;
-    font-size: 17px;
-    color: #7a766a;
-    margin-left: auto;
   }
 
   .scrim {
