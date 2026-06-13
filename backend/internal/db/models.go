@@ -108,6 +108,18 @@ type Credential struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type MapPlacement struct {
+	ID        pgtype.UUID
+	ProfileID pgtype.UUID
+	Kind      string
+	RefID     pgtype.UUID
+	GridRow   int32
+	GridCol   int32
+	GridW     int32
+	GridH     int32
+	CreatedAt pgtype.Timestamptz
+}
+
 type Message struct {
 	ID             pgtype.UUID
 	ConversationID pgtype.UUID

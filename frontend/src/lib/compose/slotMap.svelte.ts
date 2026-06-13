@@ -1,0 +1,398 @@
+import { tick } from "svelte";
+import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
+import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
+import type { Placement } from "$lib/gen/map/v1/map_pb.js";
+
+export type ShapeKind = "atom" | "molecule";
+export type ShapeKey = "compact" | "landscape" | "stacked" | "tile" | "molecule";
+
+export type Shape = {
+  key: ShapeKey;
+  w: number;
+  h: number;
+  label: string;
+  ratio: string;
+  kind: ShapeKind;
+};
+
+// The five rotating shapes. Atom footprints map 1:1 to AtomCard layouts; the
+// molecule footprint is always 2x2. Order drives the auto-rotation cycle.
+export const SHAPES: Shape[] = [
+  { key: "compact", w: 1, h: 1, label: "Compact", ratio: "1×1", kind: "atom" },
+  { key: "landscape", w: 2, h: 1, label: "Landscape", ratio: "2×1", kind: "atom" },
+  { key: "stacked", w: 1, h: 2, label: "Stacked", ratio: "1×2", kind: "atom" },
+  { key: "tile", w: 2, h: 2, label: "Tile", ratio: "2×2", kind: "atom" },
+  { key: "molecule", w: 2, h: 2, label: "Molecule", ratio: "2×2", kind: "molecule" },
+];
+
+// A placed unit on the map. Coordinates are in grid cells (may be negative);
+// pixels are derived at render time. Content is the hydrated atom or molecule.
+export type MapItem = {
+  id: string;
+  r: number;
+  c: number;
+  w: number;
+  h: number;
+  key: ShapeKey;
+  kind: ShapeKind;
+  atom?: Atom;
+  molecule?: Molecule;
+};
+
+export type Ghost = {
+  key: string;
+  sr: number;
+  sc: number;
+  ar: number;
+  ac: number;
+  fit: boolean;
+  hovered: boolean;
+};
+
+export const CELL = 118;
+export const GAP = 12;
+export const STEP = CELL + GAP;
+const ZMIN = 0.25;
+const ZMAX = 2.5;
+const ROTATE_MS = 1600;
+
+/** Map a stored Placement (with embedded atom/molecule) into a MapItem. */
+export function placementToItem(p: Placement): MapItem {
+  const kind: ShapeKind = p.kind === "molecule" ? "molecule" : "atom";
+  let key: ShapeKey = "compact";
+  if (kind === "molecule") {
+    key = "molecule";
+  } else {
+    const layout = p.item.case === "atom" ? p.item.value.layout : "";
+    key = (["compact", "landscape", "stacked", "tile"].includes(layout) ? layout : "compact") as ShapeKey;
+  }
+  return {
+    id: p.id,
+    r: p.gridRow,
+    c: p.gridCol,
+    w: p.gridW,
+    h: p.gridH,
+    key,
+    kind,
+    atom: p.item.case === "atom" ? p.item.value : undefined,
+    molecule: p.item.case === "molecule" ? p.item.value : undefined,
+  };
+}
+
+/** The content created by the compose flow, ready to be committed to the map. */
+export type PlacedContent = { refId: string; atom?: Atom; molecule?: Molecule };
+
+export function createSlotMap(getProfileId: () => string, initial: Placement[]) {
+  let items = $state<MapItem[]>(initial.map(placementToItem));
+  let shapeIdx = $state(0);
+  let autoRotate = $state(true);
+  let paused = $state(false);
+  let hoverKey = $state<string | null>(null);
+  let zoom = $state(1);
+  let pending = $state<{ sr: number; sc: number; shape: Shape } | null>(null);
+
+  let scrollEl: HTMLElement | null = null;
+  let wheelHandler: ((e: WheelEvent) => void) | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  const currentShape = () => SHAPES[shapeIdx];
+
+  // ---- occupancy + geometry (ported verbatim from the prototype) ----
+  function getOcc(list: MapItem[]): Set<string> {
+    const s = new Set<string>();
+    for (const it of list)
+      for (let dr = 0; dr < it.h; dr++)
+        for (let dc = 0; dc < it.w; dc++) s.add(it.r + dr + "," + (it.c + dc));
+    return s;
+  }
+  // Pure fit-test against a precomputed occupancy set. No origin guard — cells may be negative.
+  function fitsWith(set: Set<string>, r: number, c: number, w: number, h: number): boolean {
+    for (let dr = 0; dr < h; dr++)
+      for (let dc = 0; dc < w; dc++) if (set.has(r + dr + "," + (c + dc))) return false;
+    return true;
+  }
+
+  // Bounding box of all items, padded 2 cells on every side.
+  function computeBounds(list: MapItem[]) {
+    if (!list.length) return { r0: -2, c0: -2, r1: 2, c1: 2 };
+    let minR = 1e9,
+      minC = 1e9,
+      maxR = -1e9,
+      maxC = -1e9;
+    for (const it of list) {
+      if (it.r < minR) minR = it.r;
+      if (it.c < minC) minC = it.c;
+      if (it.r + it.h - 1 > maxR) maxR = it.r + it.h - 1;
+      if (it.c + it.w - 1 > maxC) maxC = it.c + it.w - 1;
+    }
+    return { r0: minR - 2, c0: minC - 2, r1: maxR + 2, c1: maxC + 2 };
+  }
+
+  // Slots open on all four sides: any empty cell edge-adjacent to a filled one.
+  function frontier(set: Set<string>): { r: number; c: number }[] {
+    if (!items.length) return [{ r: 0, c: 0 }];
+    const b = computeBounds(items);
+    const out: { r: number; c: number }[] = [];
+    for (let r = b.r0 + 1; r <= b.r1 - 1; r++)
+      for (let c = b.c0 + 1; c <= b.c1 - 1; c++) {
+        if (set.has(r + "," + c)) continue;
+        if (
+          set.has(r + "," + (c - 1)) ||
+          set.has(r + "," + (c + 1)) ||
+          set.has(r - 1 + "," + c) ||
+          set.has(r + 1 + "," + c)
+        )
+          out.push({ r, c });
+      }
+    return out;
+  }
+
+  // Anchor-aware growth: footprint grows away from whichever side is filled,
+  // decided independently per axis. Returns the footprint's top-left anchor.
+  function anchorFor(set: Set<string>, sr: number, sc: number, w: number, h: number) {
+    const leftOcc = set.has(sr + "," + (sc - 1));
+    const rightOcc = set.has(sr + "," + (sc + 1));
+    const topOcc = set.has(sr - 1 + "," + sc);
+    const botOcc = set.has(sr + 1 + "," + sc);
+    const ac = rightOcc && !leftOcc ? sc - (w - 1) : sc;
+    const ar = botOcc && !topOcc ? sr - (h - 1) : sr;
+    return { ar, ac };
+  }
+
+  // ---- zoom plumbing (ported from the prototype) ----
+  function attachScroll(el: HTMLElement | null) {
+    if (scrollEl === el) return;
+    if (scrollEl && wheelHandler) scrollEl.removeEventListener("wheel", wheelHandler);
+    scrollEl = el;
+    if (el) {
+      wheelHandler = (ev: WheelEvent) => onWheel(ev);
+      el.addEventListener("wheel", wheelHandler, { passive: false });
+    }
+  }
+  function onWheel(ev: WheelEvent) {
+    if (!(ev.ctrlKey || ev.metaKey)) return; // plain wheel = normal scroll/pan
+    ev.preventDefault(); // trackpad pinch arrives as wheel + ctrlKey
+    if (!scrollEl) return;
+    const r = scrollEl.getBoundingClientRect();
+    zoomTo(zoom * Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
+  }
+  // Zoom toward viewport point (cx,cy), keeping the content under it pinned.
+  function zoomTo(z: number, cx: number, cy: number) {
+    const old = zoom;
+    z = Math.min(ZMAX, Math.max(ZMIN, z));
+    if (Math.abs(z - old) < 0.0005) return;
+    const k = z / old;
+    const el = scrollEl;
+    const nl = el ? (cx + el.scrollLeft) * k - cx : 0;
+    const nt = el ? (cy + el.scrollTop) * k - cy : 0;
+    zoom = z;
+    tick().then(() => {
+      if (el) {
+        el.scrollLeft = nl;
+        el.scrollTop = nt;
+      }
+    });
+  }
+  function viewCenter() {
+    if (!scrollEl) return { cx: 400, cy: 300 };
+    const r = scrollEl.getBoundingClientRect();
+    return { cx: r.width / 2, cy: r.height / 2 };
+  }
+  function zoomBtn(f: number) {
+    const { cx, cy } = viewCenter();
+    zoomTo(zoom * f, cx, cy);
+  }
+  function setZoom(z: number) {
+    const { cx, cy } = viewCenter();
+    zoomTo(z, cx, cy);
+  }
+  function fit() {
+    if (!scrollEl) return;
+    const r = scrollEl.getBoundingClientRect();
+    const b = computeBounds(items);
+    const W = Math.max((b.c1 - b.c0 + 1) * STEP, 7 * STEP);
+    const H = Math.max((b.r1 - b.r0 + 1) * STEP, 4 * STEP);
+    const z = Math.max(ZMIN, Math.min((r.width - 28) / W, (r.height - 28) / H, 1));
+    zoom = z;
+    tick().then(() => {
+      if (scrollEl) {
+        scrollEl.scrollLeft = 0;
+        scrollEl.scrollTop = 0;
+      }
+    });
+  }
+
+  // ---- rotation lifecycle ----
+  function start() {
+    if (timer) return;
+    timer = setInterval(() => {
+      if (autoRotate && !paused) shapeIdx = (shapeIdx + 1) % SHAPES.length;
+    }, ROTATE_MS);
+  }
+  function stop() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    if (scrollEl && wheelHandler) scrollEl.removeEventListener("wheel", wheelHandler);
+  }
+
+  // ---- placement (two-phase: request → compose → commit) ----
+  // Capture a fitting frontier cell + the current shape, pause rotation, and
+  // return the shape so the view can open the right composer. Returns null if
+  // the shape doesn't actually fit at the computed anchor.
+  function requestPlace(sr: number, sc: number): Shape | null {
+    const sh = currentShape();
+    const set = getOcc(items);
+    const { ar, ac } = anchorFor(set, sr, sc, sh.w, sh.h);
+    if (!fitsWith(set, ar, ac, sh.w, sh.h)) return null;
+    pending = { sr, sc, shape: sh };
+    paused = true;
+    return sh;
+  }
+  function cancelPlace() {
+    pending = null;
+    paused = false;
+  }
+  // Persist the composed content at the captured anchor, append it, and
+  // compensate scroll so existing content stays visually pinned.
+  async function commitPlace(content: PlacedContent): Promise<boolean> {
+    if (!pending) return false;
+    const sh = pending.shape;
+    const set = getOcc(items);
+    const { ar, ac } = anchorFor(set, pending.sr, pending.sc, sh.w, sh.h);
+    if (!fitsWith(set, ar, ac, sh.w, sh.h)) {
+      cancelPlace();
+      return false;
+    }
+
+    const before = computeBounds(items);
+    try {
+      const res = await fetch("/api/map", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profileId: getProfileId(),
+          kind: sh.kind,
+          refId: content.refId,
+          gridRow: ar,
+          gridCol: ac,
+          gridW: sh.w,
+          gridH: sh.h,
+        }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const { placement } = await res.json();
+
+      items = [
+        ...items,
+        {
+          id: placement?.id ?? content.refId,
+          r: ar,
+          c: ac,
+          w: sh.w,
+          h: sh.h,
+          key: sh.key,
+          kind: sh.kind,
+          atom: content.atom,
+          molecule: content.molecule,
+        },
+      ];
+    } catch {
+      cancelPlace();
+      return false;
+    }
+
+    pending = null;
+    paused = false;
+
+    await tick();
+    const after = computeBounds(items);
+    const dC = before.c0 - after.c0;
+    const dR = before.r0 - after.r0;
+    if (scrollEl) {
+      if (dC) scrollEl.scrollLeft += dC * STEP * zoom;
+      if (dR) scrollEl.scrollTop += dR * STEP * zoom;
+    }
+    return true;
+  }
+
+  function setShape(i: number) {
+    shapeIdx = i;
+    autoRotate = false;
+  }
+  function toggleRotate() {
+    autoRotate = !autoRotate;
+  }
+  function reset() {
+    items = [];
+  }
+  function setHover(key: string | null) {
+    hoverKey = key;
+    paused = key !== null;
+  }
+
+  // ---- reactive render model ----
+  const model = $derived.by(() => {
+    const set = getOcc(items);
+    const sh = currentShape();
+    const b = computeBounds(items);
+    const cols = b.c1 - b.c0 + 1;
+    const rows = b.r1 - b.r0 + 1;
+    const W = Math.max(cols * STEP, 7 * STEP);
+    const H = Math.max(rows * STEP, 4 * STEP);
+    const ghosts: Ghost[] = frontier(set).map((f) => {
+      const key = f.r + "_" + f.c;
+      const a = anchorFor(set, f.r, f.c, sh.w, sh.h);
+      const fitOk = fitsWith(set, a.ar, a.ac, sh.w, sh.h);
+      return { key, sr: f.r, sc: f.c, ar: a.ar, ac: a.ac, fit: fitOk, hovered: hoverKey === key };
+    });
+    return { bounds: b, W, H, ghosts };
+  });
+
+  return {
+    get items() {
+      return items;
+    },
+    get shapeIdx() {
+      return shapeIdx;
+    },
+    get autoRotate() {
+      return autoRotate;
+    },
+    get hoverKey() {
+      return hoverKey;
+    },
+    get zoom() {
+      return zoom;
+    },
+    get model() {
+      return model;
+    },
+    get currentShape() {
+      return currentShape();
+    },
+    get placedCount() {
+      return items.length;
+    },
+    get zoomPct() {
+      return Math.round(zoom * 100) + "%";
+    },
+    px: (c: number) => (c - model.bounds.c0) * STEP,
+    py: (r: number) => (r - model.bounds.r0) * STEP,
+    attachScroll,
+    start,
+    stop,
+    requestPlace,
+    cancelPlace,
+    commitPlace,
+    setShape,
+    toggleRotate,
+    reset,
+    setHover,
+    zoomIn: () => zoomBtn(1.25),
+    zoomOut: () => zoomBtn(0.8),
+    zoomReset: () => setZoom(1),
+    zoomFit: () => fit(),
+  };
+}
+
+export type SlotMapController = ReturnType<typeof createSlotMap>;

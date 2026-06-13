@@ -7,12 +7,24 @@
   import CloseButton from "$lib/components/CloseButton.svelte";
   import { extractResourceUrl, fetchPreview } from "$lib/resources/preview.js";
   import { createMoleculeDraft, slotPreviewAtom } from "$lib/compose/moleculeDraft.svelte.js";
+  import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
 
-  let { onclose }: { onclose: () => void } = $props();
+  let {
+    onclose,
+    profileId: profileIdProp,
+    oncreated,
+  }: {
+    onclose: () => void;
+    profileId?: string;
+    oncreated?: (molecule: Molecule) => void;
+  } = $props();
+
+  // profileId comes from an explicit prop (slot map) or the global compose context.
+  const profileId = $derived(profileIdProp ?? $composeContext?.profileId ?? "");
 
   // Slot state model + submit pipeline live in the shared controller; this
   // component owns only the inline-textarea slot UI bound to draft.slots.
-  const draft = createMoleculeDraft(() => $composeContext?.profileId ?? "");
+  const draft = createMoleculeDraft(() => profileId, { oncreated: (m) => oncreated?.(m) });
 
   const TILE_CLAMP_URL = 6;
   const TILE_CLAMP_TEXT = 10;
@@ -110,7 +122,6 @@
 
   <MoleculeCard bind:bindTitle={draft.title}>
     {#each draft.slots as slot, i}
-      {@const profileId = $composeContext?.profileId ?? ""}
       <div
         class="slot"
         bind:this={slotEls[i]}
@@ -156,7 +167,6 @@
 </div>
 
 {#if activeFullSlot !== null}
-  {@const profileId = $composeContext?.profileId ?? ""}
   <div class="full-panel">
     <p class="full-panel-label">Full view</p>
     <AtomFullView

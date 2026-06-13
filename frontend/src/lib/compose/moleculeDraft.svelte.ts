@@ -47,7 +47,10 @@ export function slotPreviewAtom(slot: SlotState, profileId: string): Atom {
  * The slot *input UI* lives in the consuming component (an inline-textarea modal,
  * or in-page slots that delegate to the atom composer); both share this model.
  */
-export function createMoleculeDraft(getProfileId: () => string) {
+export function createMoleculeDraft(
+  getProfileId: () => string,
+  opts: { oncreated?: (molecule: ReturnType<typeof create<typeof MoleculeSchema>>) => void } = {}
+) {
   let slots = $state<SlotState[]>([emptySlot(), emptySlot(), emptySlot(), emptySlot()]);
   let title = $state("");
   let submitting = $state(false);
@@ -123,15 +126,15 @@ export function createMoleculeDraft(getProfileId: () => string) {
         })
       );
 
-      addPendingMolecule(
-        create(MoleculeSchema, {
-          id: created.id,
-          profileId,
-          title: title.trim(),
-          atoms: optimisticAtoms,
-          createdAt: created.createdAt,
-        })
-      );
+      const optimisticMolecule = create(MoleculeSchema, {
+        id: created.id,
+        profileId,
+        title: title.trim(),
+        atoms: optimisticAtoms,
+        createdAt: created.createdAt,
+      });
+      addPendingMolecule(optimisticMolecule);
+      opts.oncreated?.(optimisticMolecule);
 
       pollUntilFetched(created.id, atomIds);
 

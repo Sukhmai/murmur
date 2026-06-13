@@ -134,3 +134,18 @@ CREATE TABLE molecules (
 );
 
 CREATE INDEX ON molecules (profile_id, created_at DESC);
+
+CREATE TABLE map_placements (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    profile_id  UUID        NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+    kind        VARCHAR(10) NOT NULL, -- 'atom' | 'molecule'
+    ref_id      UUID        NOT NULL, -- the placed atom or molecule id
+    grid_row    INT         NOT NULL, -- may be negative; map grows on all sides
+    grid_col    INT         NOT NULL,
+    grid_w      INT         NOT NULL, -- footprint width in cells
+    grid_h      INT         NOT NULL, -- footprint height in cells
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT map_placement_unique UNIQUE (profile_id, kind, ref_id)
+);
+
+CREATE INDEX ON map_placements (profile_id);

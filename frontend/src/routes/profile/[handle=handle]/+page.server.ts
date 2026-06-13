@@ -6,6 +6,7 @@ import { VARIANT_DATA } from "$lib/profile/variants.server.js";
 import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
 import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
+import type { Placement } from "$lib/gen/map/v1/map_pb.js";
 
 export async function load({ params, locals, parent, url }) {
   if (!locals.userId) error(401, "Unauthorized");
@@ -30,15 +31,18 @@ export async function load({ params, locals, parent, url }) {
 
   let molecules: Molecule[] = [];
   let atoms: Atom[] = [];
+  let placements: Placement[] = [];
   let hasNextPage = false;
   if (dataCfg.kind === "molecules") {
     ({ molecules, hasNextPage } = await dataCfg.load(locals.userId, profile.id));
-  } else {
+  } else if (dataCfg.kind === "atoms") {
     ({ atoms, hasNextPage } = await dataCfg.load(locals.userId, profile.id));
+  } else {
+    ({ placements } = await dataCfg.load(locals.userId, profile.id));
   }
 
   const isOwner = (profiles as Profile[]).some((p) => p.id === profile.id);
   const isActiveProfile = activeProfileId === profile.id;
 
-  return { variant, profile, molecules, atoms, hasNextPage, isOwner, isActiveProfile };
+  return { variant, profile, molecules, atoms, placements, hasNextPage, isOwner, isActiveProfile };
 }

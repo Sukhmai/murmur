@@ -1,0 +1,31 @@
+<script lang="ts">
+  import ProfileHeader from "$lib/components/ProfileHeader.svelte";
+  import SlotMap from "$lib/components/SlotMap.svelte";
+  import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
+  import type { Placement } from "$lib/gen/map/v1/map_pb.js";
+
+  let {
+    profile,
+    placements,
+    isActiveProfile,
+    activeProfileId = null,
+  }: {
+    profile: Profile;
+    placements: Placement[];
+    isActiveProfile: boolean;
+    activeProfileId?: string | null;
+  } = $props();
+</script>
+
+<main>
+  <ProfileHeader {profile} {isActiveProfile} {activeProfileId} />
+  <SlotMap profileId={profile.id} {placements} editable={isActiveProfile} />
+</main>
+
+<style>
+  main {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-6) 4rem;
+  }
+</style>

@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package map.v1;
+
+import "atom/v1/atom.proto";
+import "molecule/v1/molecule.proto";
+
+option go_package = "github.com/sukhmai/take/internal/gen/map/v1;mapv1";
+
+// A Placement is one unit (atom or molecule) dropped onto a profile's slot map.
+// Grid coordinates may be negative — the map grows on all four sides. The
+// hydrated item is embedded so the frontend can render the whole map from a
+// single GetProfileMap call.
+message Placement {
+  string id         = 1;
+  string profile_id = 2;
+  string kind       = 3; // "atom" | "molecule"
+  string ref_id     = 4; // the atom or molecule id
+  int32  grid_row   = 5;
+  int32  grid_col   = 6;
+  int32  grid_w     = 7; // footprint width in cells
+  int32  grid_h     = 8; // footprint height in cells
+  oneof item {
+    atom.v1.Atom         atom     = 9;
+    molecule.v1.Molecule molecule = 10;
+  }
+}
+
+message GetProfileMapRequest {
+  string profile_id = 1;
+}
+
+message GetProfileMapResponse {
+  repeated Placement placements = 1;
+}
+
+message PlaceItemRequest {
+  string profile_id = 1;
+  string kind       = 2; // "atom" | "molecule"
+  string ref_id     = 3;
+  int32  grid_row   = 4;
+  int32  grid_col   = 5;
+  int32  grid_w     = 6;
+  int32  grid_h     = 7;
+}
+
+message PlaceItemResponse {
+  Placement placement = 1;
+}
+
+service MapService {
+  rpc GetProfileMap(GetProfileMapRequest) returns (GetProfileMapResponse) {}
+  rpc PlaceItem(PlaceItemRequest)         returns (PlaceItemResponse)      {}
+}

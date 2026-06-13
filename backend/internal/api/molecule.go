@@ -217,6 +217,44 @@ func moleculeRowToProto(row *db.ListMoleculesByProfileRow) *moleculev1.Molecule 
 	}
 }
 
+// getMoleculeRowToProto mirrors moleculeRowToProto for the single-row GetMolecule
+// query. GetMoleculeRow has the same column layout as ListMoleculesByProfileRow,
+// so both share moleculeSlotAtom for per-atom mapping.
+func getMoleculeRowToProto(row *db.GetMoleculeRow) *moleculev1.Molecule {
+	return &moleculev1.Molecule{
+		Id:        row.ID.String(),
+		ProfileId: row.ProfileID.String(),
+		Title:     row.Title,
+		CreatedAt: row.CreatedAt.Time.UTC().Format("2006-01-02T15:04:05Z"),
+		Atoms: []*atomv1.Atom{
+			moleculeSlotAtom(
+				row.Atom1ID, row.Atom1ProfileID, row.Atom1Text, row.Atom1Layout,
+				row.Atom1CreatedAt, row.Atom1EditedAt,
+				row.Atom1ResourceID, row.Atom1ResourceUrl, row.Atom1ResourceSource,
+				row.Atom1ResourceMetadata, row.Atom1ResourceFetchedAt,
+			),
+			moleculeSlotAtom(
+				row.Atom2ID, row.Atom2ProfileID, row.Atom2Text, row.Atom2Layout,
+				row.Atom2CreatedAt, row.Atom2EditedAt,
+				row.Atom2ResourceID, row.Atom2ResourceUrl, row.Atom2ResourceSource,
+				row.Atom2ResourceMetadata, row.Atom2ResourceFetchedAt,
+			),
+			moleculeSlotAtom(
+				row.Atom3ID, row.Atom3ProfileID, row.Atom3Text, row.Atom3Layout,
+				row.Atom3CreatedAt, row.Atom3EditedAt,
+				row.Atom3ResourceID, row.Atom3ResourceUrl, row.Atom3ResourceSource,
+				row.Atom3ResourceMetadata, row.Atom3ResourceFetchedAt,
+			),
+			moleculeSlotAtom(
+				row.Atom4ID, row.Atom4ProfileID, row.Atom4Text, row.Atom4Layout,
+				row.Atom4CreatedAt, row.Atom4EditedAt,
+				row.Atom4ResourceID, row.Atom4ResourceUrl, row.Atom4ResourceSource,
+				row.Atom4ResourceMetadata, row.Atom4ResourceFetchedAt,
+			),
+		},
+	}
+}
+
 func moleculeSlotAtom(
 	id, profileID pgtype.UUID,
 	text pgtype.Text,
