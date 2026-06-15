@@ -1,16 +1,18 @@
 <script lang="ts">
-  import { onMount, onDestroy, untrack } from "svelte";
+  import { onMount, onDestroy, untrack, tick } from "svelte";
   import { create } from "@bufbuild/protobuf";
   import { AtomSchema, ResourceSchema } from "$lib/gen/atom/v1/atom_pb.js";
   import { buildPreviewMetadata } from "$lib/resources/preview.js";
   import AtomCard from "$lib/components/AtomCard.svelte";
-  import ComposeAtom from "$lib/components/ComposeAtom.svelte";
+  import ComposeCard from "$lib/components/ComposeCard.svelte";
   import { createSlotMap, SHAPES, CELL, GAP, type Shape } from "$lib/compose/slotMap.svelte.js";
-  import type { AtomDraft } from "$lib/components/ComposeAtom.svelte";
+  import { draft, openDraft, resetDraft } from "$lib/compose/draft.svelte.js";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
+  import type { Ghost } from "$lib/compose/slotMap.svelte.js";
   import type { Placement } from "$lib/gen/map/v1/map_pb.js";
   import { paneAtom, chatPane } from "$lib/stores/pane.js";
   import { goto } from "$app/navigation";
+  import { page } from "$app/state";
 
   let {
     profileId,
@@ -26,38 +28,32 @@
     map.attachScroll(scrollEl ?? null);
   });
 
-  onMount(() => {
+  onMount(async () => {
     if (editable) map.start();
+    await tick();
+    map.centerInitial();
   });
   onDestroy(() => map.stop());
 
   // ---- compose flow ----
-  let composeMode = $state<null | "atom">(null);
-  let pendingShape: Shape | null = null;
-  let committed = false;
+  // The clicked slot's anchor + shape; ComposeCard renders here and edits the
+  // shared `draft`. The layout is fixed to the slot's shape.
+  let compose = $state<{ ar: number; ac: number; shape: Shape } | null>(null);
 
-  function openFor(sr: number, sc: number) {
-    if (!editable) return;
-    const shape = map.requestPlace(sr, sc);
+  function openFor(g: Ghost) {
+    if (!editable || compose) return;
+    const shape = map.requestPlace(g.sr, g.sc);
     if (!shape) return;
-    pendingShape = shape;
-    committed = false;
-    composeMode = "atom";
+    compose = { ar: g.ar, ac: g.ac, shape };
+    openDraft(profileId, shape.key === "molecule" ? "tile" : shape.key);
   }
 
-  function closeCompose() {
-    composeMode = null;
-    if (!committed) map.cancelPlace();
-    pendingShape = null;
-  }
-
-  // ComposeAtom (draft mode) hands back the composed draft without creating it.
-  // We create the atom here with the layout fixed to the placed shape, then commit.
-  async function onAtomCommit(draft: AtomDraft) {
-    const shape = pendingShape;
-    if (!shape) return;
-    committed = true; // set before await: ComposeAtom calls onclose right after oncommit
-    const layout = shape.key;
+  // ComposeCard signals commit; we create the atom with the layout fixed to the
+  // placed shape (reading the shared draft), then commit the placement.
+  async function onAtomCommit() {
+    const c = compose;
+    if (!c) return;
+    const layout = c.shape.key;
     try {
       const res = await fetch("/api/atoms", {
         method: "POST",
@@ -90,13 +86,27 @@
       await map.commitPlace({ refId: created.id, atom: optimistic });
     } catch {
       map.cancelPlace();
+    } finally {
+      compose = null;
+      resetDraft();
     }
   }
 
+  function onAtomCancel() {
+    map.cancelPlace();
+    compose = null;
+    resetDraft();
+  }
+
   function openAtom(atom: Atom) {
-    chatPane.set(null);
-    paneAtom.set(atom);
-    goto(`?p=${atom.id}&pt=atom`, { noScroll: true });
+    if ($paneAtom?.id === atom.id) {
+      goto(page.url.pathname, { noScroll: true });
+      setTimeout(() => paneAtom.set(null), 280);
+    } else {
+      chatPane.set(null);
+      paneAtom.set(atom);
+      goto(`?p=${atom.id}&pt=atom`, { noScroll: true });
+    }
   }
 
   // Pixel geometry for a footprint (matches the prototype's CELL/GAP math).
@@ -140,9 +150,9 @@
         <button class="zoom-sq" onclick={() => map.zoomOut()}>−</button>
         <button class="zoom-pct" onclick={() => map.zoomReset()}>{map.zoomPct}</button>
         <button class="zoom-sq" onclick={() => map.zoomIn()}>+</button>
-        <button class="zoom-fit" onclick={() => map.zoomFit()}>fit</button>
+        <button class="zoom-fit" onclick={() => map.zoomFit()}>Fit</button>
       </div>
-      <div class="placed"><span class="placed-n">{map.placedCount}</span> atoms</div>
+      <div class="placed"><span class="placed-n">{map.placedCount}</span> blocks</div>
     </div>
   {/if}
 
@@ -167,7 +177,7 @@
           </div>
         {/each}
 
-        {#if editable && map.active}
+        {#if editable && map.active && !compose}
           {#each map.model.ghosts as g (g.key)}
             <div
               class="ghost"
@@ -177,11 +187,11 @@
               tabindex={g.fit ? 0 : -1}
               onmouseenter={() => g.fit && map.setHover(g.key)}
               onmouseleave={() => map.setHover(null)}
-              onclick={() => g.fit && openFor(g.sr, g.sc)}
+              onclick={() => g.fit && openFor(g)}
               onkeydown={(e) => {
                 if (g.fit && (e.key === "Enter" || e.key === " ")) {
                   e.preventDefault();
-                  openFor(g.sr, g.sc);
+                  openFor(g);
                 }
               }}
             >
@@ -194,15 +204,19 @@
             </div>
           {/each}
         {/if}
+
+        {#if compose}
+          <div
+            class="compose-slot"
+            style="left:{map.px(compose.ac)}px; top:{map.py(compose.ar)}px; width:{fpWidth(compose.shape.w)}px; height:{fpHeight(compose.shape.h)}px;"
+          >
+            <ComposeCard oncommit={onAtomCommit} oncancel={onAtomCancel} />
+          </div>
+        {/if}
       </div>
     </div>
   </div>
 </div>
-
-{#if composeMode === "atom"}
-  <button class="scrim" aria-label="Close" onclick={closeCompose}></button>
-  <ComposeAtom mode="draft" {profileId} onclose={closeCompose} oncommit={onAtomCommit} />
-{/if}
 
 <style>
   .slotmap {
@@ -447,13 +461,11 @@
     }
   }
 
-  .scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    background: rgba(0, 0, 0, 0.25);
-    border: none;
-    padding: 0;
-    cursor: default;
+  /* Positioning box for the in-place compose card; overflow visible so the
+     floating ✓/✕ controls can sit outside the card's corner. */
+  .compose-slot {
+    position: absolute;
+    box-sizing: border-box;
+    z-index: 8;
   }
 </style>

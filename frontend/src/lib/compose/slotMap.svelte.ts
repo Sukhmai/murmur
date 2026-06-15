@@ -89,7 +89,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
   let shapeIdx = $state(0);
   // Whether a shape is actively selected. When false, no ghosts/open slots show.
   let active = $state(true);
-  let autoRotate = $state(false);
+  let autoRotate = $state(initial.filter((p) => p.kind !== "molecule").length === 0);
   let paused = $state(false);
   let hoverKey = $state<string | null>(null);
   let zoom = $state(1);
@@ -116,9 +116,11 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     return true;
   }
 
-  // Bounding box of all items, padded 2 cells on every side.
+  // Bounding box of all items, padded 8 cells on every side.
+  // 8 cells = 1248px — enough left/top margin that centerInitial can scroll
+  // the origin ghost to the viewport center on any realistic screen size.
   function computeBounds(list: MapItem[]) {
-    if (!list.length) return { r0: -2, c0: -2, r1: 2, c1: 2 };
+    if (!list.length) return { r0: -8, c0: -8, r1: 8, c1: 8 };
     let minR = 1e9,
       minC = 1e9,
       maxR = -1e9,
@@ -129,7 +131,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
       if (it.r + it.h - 1 > maxR) maxR = it.r + it.h - 1;
       if (it.c + it.w - 1 > maxC) maxC = it.c + it.w - 1;
     }
-    return { r0: minR - 2, c0: minC - 2, r1: maxR + 2, c1: maxC + 2 };
+    return { r0: minR - 8, c0: minC - 8, r1: maxR + 8, c1: maxC + 8 };
   }
 
   // Slots open on all four sides: any empty cell edge-adjacent to a filled one.
@@ -224,6 +226,21 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
         scrollEl.scrollTop = 0;
       }
     });
+  }
+
+  function centerInitial() {
+    if (!scrollEl) return;
+    const rect = scrollEl.getBoundingClientRect();
+    const m = model;
+    const gh = m.ghosts[0];
+    if (!gh) return;
+    const sh = currentShape();
+    const itemW = sh.w * CELL + (sh.w - 1) * GAP;
+    const itemH = sh.h * CELL + (sh.h - 1) * GAP;
+    const canvasX = (gh.ac - m.bounds.c0) * STEP;
+    const canvasY = (gh.ar - m.bounds.r0) * STEP;
+    scrollEl.scrollLeft = Math.max(0, canvasX * zoom + (itemW * zoom) / 2 - rect.width / 2);
+    scrollEl.scrollTop = Math.max(0, canvasY * zoom + (itemH * zoom) / 2 - rect.height / 2);
   }
 
   // ---- rotation lifecycle ----
@@ -403,6 +420,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     zoomOut: () => zoomBtn(0.8),
     zoomReset: () => setZoom(1),
     zoomFit: () => fit(),
+    centerInitial,
   };
 }
 

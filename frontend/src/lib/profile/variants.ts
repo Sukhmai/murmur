@@ -4,7 +4,7 @@
 export const VARIANT_NAMES = ["molecule", "slots", "slotmap", "atoms"] as const;
 export type VariantName = (typeof VARIANT_NAMES)[number];
 
-export const DEFAULT_VARIANT: VariantName = "molecule";
+export const DEFAULT_VARIANT: VariantName = "slotmap";
 
 export function resolveVariant(v: string | null | undefined): VariantName {
   return (VARIANT_NAMES as readonly string[]).includes(v ?? "")

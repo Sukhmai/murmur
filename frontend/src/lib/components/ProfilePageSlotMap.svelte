@@ -19,7 +19,9 @@
 
 <main>
   <ProfileHeader {profile} {isActiveProfile} {activeProfileId} />
-  <SlotMap profileId={profile.id} {placements} editable={isActiveProfile} />
+  {#key profile.id}
+    <SlotMap profileId={profile.id} {placements} editable={isActiveProfile} />
+  {/key}
 </main>
 
 <style>

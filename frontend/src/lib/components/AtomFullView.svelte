@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount, tick } from "svelte";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
 
@@ -41,8 +42,8 @@
     resizeTextarea();
   });
 
-  $effect(() => {
-    if (textareaEl) textareaEl.focus();
+  onMount(() => {
+    if (bindText !== undefined) tick().then(() => textareaEl?.focus());
   });
 
   function togglePlay() {
@@ -240,9 +241,7 @@
 
   .tile-text-body {
     flex: 1;
-    display: flex;
-    align-items: flex-start;
-    padding: var(--space-5);
+    padding: var(--space-4);
   }
 
   /* ── Meta ── */
@@ -337,6 +336,7 @@
     margin: 0;
     white-space: pre-wrap;
     word-break: break-word;
+    width: 100%;
   }
 
   .text-edit {

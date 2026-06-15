@@ -6,11 +6,13 @@
     atom,
     layout = "compact",
     bindText = $bindable<string | undefined>(undefined),
+    clamp,
     onopen,
   }: {
     atom: Atom;
     layout?: "compact" | "stacked" | "landscape" | "tile";
     bindText?: string;
+    clamp?: number;
     onopen?: () => void;
   } = $props();
 
@@ -91,11 +93,14 @@
 
     {#if view?.source === "spotify"}
       <div class="actions-row">
-        <button
+        <div
           class="play-btn"
-          onclick={(e) => { e.stopPropagation(); if (view.deezerTrackId) togglePlay(); }}
+          role="button"
+          tabindex="0"
           aria-label={playing ? "Pause" : "Play"}
-          disabled={!view.deezerTrackId}
+          aria-disabled={!view.deezerTrackId}
+          onclick={(e) => { e.stopPropagation(); if (view.deezerTrackId) togglePlay(); }}
+          onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (view.deezerTrackId) togglePlay(); } }}
         >
           {#if playing}
             <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14">
@@ -107,7 +112,7 @@
               <path d="M3 2.5a.5.5 0 0 1 .765-.424l10 5.5a.5.5 0 0 1 0 .848l-10 5.5A.5.5 0 0 1 3 13.5v-11z"/>
             </svg>
           {/if}
-        </button>
+        </div>
         {#if view.deezerTrackId}
           <audio
             bind:this={audio}
@@ -130,7 +135,7 @@
       bind:this={textareaEl}
       bind:value={bindText}
       oninput={resizeTextarea}
-      placeholder="your thoughts..."
+      placeholder={view ? "add your thoughts..." : "paste a url or add your thoughts..."}
     ></textarea>
   {:else if atom.text}
     <p class="text">{atom.text}</p>
@@ -205,7 +210,7 @@
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
     class:card-compact={layout === "compact"}
-    style={!atom.resource ? "--text-clamp:10" : undefined}
+    style={clamp !== undefined ? `--text-clamp:${clamp}` : (!atom.resource ? "--text-clamp:10" : undefined)}
     onclick={onopen}
   >
     {@render cardBody()}
@@ -217,7 +222,7 @@
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
     class:card-compact={layout === "compact"}
-    style={!atom.resource ? "--text-clamp:10" : undefined}
+    style={clamp !== undefined ? `--text-clamp:${clamp}` : (!atom.resource ? "--text-clamp:10" : undefined)}
   >
     {@render cardBody()}
   </div>
@@ -292,6 +297,13 @@
     grid-column: 2;
     grid-row: 2;
     align-self: start;
+  }
+
+  /* No resource: text is the only grid child, span the full width. */
+  .card-flow > .text:only-child,
+  .card-flow > .text-edit:only-child {
+    grid-column: 1 / -1;
+    grid-row: 1;
   }
 
   /* ── Stacked layout ── */
@@ -430,6 +442,12 @@
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
     padding: 0;
+    user-select: none;
+  }
+
+  .play-btn[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
   }
 
   .play-btn:hover {
@@ -509,13 +527,13 @@
   }
 
   .card-flow .text:not(.text-edit) {
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+    -webkit-line-clamp: var(--text-clamp, 4);
+    line-clamp: var(--text-clamp, 4);
   }
 
   .card-stacked .text:not(.text-edit) {
-    -webkit-line-clamp: 8;
-    line-clamp: 8;
+    -webkit-line-clamp: var(--text-clamp, 8);
+    line-clamp: var(--text-clamp, 8);
   }
 
   @keyframes pulse {
@@ -545,7 +563,7 @@
   }
 
   .card-tile .text:not(.text-edit) {
-    -webkit-line-clamp: 8;
-    line-clamp: 8;
+    -webkit-line-clamp: var(--text-clamp, 8);
+    line-clamp: var(--text-clamp, 8);
   }
 </style>

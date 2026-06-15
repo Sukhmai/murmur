@@ -9,14 +9,22 @@
   import ChatBubble from "$lib/components/ChatBubble.svelte";
   import ChatPane from "$lib/components/ChatPane.svelte";
   import { paneAtom, chatPane } from "$lib/stores/pane.js";
+  import { draft, buildDraftAtom } from "$lib/compose/draft.svelte.js";
   import CloseButton from "$lib/components/CloseButton.svelte";
 
   let { children, data } = $props();
 
-  const showPane = $derived(!!page.url.searchParams.get("p") || !!$chatPane);
+  // draft.expanded = an in-place SlotMap compose card whose note overflowed and
+  // is being edited here in the pane (two-way bound to the same draft.text).
+  const showPane = $derived(!!page.url.searchParams.get("p") || !!$chatPane || draft.expanded);
+  const draftAtom = $derived(buildDraftAtom(draft));
 
   function closePane() {
-    if ($chatPane) {
+    if (draft.expanded) {
+      // Collapse back to the inline card; don't discard the in-progress draft.
+      goto(page.url.pathname, { noScroll: true });
+      draft.expanded = false;
+    } else if ($chatPane) {
       chatPane.set(null);
     } else {
       goto(page.url.pathname, { noScroll: true });
@@ -38,7 +46,10 @@
 
   <div class="detail">
     <div class="detail-inner">
-      {#if $chatPane !== null}
+      {#if draft.expanded}
+        <CloseButton onclick={closePane} style="position:absolute; top:var(--space-1); right:var(--space-1); z-index:1;" />
+        <AtomFullView atom={draftAtom} bind:bindText={draft.text} />
+      {:else if $chatPane !== null}
         <CloseButton onclick={closePane} style="position:absolute; top:var(--space-2); right:var(--space-2); z-index:1;" />
         {#if data.activeProfileId}
           <ChatPane activeProfileId={data.activeProfileId} />
