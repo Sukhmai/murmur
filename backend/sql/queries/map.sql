@@ -8,3 +8,6 @@ SELECT *
 FROM map_placements
 WHERE profile_id = @profile_id
 ORDER BY created_at ASC;
+
+-- name: DeletePlacementsByRefId :exec
+DELETE FROM map_placements WHERE ref_id = $1 AND kind = $2;

@@ -2,6 +2,8 @@
   import { onMount, tick } from "svelte";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
+  import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
+  import { paneAtom } from "$lib/stores/pane.js";
 
   const URL_RE = /https?:\/\/[^\s]+/g;
   function parseTweetSegments(text: string) {
@@ -19,9 +21,13 @@
 
   let {
     atom,
+    isOwner = false,
+    ondelete,
     bindText = $bindable<string | undefined>(undefined),
   }: {
     atom: Atom;
+    isOwner?: boolean;
+    ondelete?: () => void;
     bindText?: string;
   } = $props();
 
@@ -31,6 +37,11 @@
   let audio = $state<HTMLAudioElement | undefined>();
   let textareaEl = $state<HTMLTextAreaElement | undefined>();
 
+  let isEditing = $state(false);
+  let editText = $state("");
+  let saving = $state(false);
+  let deleting = $state(false);
+
   function resizeTextarea() {
     if (!textareaEl) return;
     textareaEl.style.height = "auto";
@@ -39,6 +50,7 @@
 
   $effect(() => {
     bindText;
+    editText;
     resizeTextarea();
   });
 
@@ -55,7 +67,83 @@
       audio.play();
     }
   }
+
+  function startEdit() {
+    editText = atom.text ?? "";
+    isEditing = true;
+    tick().then(() => textareaEl?.focus());
+  }
+
+  function cancelEdit() {
+    isEditing = false;
+    editText = "";
+  }
+
+  async function saveEdit() {
+    if (saving) return;
+    saving = true;
+    try {
+      const res = await fetch(`/api/atoms/${atom.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileId: atom.profileId, text: editText }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const { atom: updated } = await res.json();
+      updatedAtom.set(updated);
+      paneAtom.set(updated);
+      isEditing = false;
+      editText = "";
+    } catch {
+      // leave edit mode open so user can retry
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function deleteAtom() {
+    if (deleting) return;
+    deleting = true;
+    try {
+      const res = await fetch(`/api/atoms/${atom.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileId: atom.profileId }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      deletedAtomId.set(atom.id);
+      ondelete?.();
+    } catch {
+      deleting = false;
+    }
+  }
+
+  const showActionBar = $derived(isOwner && bindText === undefined);
 </script>
+
+<div class="full-view-root">
+
+{#snippet textBlock()}
+  {#if bindText !== undefined}
+    <textarea
+      class="text text-edit"
+      bind:this={textareaEl}
+      bind:value={bindText}
+      oninput={resizeTextarea}
+      placeholder="your thoughts…"
+    ></textarea>
+  {:else if isEditing}
+    <textarea
+      class="text text-edit"
+      bind:this={textareaEl}
+      bind:value={editText}
+      oninput={resizeTextarea}
+      placeholder="your thoughts…"
+    ></textarea>
+  {:else if atom.text}
+    <p class="text">{atom.text}</p>
+  {/if}
+{/snippet}
 
 <article class="full-view">
   {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
@@ -111,20 +199,22 @@
               {/if}
             </div>
           {/if}
+          {#if view.externalUrl}
+            <a
+              class="source-link"
+              href={view.externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open on {SOURCE_LABEL[view.source]}"
+            >
+              <img src="/logos/{view.source}.svg" alt={SOURCE_LABEL[view.source]} width="18" height="18" />
+              <span>{SOURCE_LABEL[view.source]}</span>
+            </a>
+          {/if}
         </div>
       {/if}
 
-      {#if bindText !== undefined}
-        <textarea
-          class="text text-edit"
-          bind:this={textareaEl}
-          bind:value={bindText}
-          oninput={resizeTextarea}
-          placeholder="your thoughts…"
-        ></textarea>
-      {:else if atom.text}
-        <p class="text">{atom.text}</p>
-      {/if}
+      {@render textBlock()}
     </div>
 
   {:else if view}
@@ -140,62 +230,70 @@
           {/if}
         </span>
         <span class="track-artist">{view.subtitle}</span>
+        {#if view.externalUrl}
+          <a
+            class="source-link"
+            href={view.externalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open on {SOURCE_LABEL[view.source]}"
+          >
+            <img src="/logos/{view.source}.svg" alt={SOURCE_LABEL[view.source]} width="18" height="18" />
+            <span>{SOURCE_LABEL[view.source]}</span>
+          </a>
+        {/if}
       </div>
 
-      {#if bindText !== undefined}
-        <textarea
-          class="text text-edit"
-          bind:this={textareaEl}
-          bind:value={bindText}
-          oninput={resizeTextarea}
-          placeholder="your thoughts…"
-        ></textarea>
-      {:else if atom.text}
-        <p class="text">{atom.text}</p>
-      {/if}
+      {@render textBlock()}
     </div>
 
   {:else}
     <div class="tile-text-body">
-      {#if bindText !== undefined}
-        <textarea
-          class="text text-edit"
-          bind:this={textareaEl}
-          bind:value={bindText}
-          oninput={resizeTextarea}
-          placeholder="your thoughts…"
-        ></textarea>
-      {:else if atom.text}
-        <p class="text">{atom.text}</p>
-      {/if}
+      {@render textBlock()}
     </div>
-  {/if}
-
-  {#if view?.externalUrl}
-    <a
-      class="source-link"
-      href={view.externalUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Open on {SOURCE_LABEL[view.source]}"
-    >
-      <img src="/logos/{view.source}.svg" alt={SOURCE_LABEL[view.source]} width="18" height="18" />
-    </a>
   {/if}
 </article>
 
+{#if showActionBar}
+  <div class="action-bar">
+    {#if isEditing}
+      <button class="action-btn action-save" onclick={saveEdit} disabled={saving}>
+        {saving ? "Saving…" : "Save"}
+      </button>
+      <button class="action-btn action-cancel" onclick={cancelEdit} disabled={saving}>
+        Cancel
+      </button>
+    {:else}
+      <button class="action-btn action-edit" onclick={startEdit}>Edit</button>
+      <button class="action-btn action-delete" onclick={deleteAtom} disabled={deleting}>
+        {deleting ? "Deleting…" : "Delete"}
+      </button>
+    {/if}
+  </div>
+{/if}
+
+</div>
+
 <style>
+  .full-view-root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: var(--space-4);
+    gap: var(--space-3);
+    box-sizing: border-box;
+  }
+
   .full-view {
-    position: relative;
     display: flex;
     flex-direction: column;
     background: var(--color-card);
     border: 1.5px solid var(--color-border);
     border-radius: var(--radius-md);
-    margin: var(--space-4);
-    height: calc(100% - var(--space-8));
     overflow-y: auto;
     box-sizing: border-box;
+    flex: 1;
+    min-height: 0;
   }
 
   /* ── Thumb ── */
@@ -314,18 +412,20 @@
 
   /* ── Source link ── */
   .source-link {
-    position: absolute;
-    bottom: var(--space-2);
-    right: var(--space-3);
+    grid-column: 1;
     display: flex;
     align-items: center;
+    gap: var(--space-1);
     text-decoration: none;
-    opacity: 0.3;
+    color: var(--color-text-muted);
+    font-size: var(--text-lg);
+    opacity: 0.6;
     transition: opacity 0.15s;
+    margin-top: var(--space-1);
   }
 
   .source-link:hover {
-    opacity: 0.7;
+    opacity: 1;
   }
 
   /* ── Text ── */
@@ -345,7 +445,7 @@
     outline: none;
     resize: none;
     font-family: inherit;
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     line-height: 1.4;
     color: var(--color-text);
     padding: 0;
@@ -354,6 +454,59 @@
     display: block;
     overflow: hidden;
     min-height: 1.4em;
+  }
+
+  /* ── Action bar ── */
+  .action-bar {
+    display: flex;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  .action-btn {
+    font-family: inherit;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    padding: 6px 14px;
+    cursor: pointer;
+    border: 1.5px solid var(--color-border);
+    background: var(--color-card);
+    color: var(--color-text);
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .action-edit:hover {
+    background: var(--color-surface);
+    border-color: var(--color-border-focus);
+  }
+
+  .action-save {
+    background: var(--color-ink);
+    color: var(--color-surface);
+    border-color: var(--color-ink);
+  }
+
+  .action-save:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+
+  .action-cancel:hover {
+    background: var(--color-surface);
+  }
+
+  .action-delete {
+    color: var(--color-error, #c0392b);
+    border-color: var(--color-error, #c0392b);
+  }
+
+  .action-delete:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-error, #c0392b) 8%, transparent);
   }
 
   @keyframes pulse {

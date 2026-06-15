@@ -79,9 +79,20 @@ message DeleteAtomRequest {
 
 message DeleteAtomResponse {}
 
+message UpdateAtomRequest {
+  string atom_id    = 1;
+  string profile_id = 2;
+  string text       = 3;
+}
+
+message UpdateAtomResponse {
+  Atom atom = 1;
+}
+
 service AtomService {
   rpc CreateAtom(CreateAtomRequest)               returns (CreateAtomResponse)           {}
   rpc GetAtom(GetAtomRequest)                     returns (GetAtomResponse)              {}
   rpc ListAtomsByProfile(ListAtomsByProfileRequest) returns (ListAtomsByProfileResponse) {}
   rpc DeleteAtom(DeleteAtomRequest)               returns (DeleteAtomResponse)           {}
+  rpc UpdateAtom(UpdateAtomRequest)               returns (UpdateAtomResponse)           {}
 }

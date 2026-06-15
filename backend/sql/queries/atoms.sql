@@ -48,3 +48,8 @@ LIMIT @page_size;
 -- name: DeleteAtom :exec
 DELETE FROM atoms
 WHERE id = $1 AND profile_id = $2;
+
+-- name: UpdateAtomText :exec
+UPDATE atoms
+SET text = $2, edited_at = NOW()
+WHERE id = $1 AND profile_id = $3;

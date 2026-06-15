@@ -200,3 +200,20 @@ func (q *Queries) ListAtomsByProfile(ctx context.Context, arg ListAtomsByProfile
 	}
 	return items, nil
 }
+
+const updateAtomText = `-- name: UpdateAtomText :exec
+UPDATE atoms
+SET text = $2, edited_at = NOW()
+WHERE id = $1 AND profile_id = $3
+`
+
+type UpdateAtomTextParams struct {
+	ID        pgtype.UUID
+	Text      pgtype.Text
+	ProfileID pgtype.UUID
+}
+
+func (q *Queries) UpdateAtomText(ctx context.Context, arg UpdateAtomTextParams) error {
+	_, err := q.db.Exec(ctx, updateAtomText, arg.ID, arg.Text, arg.ProfileID)
+	return err
+}

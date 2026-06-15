@@ -205,6 +205,13 @@ func (h *AtomHandler) DeleteAtom(ctx context.Context, req *connect.Request[atomv
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("profile does not belong to authenticated user"))
 	}
 
+	if err := h.db.DeletePlacementsByRefId(ctx, db.DeletePlacementsByRefIdParams{
+		RefID: atomID,
+		Kind:  "atom",
+	}); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
 	if err := h.db.DeleteAtom(ctx, db.DeleteAtomParams{
 		ID:        atomID,
 		ProfileID: profileID,
@@ -213,6 +220,49 @@ func (h *AtomHandler) DeleteAtom(ctx context.Context, req *connect.Request[atomv
 	}
 
 	return connect.NewResponse(&atomv1.DeleteAtomResponse{}), nil
+}
+
+func (h *AtomHandler) UpdateAtom(ctx context.Context, req *connect.Request[atomv1.UpdateAtomRequest]) (*connect.Response[atomv1.UpdateAtomResponse], error) {
+	userID, err := auth.RequiredUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	atomID, err := apiutil.ParseUUID(req.Msg.AtomId)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid atom_id"))
+	}
+
+	profileID, err := apiutil.ParseUUID(req.Msg.ProfileId)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid profile_id"))
+	}
+
+	profile, err := h.db.GetProfileByID(ctx, profileID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("profile not found"))
+	}
+	if profile.UserID != userID {
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("profile does not belong to authenticated user"))
+	}
+
+	hasText := req.Msg.Text != ""
+	if err := h.db.UpdateAtomText(ctx, db.UpdateAtomTextParams{
+		ID:        atomID,
+		Text:      pgtype.Text{String: req.Msg.Text, Valid: hasText},
+		ProfileID: profileID,
+	}); err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	row, err := h.db.GetAtom(ctx, atomID)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	return connect.NewResponse(&atomv1.UpdateAtomResponse{
+		Atom: atomRowToProto(row),
+	}), nil
 }
 
 // resourceToProto builds a proto Resource from the denormalised columns that

@@ -1,20 +1,30 @@
-<script lang="ts">
+<script lang="ts" module>
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
+
+  export const CLAMP: Record<"compact" | "landscape" | "stacked" | "tile", { text: number; resource: number }> = {
+    compact:   { text: 8,  resource: 0  },
+    landscape: { text: 8,  resource: 5  },
+    stacked:   { text: 18, resource: 7  },
+    tile:      { text: 18, resource: 9  },
+  };
+</script>
+
+<script lang="ts">
   import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
 
   let {
     atom,
     layout = "compact",
     bindText = $bindable<string | undefined>(undefined),
-    clamp,
     onopen,
   }: {
     atom: Atom;
     layout?: "compact" | "stacked" | "landscape" | "tile";
     bindText?: string;
-    clamp?: number;
     onopen?: () => void;
   } = $props();
+
+  const clamp = $derived(CLAMP[layout][atom.resource ? "resource" : "text"]);
 
 
   const view = $derived(resolveAtomView(atom));
@@ -210,7 +220,7 @@
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
     class:card-compact={layout === "compact"}
-    style={clamp !== undefined ? `--text-clamp:${clamp}` : (!atom.resource ? "--text-clamp:10" : undefined)}
+    style="--text-clamp:{clamp}"
     onclick={onopen}
   >
     {@render cardBody()}
@@ -222,7 +232,7 @@
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
     class:card-compact={layout === "compact"}
-    style={clamp !== undefined ? `--text-clamp:${clamp}` : (!atom.resource ? "--text-clamp:10" : undefined)}
+    style="--text-clamp:{clamp}"
   >
     {@render cardBody()}
   </div>
@@ -249,11 +259,11 @@
     width: 300px;
     height: 144px;
     padding: 12px;
-    gap: 0;
     display: grid;
     grid-template-columns: 120px 1fr;
     grid-template-rows: auto 1fr;
     column-gap: 12px;
+    row-gap: var(--space-2);
   }
 
   /* Thumbnail spans both rows so meta + text stack in column 2 */
@@ -560,6 +570,18 @@
     width: 120px;
     height: 120px;
     flex-shrink: 0;
+  }
+
+  .tile-top .meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .card-stacked .track-title,
+  .card-stacked .track-artist,
+  .card-tile .track-title,
+  .card-tile .track-artist {
+    max-width: 100%;
   }
 
   .card-tile .text:not(.text-edit) {

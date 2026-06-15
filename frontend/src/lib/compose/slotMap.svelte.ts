@@ -243,6 +243,21 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     scrollEl.scrollTop = Math.max(0, canvasY * zoom + (itemH * zoom) / 2 - rect.height / 2);
   }
 
+  function centerItem(item: MapItem) {
+    if (!scrollEl) return;
+    const rect = scrollEl.getBoundingClientRect();
+    const b = model.bounds;
+    const itemW = item.w * CELL + (item.w - 1) * GAP;
+    const itemH = item.h * CELL + (item.h - 1) * GAP;
+    const canvasX = (item.c - b.c0) * STEP;
+    const canvasY = (item.r - b.r0) * STEP;
+    scrollEl.scrollTo({
+      left: Math.max(0, canvasX * zoom + (itemW * zoom) / 2 - rect.width / 2),
+      top: Math.max(0, canvasY * zoom + (itemH * zoom) / 2 - rect.height / 2),
+      behavior: "smooth",
+    });
+  }
+
   // ---- rotation lifecycle ----
   function start() {
     if (timer) return;
@@ -336,6 +351,15 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     return true;
   }
 
+  function removeItem(atomId: string) {
+    items = items.filter((it) => it.atom?.id !== atomId);
+  }
+  function updateItem(atom: Atom) {
+    items = items.map((it) =>
+      it.atom?.id === atom.id ? { ...it, atom } : it,
+    );
+  }
+
   function setShape(i: number) {
     // Clicking the already-selected shape deselects it (hides the ghosts);
     // clicking any shape (incl. the same one again) reselects.
@@ -421,6 +445,9 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     zoomReset: () => setZoom(1),
     zoomFit: () => fit(),
     centerInitial,
+    centerItem,
+    removeItem,
+    updateItem,
   };
 }
 

@@ -8,9 +8,10 @@
   import { createSlotMap, SHAPES, CELL, GAP, type Shape } from "$lib/compose/slotMap.svelte.js";
   import { draft, openDraft, resetDraft } from "$lib/compose/draft.svelte.js";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
-  import type { Ghost } from "$lib/compose/slotMap.svelte.js";
+  import type { Ghost, MapItem } from "$lib/compose/slotMap.svelte.js";
   import type { Placement } from "$lib/gen/map/v1/map_pb.js";
   import { paneAtom, chatPane } from "$lib/stores/pane.js";
+  import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
@@ -98,7 +99,7 @@
     resetDraft();
   }
 
-  function openAtom(atom: Atom) {
+  function openAtom(atom: Atom, item: MapItem) {
     if ($paneAtom?.id === atom.id) {
       goto(page.url.pathname, { noScroll: true });
       setTimeout(() => paneAtom.set(null), 280);
@@ -106,8 +107,18 @@
       chatPane.set(null);
       paneAtom.set(atom);
       goto(`?p=${atom.id}&pt=atom`, { noScroll: true });
+      map.centerItem(item);
     }
   }
+
+  $effect(() => {
+    const id = $deletedAtomId;
+    if (id) map.removeItem(id);
+  });
+  $effect(() => {
+    const a = $updatedAtom;
+    if (a) map.updateItem(a);
+  });
 
   // Pixel geometry for a footprint (matches the prototype's CELL/GAP math).
   const fpWidth = (w: number) => w * CELL + (w - 1) * GAP;
@@ -172,7 +183,7 @@
             style="left:{map.px(it.c)}px; top:{map.py(it.r)}px; width:{fpWidth(it.w)}px; height:{fpHeight(it.h)}px;"
           >
             {#if it.atom}
-              <AtomCard atom={it.atom} layout={it.key === "molecule" ? "tile" : it.key} onopen={() => openAtom(it.atom!)} />
+              <AtomCard atom={it.atom} layout={it.key === "molecule" ? "tile" : it.key} onopen={() => openAtom(it.atom!, it)} />
             {/if}
           </div>
         {/each}

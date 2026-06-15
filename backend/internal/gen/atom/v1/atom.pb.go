@@ -753,6 +753,110 @@ func (*DeleteAtomResponse) Descriptor() ([]byte, []int) {
 	return file_atom_v1_atom_proto_rawDescGZIP(), []int{9}
 }
 
+type UpdateAtomRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AtomId        string                 `protobuf:"bytes,1,opt,name=atom_id,json=atomId,proto3" json:"atom_id,omitempty"`
+	ProfileId     string                 `protobuf:"bytes,2,opt,name=profile_id,json=profileId,proto3" json:"profile_id,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAtomRequest) Reset() {
+	*x = UpdateAtomRequest{}
+	mi := &file_atom_v1_atom_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAtomRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAtomRequest) ProtoMessage() {}
+
+func (x *UpdateAtomRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_atom_v1_atom_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAtomRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAtomRequest) Descriptor() ([]byte, []int) {
+	return file_atom_v1_atom_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *UpdateAtomRequest) GetAtomId() string {
+	if x != nil {
+		return x.AtomId
+	}
+	return ""
+}
+
+func (x *UpdateAtomRequest) GetProfileId() string {
+	if x != nil {
+		return x.ProfileId
+	}
+	return ""
+}
+
+func (x *UpdateAtomRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type UpdateAtomResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Atom          *Atom                  `protobuf:"bytes,1,opt,name=atom,proto3" json:"atom,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAtomResponse) Reset() {
+	*x = UpdateAtomResponse{}
+	mi := &file_atom_v1_atom_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAtomResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAtomResponse) ProtoMessage() {}
+
+func (x *UpdateAtomResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_atom_v1_atom_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAtomResponse.ProtoReflect.Descriptor instead.
+func (*UpdateAtomResponse) Descriptor() ([]byte, []int) {
+	return file_atom_v1_atom_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UpdateAtomResponse) GetAtom() *Atom {
+	if x != nil {
+		return x.Atom
+	}
+	return nil
+}
+
 var File_atom_v1_atom_proto protoreflect.FileDescriptor
 
 const file_atom_v1_atom_proto_rawDesc = "" +
@@ -812,14 +916,23 @@ const file_atom_v1_atom_proto_rawDesc = "" +
 	"\aatom_id\x18\x01 \x01(\tR\x06atomId\x12\x1d\n" +
 	"\n" +
 	"profile_id\x18\x02 \x01(\tR\tprofileId\"\x14\n" +
-	"\x12DeleteAtomResponse2\xc0\x02\n" +
+	"\x12DeleteAtomResponse\"_\n" +
+	"\x11UpdateAtomRequest\x12\x17\n" +
+	"\aatom_id\x18\x01 \x01(\tR\x06atomId\x12\x1d\n" +
+	"\n" +
+	"profile_id\x18\x02 \x01(\tR\tprofileId\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"7\n" +
+	"\x12UpdateAtomResponse\x12!\n" +
+	"\x04atom\x18\x01 \x01(\v2\r.atom.v1.AtomR\x04atom2\x89\x03\n" +
 	"\vAtomService\x12G\n" +
 	"\n" +
 	"CreateAtom\x12\x1a.atom.v1.CreateAtomRequest\x1a\x1b.atom.v1.CreateAtomResponse\"\x00\x12>\n" +
 	"\aGetAtom\x12\x17.atom.v1.GetAtomRequest\x1a\x18.atom.v1.GetAtomResponse\"\x00\x12_\n" +
 	"\x12ListAtomsByProfile\x12\".atom.v1.ListAtomsByProfileRequest\x1a#.atom.v1.ListAtomsByProfileResponse\"\x00\x12G\n" +
 	"\n" +
-	"DeleteAtom\x12\x1a.atom.v1.DeleteAtomRequest\x1a\x1b.atom.v1.DeleteAtomResponse\"\x00B5Z3github.com/sukhmai/take/internal/gen/atom/v1;atomv1b\x06proto3"
+	"DeleteAtom\x12\x1a.atom.v1.DeleteAtomRequest\x1a\x1b.atom.v1.DeleteAtomResponse\"\x00\x12G\n" +
+	"\n" +
+	"UpdateAtom\x12\x1a.atom.v1.UpdateAtomRequest\x1a\x1b.atom.v1.UpdateAtomResponse\"\x00B5Z3github.com/sukhmai/take/internal/gen/atom/v1;atomv1b\x06proto3"
 
 var (
 	file_atom_v1_atom_proto_rawDescOnce sync.Once
@@ -833,7 +946,7 @@ func file_atom_v1_atom_proto_rawDescGZIP() []byte {
 	return file_atom_v1_atom_proto_rawDescData
 }
 
-var file_atom_v1_atom_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_atom_v1_atom_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_atom_v1_atom_proto_goTypes = []any{
 	(*Resource)(nil),                   // 0: atom.v1.Resource
 	(*Atom)(nil),                       // 1: atom.v1.Atom
@@ -845,37 +958,42 @@ var file_atom_v1_atom_proto_goTypes = []any{
 	(*ListAtomsByProfileResponse)(nil), // 7: atom.v1.ListAtomsByProfileResponse
 	(*DeleteAtomRequest)(nil),          // 8: atom.v1.DeleteAtomRequest
 	(*DeleteAtomResponse)(nil),         // 9: atom.v1.DeleteAtomResponse
-	(*v1.SpotifyTrackMetadata)(nil),    // 10: resource.v1.SpotifyTrackMetadata
-	(*v1.MovieMetadata)(nil),           // 11: resource.v1.MovieMetadata
-	(*v1.BookMetadata)(nil),            // 12: resource.v1.BookMetadata
-	(*v1.TweetMetadata)(nil),           // 13: resource.v1.TweetMetadata
-	(*v1.WikipediaMetadata)(nil),       // 14: resource.v1.WikipediaMetadata
-	(*v1.SteamGameMetadata)(nil),       // 15: resource.v1.SteamGameMetadata
+	(*UpdateAtomRequest)(nil),          // 10: atom.v1.UpdateAtomRequest
+	(*UpdateAtomResponse)(nil),         // 11: atom.v1.UpdateAtomResponse
+	(*v1.SpotifyTrackMetadata)(nil),    // 12: resource.v1.SpotifyTrackMetadata
+	(*v1.MovieMetadata)(nil),           // 13: resource.v1.MovieMetadata
+	(*v1.BookMetadata)(nil),            // 14: resource.v1.BookMetadata
+	(*v1.TweetMetadata)(nil),           // 15: resource.v1.TweetMetadata
+	(*v1.WikipediaMetadata)(nil),       // 16: resource.v1.WikipediaMetadata
+	(*v1.SteamGameMetadata)(nil),       // 17: resource.v1.SteamGameMetadata
 }
 var file_atom_v1_atom_proto_depIdxs = []int32{
-	10, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.SpotifyTrackMetadata
-	11, // 1: atom.v1.Resource.movie:type_name -> resource.v1.MovieMetadata
-	12, // 2: atom.v1.Resource.book:type_name -> resource.v1.BookMetadata
-	13, // 3: atom.v1.Resource.tweet:type_name -> resource.v1.TweetMetadata
-	14, // 4: atom.v1.Resource.wikipedia:type_name -> resource.v1.WikipediaMetadata
-	15, // 5: atom.v1.Resource.steam_game:type_name -> resource.v1.SteamGameMetadata
+	12, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.SpotifyTrackMetadata
+	13, // 1: atom.v1.Resource.movie:type_name -> resource.v1.MovieMetadata
+	14, // 2: atom.v1.Resource.book:type_name -> resource.v1.BookMetadata
+	15, // 3: atom.v1.Resource.tweet:type_name -> resource.v1.TweetMetadata
+	16, // 4: atom.v1.Resource.wikipedia:type_name -> resource.v1.WikipediaMetadata
+	17, // 5: atom.v1.Resource.steam_game:type_name -> resource.v1.SteamGameMetadata
 	0,  // 6: atom.v1.Atom.resource:type_name -> atom.v1.Resource
 	1,  // 7: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
 	1,  // 8: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
 	1,  // 9: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
-	2,  // 10: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
-	4,  // 11: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
-	6,  // 12: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
-	8,  // 13: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
-	3,  // 14: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
-	5,  // 15: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
-	7,  // 16: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
-	9,  // 17: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	1,  // 10: atom.v1.UpdateAtomResponse.atom:type_name -> atom.v1.Atom
+	2,  // 11: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
+	4,  // 12: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
+	6,  // 13: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
+	8,  // 14: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
+	10, // 15: atom.v1.AtomService.UpdateAtom:input_type -> atom.v1.UpdateAtomRequest
+	3,  // 16: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
+	5,  // 17: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
+	7,  // 18: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
+	9,  // 19: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
+	11, // 20: atom.v1.AtomService.UpdateAtom:output_type -> atom.v1.UpdateAtomResponse
+	16, // [16:21] is the sub-list for method output_type
+	11, // [11:16] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_atom_v1_atom_proto_init() }
@@ -901,7 +1019,7 @@ func file_atom_v1_atom_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_atom_v1_atom_proto_rawDesc), len(file_atom_v1_atom_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

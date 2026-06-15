@@ -42,6 +42,8 @@ const (
 	AtomServiceListAtomsByProfileProcedure = "/atom.v1.AtomService/ListAtomsByProfile"
 	// AtomServiceDeleteAtomProcedure is the fully-qualified name of the AtomService's DeleteAtom RPC.
 	AtomServiceDeleteAtomProcedure = "/atom.v1.AtomService/DeleteAtom"
+	// AtomServiceUpdateAtomProcedure is the fully-qualified name of the AtomService's UpdateAtom RPC.
+	AtomServiceUpdateAtomProcedure = "/atom.v1.AtomService/UpdateAtom"
 )
 
 // AtomServiceClient is a client for the atom.v1.AtomService service.
@@ -50,6 +52,7 @@ type AtomServiceClient interface {
 	GetAtom(context.Context, *connect.Request[v1.GetAtomRequest]) (*connect.Response[v1.GetAtomResponse], error)
 	ListAtomsByProfile(context.Context, *connect.Request[v1.ListAtomsByProfileRequest]) (*connect.Response[v1.ListAtomsByProfileResponse], error)
 	DeleteAtom(context.Context, *connect.Request[v1.DeleteAtomRequest]) (*connect.Response[v1.DeleteAtomResponse], error)
+	UpdateAtom(context.Context, *connect.Request[v1.UpdateAtomRequest]) (*connect.Response[v1.UpdateAtomResponse], error)
 }
 
 // NewAtomServiceClient constructs a client for the atom.v1.AtomService service. By default, it uses
@@ -87,6 +90,12 @@ func NewAtomServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(atomServiceMethods.ByName("DeleteAtom")),
 			connect.WithClientOptions(opts...),
 		),
+		updateAtom: connect.NewClient[v1.UpdateAtomRequest, v1.UpdateAtomResponse](
+			httpClient,
+			baseURL+AtomServiceUpdateAtomProcedure,
+			connect.WithSchema(atomServiceMethods.ByName("UpdateAtom")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -96,6 +105,7 @@ type atomServiceClient struct {
 	getAtom            *connect.Client[v1.GetAtomRequest, v1.GetAtomResponse]
 	listAtomsByProfile *connect.Client[v1.ListAtomsByProfileRequest, v1.ListAtomsByProfileResponse]
 	deleteAtom         *connect.Client[v1.DeleteAtomRequest, v1.DeleteAtomResponse]
+	updateAtom         *connect.Client[v1.UpdateAtomRequest, v1.UpdateAtomResponse]
 }
 
 // CreateAtom calls atom.v1.AtomService.CreateAtom.
@@ -118,12 +128,18 @@ func (c *atomServiceClient) DeleteAtom(ctx context.Context, req *connect.Request
 	return c.deleteAtom.CallUnary(ctx, req)
 }
 
+// UpdateAtom calls atom.v1.AtomService.UpdateAtom.
+func (c *atomServiceClient) UpdateAtom(ctx context.Context, req *connect.Request[v1.UpdateAtomRequest]) (*connect.Response[v1.UpdateAtomResponse], error) {
+	return c.updateAtom.CallUnary(ctx, req)
+}
+
 // AtomServiceHandler is an implementation of the atom.v1.AtomService service.
 type AtomServiceHandler interface {
 	CreateAtom(context.Context, *connect.Request[v1.CreateAtomRequest]) (*connect.Response[v1.CreateAtomResponse], error)
 	GetAtom(context.Context, *connect.Request[v1.GetAtomRequest]) (*connect.Response[v1.GetAtomResponse], error)
 	ListAtomsByProfile(context.Context, *connect.Request[v1.ListAtomsByProfileRequest]) (*connect.Response[v1.ListAtomsByProfileResponse], error)
 	DeleteAtom(context.Context, *connect.Request[v1.DeleteAtomRequest]) (*connect.Response[v1.DeleteAtomResponse], error)
+	UpdateAtom(context.Context, *connect.Request[v1.UpdateAtomRequest]) (*connect.Response[v1.UpdateAtomResponse], error)
 }
 
 // NewAtomServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -157,6 +173,12 @@ func NewAtomServiceHandler(svc AtomServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(atomServiceMethods.ByName("DeleteAtom")),
 		connect.WithHandlerOptions(opts...),
 	)
+	atomServiceUpdateAtomHandler := connect.NewUnaryHandler(
+		AtomServiceUpdateAtomProcedure,
+		svc.UpdateAtom,
+		connect.WithSchema(atomServiceMethods.ByName("UpdateAtom")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/atom.v1.AtomService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AtomServiceCreateAtomProcedure:
@@ -167,6 +189,8 @@ func NewAtomServiceHandler(svc AtomServiceHandler, opts ...connect.HandlerOption
 			atomServiceListAtomsByProfileHandler.ServeHTTP(w, r)
 		case AtomServiceDeleteAtomProcedure:
 			atomServiceDeleteAtomHandler.ServeHTTP(w, r)
+		case AtomServiceUpdateAtomProcedure:
+			atomServiceUpdateAtomHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -190,4 +214,8 @@ func (UnimplementedAtomServiceHandler) ListAtomsByProfile(context.Context, *conn
 
 func (UnimplementedAtomServiceHandler) DeleteAtom(context.Context, *connect.Request[v1.DeleteAtomRequest]) (*connect.Response[v1.DeleteAtomResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("atom.v1.AtomService.DeleteAtom is not implemented"))
+}
+
+func (UnimplementedAtomServiceHandler) UpdateAtom(context.Context, *connect.Request[v1.UpdateAtomRequest]) (*connect.Response[v1.UpdateAtomResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("atom.v1.AtomService.UpdateAtom is not implemented"))
 }

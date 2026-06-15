@@ -340,6 +340,48 @@ export declare type DeleteAtomResponse = Message<"atom.v1.DeleteAtomResponse"> &
 export declare const DeleteAtomResponseSchema: GenMessage<DeleteAtomResponse>;
 
 /**
+ * @generated from message atom.v1.UpdateAtomRequest
+ */
+export declare type UpdateAtomRequest = Message<"atom.v1.UpdateAtomRequest"> & {
+  /**
+   * @generated from field: string atom_id = 1;
+   */
+  atomId: string;
+
+  /**
+   * @generated from field: string profile_id = 2;
+   */
+  profileId: string;
+
+  /**
+   * @generated from field: string text = 3;
+   */
+  text: string;
+};
+
+/**
+ * Describes the message atom.v1.UpdateAtomRequest.
+ * Use `create(UpdateAtomRequestSchema)` to create a new message.
+ */
+export declare const UpdateAtomRequestSchema: GenMessage<UpdateAtomRequest>;
+
+/**
+ * @generated from message atom.v1.UpdateAtomResponse
+ */
+export declare type UpdateAtomResponse = Message<"atom.v1.UpdateAtomResponse"> & {
+  /**
+   * @generated from field: atom.v1.Atom atom = 1;
+   */
+  atom?: Atom | undefined;
+};
+
+/**
+ * Describes the message atom.v1.UpdateAtomResponse.
+ * Use `create(UpdateAtomResponseSchema)` to create a new message.
+ */
+export declare const UpdateAtomResponseSchema: GenMessage<UpdateAtomResponse>;
+
+/**
  * @generated from service atom.v1.AtomService
  */
 export declare const AtomService: GenService<{
@@ -374,6 +416,14 @@ export declare const AtomService: GenService<{
     methodKind: "unary";
     input: typeof DeleteAtomRequestSchema;
     output: typeof DeleteAtomResponseSchema;
+  },
+  /**
+   * @generated from rpc atom.v1.AtomService.UpdateAtom
+   */
+  updateAtom: {
+    methodKind: "unary";
+    input: typeof UpdateAtomRequestSchema;
+    output: typeof UpdateAtomResponseSchema;
   },
 }>;
 

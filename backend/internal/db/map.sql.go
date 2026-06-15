@@ -52,6 +52,20 @@ func (q *Queries) CreatePlacement(ctx context.Context, arg CreatePlacementParams
 	return &i, err
 }
 
+const deletePlacementsByRefId = `-- name: DeletePlacementsByRefId :exec
+DELETE FROM map_placements WHERE ref_id = $1 AND kind = $2
+`
+
+type DeletePlacementsByRefIdParams struct {
+	RefID pgtype.UUID
+	Kind  string
+}
+
+func (q *Queries) DeletePlacementsByRefId(ctx context.Context, arg DeletePlacementsByRefIdParams) error {
+	_, err := q.db.Exec(ctx, deletePlacementsByRefId, arg.RefID, arg.Kind)
+	return err
+}
+
 const listPlacementsByProfile = `-- name: ListPlacementsByProfile :many
 SELECT id, profile_id, kind, ref_id, grid_row, grid_col, grid_w, grid_h, created_at
 FROM map_placements

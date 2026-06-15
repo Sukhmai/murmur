@@ -9,6 +9,7 @@
   import ChatBubble from "$lib/components/ChatBubble.svelte";
   import ChatPane from "$lib/components/ChatPane.svelte";
   import { paneAtom, chatPane } from "$lib/stores/pane.js";
+  import { deletedAtomId } from "$lib/stores/atomEvents.js";
   import { draft, buildDraftAtom } from "$lib/compose/draft.svelte.js";
   import CloseButton from "$lib/components/CloseButton.svelte";
 
@@ -18,6 +19,16 @@
   // is being edited here in the pane (two-way bound to the same draft.text).
   const showPane = $derived(!!page.url.searchParams.get("p") || !!$chatPane || draft.expanded);
   const draftAtom = $derived(buildDraftAtom(draft));
+  const paneAtomIsOwner = $derived(
+    data.profiles.some((p) => p.id === $paneAtom?.profileId)
+  );
+
+  $effect(() => {
+    if ($deletedAtomId) {
+      closePane();
+      deletedAtomId.set(null);
+    }
+  });
 
   function closePane() {
     if (draft.expanded) {
@@ -56,7 +67,7 @@
         {/if}
       {:else if $paneAtom}
         <CloseButton onclick={closePane} style="position:absolute; top:var(--space-1); right:var(--space-1); z-index:1;" />
-        <AtomFullView atom={$paneAtom} />
+        <AtomFullView atom={$paneAtom} isOwner={paneAtomIsOwner} ondelete={closePane} />
       {/if}
     </div>
   </div>

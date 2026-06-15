@@ -2,7 +2,7 @@
   import { onMount, tick } from "svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import AtomCard from "$lib/components/AtomCard.svelte";
+  import AtomCard, { CLAMP } from "$lib/components/AtomCard.svelte";
   import { draft, buildDraftAtom, type DraftLayout } from "$lib/compose/draft.svelte.js";
   import { extractResourceUrl, fetchPreview } from "$lib/resources/preview.js";
 
@@ -42,12 +42,6 @@
 
   // Conservative line estimate (matches ComposeAtom) → when the note exceeds what
   // the footprint can show, open the side pane once so it stays editable there.
-  const CLAMP: Record<DraftLayout, { text: number; resource: number }> = {
-    compact:   { text: 8,  resource: 0  },
-    landscape: { text: 6,  resource: 4  },
-    stacked:   { text: 12, resource: 8  },
-    tile:      { text: 10, resource: 8  },
-  };
   function estimateLines(text: string): number {
     return text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 44)), 0);
   }
@@ -100,9 +94,9 @@
 
 <div class="compose-card" bind:this={rootEl}>
   {#if draft.expanded}
-    <AtomCard atom={previewAtom} layout={draft.layout} clamp={CLAMP[draft.layout][hasResource ? "resource" : "text"]} />
+    <AtomCard atom={previewAtom} layout={draft.layout} />
   {:else}
-    <AtomCard atom={previewAtom} layout={draft.layout} clamp={CLAMP[draft.layout][hasResource ? "resource" : "text"]} bind:bindText={draft.text} />
+    <AtomCard atom={previewAtom} layout={draft.layout} bind:bindText={draft.text} />
   {/if}
 
   <div class="compose-actions">
