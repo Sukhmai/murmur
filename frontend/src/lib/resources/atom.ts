@@ -7,15 +7,41 @@
 import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
 import type { ResourceSource } from "$lib/resources/preview.js";
 
+export type TitleSegment = { text: string; url?: string };
+
+// Drives rendering in AtomCard and AtomFullView without per-source checks:
+//   "media"   — cover image + title + subtitle (Spotify, movies, books, games, Wikipedia)
+//   "tweet"   — no cover, wrapping text title, author subtitle (X)
+//   "article" — no cover in card, title + author + excerpt; cover in full view (Substack)
+export type ResourceSublayout = "media" | "tweet" | "article";
+
 export type AtomView = {
   source: ResourceSource;
-  coverUrl?: string;       // absent = no thumbnail rendered
+  sublayout: ResourceSublayout;
+  coverUrl?: string;
+  coverInFull?: true; // article sublayout: suppress cover in card but show it in full view
   title: string;
   subtitle: string;
   externalUrl?: string;
   deezerTrackId?: string; // spotify only
   rating?: number;        // letterboxd only (out of 5)
+  bodyText?: string;      // article sublayout — post excerpt shown below title
+  titleSegments?: TitleSegment[]; // tweet sublayout — URLs rendered as links
 };
+
+const URL_RE = /https?:\/\/[^\s]+/g;
+function parseTitleSegments(text: string): TitleSegment[] {
+  const segments: TitleSegment[] = [];
+  let last = 0, m: RegExpExecArray | null;
+  URL_RE.lastIndex = 0;
+  while ((m = URL_RE.exec(text)) !== null) {
+    if (m.index > last) segments.push({ text: text.slice(last, m.index) });
+    segments.push({ text: m[0], url: m[0] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) segments.push({ text: text.slice(last) });
+  return segments;
+}
 
 export const SOURCE_LABEL: Record<ResourceSource, string> = {
   spotify:    "Spotify",
@@ -24,19 +50,10 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   x:          "X",
   wikipedia:  "Wikipedia",
   steam:      "Steam",
+  substack:   "Substack",
 };
 
 export type AtomLayout = "compact" | "stacked" | "landscape";
-
-// Per-source allowed layouts. Landscape requires a cover image to look right.
-export const SUPPORTED_LAYOUTS: Record<ResourceSource, AtomLayout[]> = {
-  spotify:    ["compact", "stacked", "landscape"],
-  letterboxd: ["compact", "stacked", "landscape"],
-  goodreads:  ["compact", "stacked", "landscape"],
-  x:          ["compact", "stacked"],
-  wikipedia:  ["compact", "stacked", "landscape"],
-  steam:      ["compact", "stacked", "landscape"],
-};
 
 export function resolveAtomView(atom: Atom): AtomView | null {
   const meta = atom.resource?.metadata;
@@ -46,12 +63,13 @@ export function resolveAtomView(atom: Atom): AtomView | null {
     const externalUrl = t.embedUrl
       ? t.embedUrl.replace("open.spotify.com/embed/", "open.spotify.com/")
       : undefined;
-    return { source: "spotify", coverUrl: t.coverUrl, title: t.title, subtitle: t.artist, externalUrl, deezerTrackId: t.deezerTrackId };
+    return { sublayout: "media", source: "spotify", coverUrl: t.coverUrl, title: t.title, subtitle: t.artist, externalUrl, deezerTrackId: t.deezerTrackId };
   }
 
   if (meta?.case === "movie") {
     const m = meta.value;
     return {
+      sublayout: "media",
       source: "letterboxd",
       coverUrl: m.posterUrl,
       title: m.title,
@@ -64,6 +82,7 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   if (meta?.case === "book") {
     const b = meta.value;
     return {
+      sublayout: "media",
       source: "goodreads",
       coverUrl: b.coverUrl,
       title: b.title,
@@ -75,16 +94,19 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   if (meta?.case === "tweet") {
     const t = meta.value;
     return {
+      sublayout: "tweet",
       source: "x",
       title: t.text,
       subtitle: `@${t.handle}`,
       externalUrl: t.tweetUrl || undefined,
+      titleSegments: parseTitleSegments(t.text),
     };
   }
 
   if (meta?.case === "wikipedia") {
     const w = meta.value;
     return {
+      sublayout: "media",
       source: "wikipedia",
       coverUrl: w.thumbnailUrl || undefined,
       title: w.title,
@@ -96,11 +118,26 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   if (meta?.case === "steamGame") {
     const g = meta.value;
     return {
+      sublayout: "media",
       source: "steam",
       coverUrl: g.coverUrl,
       title: g.title,
       subtitle: [g.releaseYear ? String(g.releaseYear) : "", g.developer].filter(Boolean).join(" · "),
       externalUrl: g.steamUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "substackPost") {
+    const s = meta.value;
+    return {
+      sublayout: "article",
+      coverInFull: true,
+      source: "substack",
+      coverUrl: s.coverUrl || undefined,
+      title: s.title,
+      subtitle: s.authorName,
+      bodyText: s.bodyText || undefined,
+      externalUrl: s.canonicalUrl || undefined,
     };
   }
 

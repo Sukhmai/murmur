@@ -2,6 +2,7 @@
   import "../app.css";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { onMount } from "svelte";
   import favicon from "$lib/assets/favicon.svg";
   import ProfileSwitcher from "$lib/components/ProfileSwitcher.svelte";
   import AtomFullView from "$lib/components/AtomFullView.svelte";
@@ -14,13 +15,17 @@
 
   let { children, data } = $props();
 
+  onMount(() => {
+    if (data.initialPaneAtom && !$paneAtom) {
+      paneAtom.set(data.initialPaneAtom);
+    }
+  });
+
   // draft.expanded = an in-place SlotMap compose card whose note overflowed and
   // is being edited here in the pane (two-way bound to the same draft.text).
   const showPane = $derived(!!page.url.searchParams.get("p") || !!$chatPane || draft.expanded);
   const draftAtom = $derived(buildDraftAtom(draft));
-  const paneAtomIsOwner = $derived(
-    data.profiles.some((p) => p.id === $paneAtom?.profileId)
-  );
+  const paneAtomIsOwner = $derived($paneAtom?.profileId === data.activeProfileId);
 
   $effect(() => {
     if ($deletedAtomId) {
@@ -58,7 +63,7 @@
     <div class="detail-inner">
       {#if draft.expanded}
         <CloseButton onclick={closePane} style="position:absolute; top:var(--space-1); right:var(--space-1); z-index:1;" />
-        <AtomFullView atom={draftAtom} bind:bindText={draft.text} />
+        <AtomFullView atom={draftAtom} bind:bindText={draft.text} oncommit={draft.oncommit ?? undefined} oncancel={draft.oncancel ?? undefined} />
       {:else if $chatPane !== null}
         <CloseButton onclick={closePane} style="position:absolute; top:var(--space-2); right:var(--space-2); z-index:1;" />
         {#if data.activeProfileId}

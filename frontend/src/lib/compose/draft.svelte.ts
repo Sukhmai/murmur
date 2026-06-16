@@ -22,6 +22,8 @@ export type ComposeDraft = {
   url: string;
   source: ResourceSource | null;
   preview: NormalizedPreview | null;
+  oncommit: (() => void) | null;
+  oncancel: (() => void) | null;
 };
 
 export const draft: ComposeDraft = $state({
@@ -33,6 +35,8 @@ export const draft: ComposeDraft = $state({
   url: "",
   source: null,
   preview: null,
+  oncommit: null,
+  oncancel: null,
 });
 
 export function openDraft(profileId: string, layout: DraftLayout) {
@@ -55,6 +59,8 @@ export function resetDraft() {
   draft.url = "";
   draft.source = null;
   draft.preview = null;
+  draft.oncommit = null;
+  draft.oncancel = null;
 }
 
 // Optimistic preview atom for the current draft — used both by the inline card

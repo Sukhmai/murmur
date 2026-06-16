@@ -10,6 +10,7 @@
 -- DROP TABLE IF EXISTS resources;
 -- DROP TABLE IF EXISTS users;
 -- DROP TYPE IF EXISTS credential_type;
+-- DROP TABLE IF EXISTS map_placements;
 
 CREATE TABLE users (
     id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),

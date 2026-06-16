@@ -5,33 +5,30 @@
   import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
   import { paneAtom } from "$lib/stores/pane.js";
 
-  const URL_RE = /https?:\/\/[^\s]+/g;
-  function parseTweetSegments(text: string) {
-    const segments: { text: string; url?: string }[] = [];
-    let last = 0, m: RegExpExecArray | null;
-    URL_RE.lastIndex = 0;
-    while ((m = URL_RE.exec(text)) !== null) {
-      if (m.index > last) segments.push({ text: text.slice(last, m.index) });
-      segments.push({ text: m[0], url: m[0] });
-      last = m.index + m[0].length;
-    }
-    if (last < text.length) segments.push({ text: text.slice(last) });
-    return segments;
-  }
-
   let {
     atom,
     isOwner = false,
     ondelete,
+    oncommit,
+    oncancel,
     bindText = $bindable<string | undefined>(undefined),
   }: {
     atom: Atom;
     isOwner?: boolean;
     ondelete?: () => void;
+    oncommit?: () => void;
+    oncancel?: () => void;
     bindText?: string;
   } = $props();
 
   const view = $derived(resolveAtomView(atom));
+
+  // True when a cover image (or loading placeholder) should appear in the full view.
+  const hasThumbInFull = $derived(
+    view
+      ? view.sublayout !== "tweet" && !!view.coverUrl
+      : !!(atom.resource && !atom.resource.fetched && atom.resource.source !== "x")
+  );
 
   let playing = $state(false);
   let audio = $state<HTMLAudioElement | undefined>();
@@ -119,6 +116,7 @@
   }
 
   const showActionBar = $derived(isOwner && bindText === undefined);
+  const showComposeBar = $derived(bindText !== undefined && (!!oncommit || !!oncancel));
 </script>
 
 <div class="full-view-root">
@@ -146,7 +144,7 @@
 {/snippet}
 
 <article class="full-view">
-  {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
+  {#if hasThumbInFull}
     <div class="tile-thumb">
       <div class="thumbnail" class:loading={atom.resource && !atom.resource.fetched}>
         {#if view?.coverUrl}
@@ -158,8 +156,8 @@
       {#if view}
         <div class="meta">
           <span class="track-title">
-            {#if view.source === "x"}
-              {#each parseTweetSegments(view.title) as seg}
+            {#if view.titleSegments}
+              {#each view.titleSegments as seg}
                 {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer">{seg.text}</a>{:else}{seg.text}{/if}
               {/each}
             {:else}
@@ -168,7 +166,7 @@
           </span>
           <span class="track-artist">{view.subtitle}</span>
 
-          {#if view.source === "spotify"}
+          {#if view.deezerTrackId}
             <div class="actions-row">
               <button
                 class="play-btn"
@@ -221,8 +219,8 @@
     <div class="tile-footer tile-footer-only">
       <div class="meta">
         <span class="track-title">
-          {#if view.source === "x"}
-            {#each parseTweetSegments(view.title) as seg}
+          {#if view.titleSegments}
+            {#each view.titleSegments as seg}
               {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer">{seg.text}</a>{:else}{seg.text}{/if}
             {/each}
           {:else}
@@ -254,8 +252,8 @@
   {/if}
 </article>
 
-{#if showActionBar}
-  <div class="action-bar">
+<div class="action-bar">
+  {#if showActionBar}
     {#if isEditing}
       <button class="action-btn action-save" onclick={saveEdit} disabled={saving}>
         {saving ? "Saving…" : "Save"}
@@ -269,8 +267,15 @@
         {deleting ? "Deleting…" : "Delete"}
       </button>
     {/if}
-  </div>
-{/if}
+  {:else if showComposeBar}
+    {#if oncommit}
+      <button class="action-btn action-save" onclick={oncommit}>Add</button>
+    {/if}
+    {#if oncancel}
+      <button class="action-btn action-cancel" onclick={oncancel}>Cancel</button>
+    {/if}
+  {/if}
+</div>
 
 </div>
 
@@ -333,9 +338,9 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     min-height: 6rem;
-    padding-bottom: calc(var(--space-4) + 1.25rem);
+    padding: var(--space-3) var(--space-4) calc(var(--space-4) + 1.25rem);
   }
 
   .tile-text-body {
@@ -462,6 +467,8 @@
     display: flex;
     gap: var(--space-2);
     flex-shrink: 0;
+    min-height: 2rem;
+    align-items: center;
   }
 
   .action-btn {

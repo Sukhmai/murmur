@@ -16,8 +16,15 @@
   const canSubmit = $derived(draft.url.trim() !== "" || draft.text.trim() !== "");
 
   // Focus the card's textarea as soon as the slot becomes editable.
+  // Register commit/cancel on the draft so the pane's full view can surface them.
   onMount(() => {
     tick().then(() => rootEl?.querySelector("textarea")?.focus());
+    draft.oncommit = commit;
+    draft.oncancel = cancel;
+    return () => {
+      draft.oncommit = null;
+      draft.oncancel = null;
+    };
   });
 
   // A pasted link is split out of the note into a resource + remaining text,
@@ -146,7 +153,7 @@
   }
 
   .act-commit {
-    background: var(--color-success);
+    background: var(--color-accent);
     color: var(--color-success-ink);
   }
 

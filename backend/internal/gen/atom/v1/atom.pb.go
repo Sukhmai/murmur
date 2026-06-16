@@ -40,6 +40,7 @@ type Resource struct {
 	//	*Resource_Tweet
 	//	*Resource_Wikipedia
 	//	*Resource_SteamGame
+	//	*Resource_SubstackPost
 	Metadata      isResource_Metadata `protobuf_oneof:"metadata"`
 	Fetched       bool                `protobuf:"varint,5,opt,name=fetched,proto3" json:"fetched,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -158,6 +159,15 @@ func (x *Resource) GetSteamGame() *v1.SteamGameMetadata {
 	return nil
 }
 
+func (x *Resource) GetSubstackPost() *v1.SubstackPostMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_SubstackPost); ok {
+			return x.SubstackPost
+		}
+	}
+	return nil
+}
+
 func (x *Resource) GetFetched() bool {
 	if x != nil {
 		return x.Fetched
@@ -193,6 +203,10 @@ type Resource_SteamGame struct {
 	SteamGame *v1.SteamGameMetadata `protobuf:"bytes,10,opt,name=steam_game,json=steamGame,proto3,oneof"`
 }
 
+type Resource_SubstackPost struct {
+	SubstackPost *v1.SubstackPostMetadata `protobuf:"bytes,11,opt,name=substack_post,json=substackPost,proto3,oneof"`
+}
+
 func (*Resource_SpotifyTrack) isResource_Metadata() {}
 
 func (*Resource_Movie) isResource_Metadata() {}
@@ -204,6 +218,8 @@ func (*Resource_Tweet) isResource_Metadata() {}
 func (*Resource_Wikipedia) isResource_Metadata() {}
 
 func (*Resource_SteamGame) isResource_Metadata() {}
+
+func (*Resource_SubstackPost) isResource_Metadata() {}
 
 type Atom struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -861,7 +877,7 @@ var File_atom_v1_atom_proto protoreflect.FileDescriptor
 
 const file_atom_v1_atom_proto_rawDesc = "" +
 	"\n" +
-	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\xce\x03\n" +
+	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\x98\x04\n" +
 	"\bResource\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x16\n" +
@@ -873,7 +889,8 @@ const file_atom_v1_atom_proto_rawDesc = "" +
 	"\twikipedia\x18\t \x01(\v2\x1e.resource.v1.WikipediaMetadataH\x00R\twikipedia\x12?\n" +
 	"\n" +
 	"steam_game\x18\n" +
-	" \x01(\v2\x1e.resource.v1.SteamGameMetadataH\x00R\tsteamGame\x12\x18\n" +
+	" \x01(\v2\x1e.resource.v1.SteamGameMetadataH\x00R\tsteamGame\x12H\n" +
+	"\rsubstack_post\x18\v \x01(\v2!.resource.v1.SubstackPostMetadataH\x00R\fsubstackPost\x12\x18\n" +
 	"\afetched\x18\x05 \x01(\bR\afetchedB\n" +
 	"\n" +
 	"\bmetadata\"\xf2\x01\n" +
@@ -966,6 +983,7 @@ var file_atom_v1_atom_proto_goTypes = []any{
 	(*v1.TweetMetadata)(nil),           // 15: resource.v1.TweetMetadata
 	(*v1.WikipediaMetadata)(nil),       // 16: resource.v1.WikipediaMetadata
 	(*v1.SteamGameMetadata)(nil),       // 17: resource.v1.SteamGameMetadata
+	(*v1.SubstackPostMetadata)(nil),    // 18: resource.v1.SubstackPostMetadata
 }
 var file_atom_v1_atom_proto_depIdxs = []int32{
 	12, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.SpotifyTrackMetadata
@@ -974,26 +992,27 @@ var file_atom_v1_atom_proto_depIdxs = []int32{
 	15, // 3: atom.v1.Resource.tweet:type_name -> resource.v1.TweetMetadata
 	16, // 4: atom.v1.Resource.wikipedia:type_name -> resource.v1.WikipediaMetadata
 	17, // 5: atom.v1.Resource.steam_game:type_name -> resource.v1.SteamGameMetadata
-	0,  // 6: atom.v1.Atom.resource:type_name -> atom.v1.Resource
-	1,  // 7: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 8: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 9: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
-	1,  // 10: atom.v1.UpdateAtomResponse.atom:type_name -> atom.v1.Atom
-	2,  // 11: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
-	4,  // 12: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
-	6,  // 13: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
-	8,  // 14: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
-	10, // 15: atom.v1.AtomService.UpdateAtom:input_type -> atom.v1.UpdateAtomRequest
-	3,  // 16: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
-	5,  // 17: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
-	7,  // 18: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
-	9,  // 19: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
-	11, // 20: atom.v1.AtomService.UpdateAtom:output_type -> atom.v1.UpdateAtomResponse
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	18, // 6: atom.v1.Resource.substack_post:type_name -> resource.v1.SubstackPostMetadata
+	0,  // 7: atom.v1.Atom.resource:type_name -> atom.v1.Resource
+	1,  // 8: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 9: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 10: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
+	1,  // 11: atom.v1.UpdateAtomResponse.atom:type_name -> atom.v1.Atom
+	2,  // 12: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
+	4,  // 13: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
+	6,  // 14: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
+	8,  // 15: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
+	10, // 16: atom.v1.AtomService.UpdateAtom:input_type -> atom.v1.UpdateAtomRequest
+	3,  // 17: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
+	5,  // 18: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
+	7,  // 19: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
+	9,  // 20: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
+	11, // 21: atom.v1.AtomService.UpdateAtom:output_type -> atom.v1.UpdateAtomResponse
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_atom_v1_atom_proto_init() }
@@ -1008,6 +1027,7 @@ func file_atom_v1_atom_proto_init() {
 		(*Resource_Tweet)(nil),
 		(*Resource_Wikipedia)(nil),
 		(*Resource_SteamGame)(nil),
+		(*Resource_SubstackPost)(nil),
 	}
 	file_atom_v1_atom_proto_msgTypes[2].OneofWrappers = []any{
 		(*CreateAtomRequest_ResourceUrl)(nil),

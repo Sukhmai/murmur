@@ -25,9 +25,15 @@
   } = $props();
 
   const clamp = $derived(CLAMP[layout][atom.resource ? "resource" : "text"]);
-
-
   const view = $derived(resolveAtomView(atom));
+
+  // True when a cover image (or loading placeholder) should appear in the card.
+  // Checked from source string while loading because view is null then.
+  const hasThumbInCard = $derived(
+    view
+      ? view.sublayout === "media" && !!view.coverUrl
+      : !!(atom.resource && !atom.resource.fetched && atom.resource.source !== "x" && atom.resource.source !== "substack")
+  );
 
   let playing = $state(false);
   let audio = $state<HTMLAudioElement | undefined>();
@@ -43,20 +49,6 @@
     }
   }
 
-  const URL_RE = /https?:\/\/[^\s]+/g;
-  function parseTweetSegments(text: string) {
-    const segments: { text: string; url?: string }[] = [];
-    let last = 0, m: RegExpExecArray | null;
-    URL_RE.lastIndex = 0;
-    while ((m = URL_RE.exec(text)) !== null) {
-      if (m.index > last) segments.push({ text: text.slice(last, m.index) });
-      segments.push({ text: m[0], url: m[0] });
-      last = m.index + m[0].length;
-    }
-    if (last < text.length) segments.push({ text: text.slice(last) });
-    return segments;
-  }
-
   function resizeTextarea() {
     if (!textareaEl) return;
     textareaEl.style.height = "auto";
@@ -70,7 +62,7 @@
 </script>
 
 {#snippet thumbContent(size: "default" | "large" | "xl")}
-  {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
+  {#if hasThumbInCard}
     <div
       class="thumbnail"
       class:thumb-large={size === "large"}
@@ -85,11 +77,11 @@
 {/snippet}
 
 {#snippet metaContent()}
-  <div class="meta" class:meta-wrap={view?.source === "x"}>
+  <div class="meta" class:meta-wrap={view?.sublayout === "tweet"}>
     {#if view}
       <span class="track-title">
-        {#if view.source === "x"}
-          {#each parseTweetSegments(view.title) as seg}
+        {#if view.titleSegments}
+          {#each view.titleSegments as seg}
             {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer" onclick={(e) => e.stopPropagation()}>{seg.text}</a>{:else}{seg.text}{/if}
           {/each}
         {:else}
@@ -101,16 +93,19 @@
       <span class="track-title loading-text">Loading…</span>
     {/if}
 
-    {#if view?.source === "spotify"}
+    {#if view?.sublayout === "article" && view.bodyText}
+      <span class="body-text">{view.bodyText}</span>
+    {/if}
+
+    {#if view?.deezerTrackId}
       <div class="actions-row">
         <div
           class="play-btn"
           role="button"
           tabindex="0"
           aria-label={playing ? "Pause" : "Play"}
-          aria-disabled={!view.deezerTrackId}
-          onclick={(e) => { e.stopPropagation(); if (view.deezerTrackId) togglePlay(); }}
-          onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); if (view.deezerTrackId) togglePlay(); } }}
+          onclick={(e) => { e.stopPropagation(); togglePlay(); }}
+          onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); togglePlay(); } }}
         >
           {#if playing}
             <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14">
@@ -123,8 +118,7 @@
             </svg>
           {/if}
         </div>
-        {#if view.deezerTrackId}
-          <audio
+        <audio
             bind:this={audio}
             src={`/api/preview/${view.deezerTrackId}`}
             preload="none"
@@ -132,7 +126,6 @@
             onpause={() => (playing = false)}
             onended={() => (playing = false)}
           ></audio>
-        {/if}
       </div>
     {/if}
   </div>
@@ -162,7 +155,7 @@
       </div>
     {/if}
     {@render textContent()}
-  {:else if view || (atom.resource && !atom.resource.fetched)}
+  {:else if view || hasThumbInCard}
     {#if layout === "landscape"}
       {@render thumbContent("large")}
       {@render metaContent()}
@@ -172,9 +165,11 @@
       {@render metaContent()}
       {@render textContent()}
     {:else if layout === "compact"}
-      <!-- Compact is just the thumbnail (falls back to text if no cover). -->
-      {#if view?.coverUrl || (atom.resource && !atom.resource.fetched)}
+      <!-- Compact shows thumbnail for media, tweet text for tweets, user text otherwise. -->
+      {#if hasThumbInCard}
         {@render thumbContent("default")}
+      {:else if view?.sublayout === "tweet" && bindText === undefined}
+        {@render metaContent()}
       {:else}
         {@render textContent()}
       {/if}
@@ -317,6 +312,15 @@
     grid-row: 1;
   }
 
+  /* No thumbnail (tweet/article sublayout): meta and text span both columns. */
+  .card-flow > .meta:first-child {
+    grid-column: 1 / -1;
+  }
+  .card-flow > .meta:first-child ~ .text,
+  .card-flow > .meta:first-child ~ .text-edit {
+    grid-column: 1 / -1;
+  }
+
   /* ── Stacked layout ── */
   .resource-row {
     display: flex;
@@ -422,6 +426,19 @@
     word-break: break-word;
   }
 
+  .body-text {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    line-height: 1.4;
+    white-space: normal;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+
   .tweet-link {
     color: var(--color-accent, inherit);
     text-decoration: none;
@@ -454,11 +471,6 @@
     transition: background 0.15s, border-color 0.15s;
     padding: 0;
     user-select: none;
-  }
-
-  .play-btn[aria-disabled="true"] {
-    opacity: 0.4;
-    cursor: default;
   }
 
   .play-btn:hover {

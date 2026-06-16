@@ -66,6 +66,20 @@ message WikipediaMetadata {
   string wikipedia_url  = 4; // canonical desktop URL
 }
 
+// SubstackPostMetadata is stored in the resource.metadata JSONB column when
+// source = "substack" and fetched = true. Content comes from the public
+// Substack API (no API key required). cover_url is empty when the post has
+// no cover image.
+message SubstackPostMetadata {
+  string title            = 1;
+  string author_name      = 2;
+  string publication_name = 3; // derived from subdomain, title-cased
+  string cover_url        = 4; // empty string when API returns null
+  string canonical_url    = 5;
+  string subtitle         = 6; // post subtitle; stored but not shown on card
+  string body_text        = 7; // first paragraph plain text from truncated_body_text
+}
+
 // SteamGameMetadata is stored in the resource.metadata JSONB column when
 // source = "steam" and fetched = true. Content comes from the Steam Store API
 // (store.steampowered.com/api/appdetails) — no API key required.

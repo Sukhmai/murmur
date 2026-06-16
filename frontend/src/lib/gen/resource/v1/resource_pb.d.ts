@@ -252,6 +252,65 @@ export declare type WikipediaMetadata = Message<"resource.v1.WikipediaMetadata">
 export declare const WikipediaMetadataSchema: GenMessage<WikipediaMetadata>;
 
 /**
+ * SubstackPostMetadata is stored in the resource.metadata JSONB column when
+ * source = "substack" and fetched = true. Content comes from the public
+ * Substack API (no API key required). cover_url is empty when the post has
+ * no cover image.
+ *
+ * @generated from message resource.v1.SubstackPostMetadata
+ */
+export declare type SubstackPostMetadata = Message<"resource.v1.SubstackPostMetadata"> & {
+  /**
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string author_name = 2;
+   */
+  authorName: string;
+
+  /**
+   * derived from subdomain, title-cased
+   *
+   * @generated from field: string publication_name = 3;
+   */
+  publicationName: string;
+
+  /**
+   * empty string when API returns null
+   *
+   * @generated from field: string cover_url = 4;
+   */
+  coverUrl: string;
+
+  /**
+   * @generated from field: string canonical_url = 5;
+   */
+  canonicalUrl: string;
+
+  /**
+   * post subtitle; stored but not shown on card
+   *
+   * @generated from field: string subtitle = 6;
+   */
+  subtitle: string;
+
+  /**
+   * first paragraph plain text from truncated_body_text
+   *
+   * @generated from field: string body_text = 7;
+   */
+  bodyText: string;
+};
+
+/**
+ * Describes the message resource.v1.SubstackPostMetadata.
+ * Use `create(SubstackPostMetadataSchema)` to create a new message.
+ */
+export declare const SubstackPostMetadataSchema: GenMessage<SubstackPostMetadata>;
+
+/**
  * SteamGameMetadata is stored in the resource.metadata JSONB column when
  * source = "steam" and fetched = true. Content comes from the Steam Store API
  * (store.steampowered.com/api/appdetails) — no API key required.

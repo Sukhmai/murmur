@@ -465,6 +465,102 @@ func (x *WikipediaMetadata) GetWikipediaUrl() string {
 	return ""
 }
 
+// SubstackPostMetadata is stored in the resource.metadata JSONB column when
+// source = "substack" and fetched = true. Content comes from the public
+// Substack API (no API key required). cover_url is empty when the post has
+// no cover image.
+type SubstackPostMetadata struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Title           string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	AuthorName      string                 `protobuf:"bytes,2,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	PublicationName string                 `protobuf:"bytes,3,opt,name=publication_name,json=publicationName,proto3" json:"publication_name,omitempty"` // derived from subdomain, title-cased
+	CoverUrl        string                 `protobuf:"bytes,4,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`                      // empty string when API returns null
+	CanonicalUrl    string                 `protobuf:"bytes,5,opt,name=canonical_url,json=canonicalUrl,proto3" json:"canonical_url,omitempty"`
+	Subtitle        string                 `protobuf:"bytes,6,opt,name=subtitle,proto3" json:"subtitle,omitempty"`                 // post subtitle; stored but not shown on card
+	BodyText        string                 `protobuf:"bytes,7,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"` // first paragraph plain text from truncated_body_text
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SubstackPostMetadata) Reset() {
+	*x = SubstackPostMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubstackPostMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubstackPostMetadata) ProtoMessage() {}
+
+func (x *SubstackPostMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubstackPostMetadata.ProtoReflect.Descriptor instead.
+func (*SubstackPostMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *SubstackPostMetadata) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SubstackPostMetadata) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *SubstackPostMetadata) GetPublicationName() string {
+	if x != nil {
+		return x.PublicationName
+	}
+	return ""
+}
+
+func (x *SubstackPostMetadata) GetCoverUrl() string {
+	if x != nil {
+		return x.CoverUrl
+	}
+	return ""
+}
+
+func (x *SubstackPostMetadata) GetCanonicalUrl() string {
+	if x != nil {
+		return x.CanonicalUrl
+	}
+	return ""
+}
+
+func (x *SubstackPostMetadata) GetSubtitle() string {
+	if x != nil {
+		return x.Subtitle
+	}
+	return ""
+}
+
+func (x *SubstackPostMetadata) GetBodyText() string {
+	if x != nil {
+		return x.BodyText
+	}
+	return ""
+}
+
 // SteamGameMetadata is stored in the resource.metadata JSONB column when
 // source = "steam" and fetched = true. Content comes from the Steam Store API
 // (store.steampowered.com/api/appdetails) — no API key required.
@@ -483,7 +579,7 @@ type SteamGameMetadata struct {
 
 func (x *SteamGameMetadata) Reset() {
 	*x = SteamGameMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[5]
+	mi := &file_resource_v1_resource_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -495,7 +591,7 @@ func (x *SteamGameMetadata) String() string {
 func (*SteamGameMetadata) ProtoMessage() {}
 
 func (x *SteamGameMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[5]
+	mi := &file_resource_v1_resource_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -508,7 +604,7 @@ func (x *SteamGameMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SteamGameMetadata.ProtoReflect.Descriptor instead.
 func (*SteamGameMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{5}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SteamGameMetadata) GetCoverUrl() string {
@@ -604,7 +700,16 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\rthumbnail_url\x18\x01 \x01(\tR\fthumbnailUrl\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12#\n" +
-	"\rwikipedia_url\x18\x04 \x01(\tR\fwikipediaUrl\"\xd9\x01\n" +
+	"\rwikipedia_url\x18\x04 \x01(\tR\fwikipediaUrl\"\xf3\x01\n" +
+	"\x14SubstackPostMetadata\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1f\n" +
+	"\vauthor_name\x18\x02 \x01(\tR\n" +
+	"authorName\x12)\n" +
+	"\x10publication_name\x18\x03 \x01(\tR\x0fpublicationName\x12\x1b\n" +
+	"\tcover_url\x18\x04 \x01(\tR\bcoverUrl\x12#\n" +
+	"\rcanonical_url\x18\x05 \x01(\tR\fcanonicalUrl\x12\x1a\n" +
+	"\bsubtitle\x18\x06 \x01(\tR\bsubtitle\x12\x1b\n" +
+	"\tbody_text\x18\a \x01(\tR\bbodyText\"\xd9\x01\n" +
 	"\x11SteamGameMetadata\x12\x1b\n" +
 	"\tcover_url\x18\x01 \x01(\tR\bcoverUrl\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1c\n" +
@@ -626,14 +731,15 @@ func file_resource_v1_resource_proto_rawDescGZIP() []byte {
 	return file_resource_v1_resource_proto_rawDescData
 }
 
-var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_resource_v1_resource_proto_goTypes = []any{
 	(*SpotifyTrackMetadata)(nil), // 0: resource.v1.SpotifyTrackMetadata
 	(*MovieMetadata)(nil),        // 1: resource.v1.MovieMetadata
 	(*BookMetadata)(nil),         // 2: resource.v1.BookMetadata
 	(*TweetMetadata)(nil),        // 3: resource.v1.TweetMetadata
 	(*WikipediaMetadata)(nil),    // 4: resource.v1.WikipediaMetadata
-	(*SteamGameMetadata)(nil),    // 5: resource.v1.SteamGameMetadata
+	(*SubstackPostMetadata)(nil), // 5: resource.v1.SubstackPostMetadata
+	(*SteamGameMetadata)(nil),    // 6: resource.v1.SteamGameMetadata
 }
 var file_resource_v1_resource_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -654,7 +760,7 @@ func file_resource_v1_resource_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_resource_v1_resource_proto_rawDesc), len(file_resource_v1_resource_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

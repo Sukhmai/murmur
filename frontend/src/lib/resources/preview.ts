@@ -12,6 +12,7 @@ import {
   TweetMetadataSchema,
   WikipediaMetadataSchema,
   SteamGameMetadataSchema,
+  SubstackPostMetadataSchema,
 } from "$lib/gen/resource/v1/resource_pb.js";
 
 // Each arm carries exactly the fields its source needs — no optional bleed-over
@@ -23,7 +24,8 @@ export type NormalizedPreview =
   | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number, goodreadsUrl: string }
   | { source: "x";          tweetUrl: string; text: string; authorName: string; handle: string }
   | { source: "wikipedia";  coverUrl: string; title: string; description: string; wikipediaUrl: string }
-  | { source: "steam";      coverUrl: string; title: string; developer: string; releaseYear: number; steamUrl: string };
+  | { source: "steam";      coverUrl: string; title: string; developer: string; releaseYear: number; steamUrl: string }
+  | { source: "substack";   coverUrl: string; title: string; authorName: string; publicationName: string; canonicalUrl: string; bodyText: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -44,6 +46,7 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "x",          re: /https?:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/\w+\/status\/\d+[^\s]*|t\.co\/[^\s]+)/, clientFetch: fetchXPreview },
   { source: "wikipedia",  re: /https?:\/\/[a-z-]+\.wikipedia\.org\/wiki\/[^\s]+/ },
   { source: "steam",      re: /https?:\/\/(?:store\.steampowered\.com\/app\/\d+[^\s]*|s\.team\/[^\s]+)/ },
+  { source: "substack",   re: /https?:\/\/[\w-]+\.substack\.com\/p\/[^\s]+/ },
 ];
 
 export function detectSource(url: string): ResourceSource | null {
@@ -199,6 +202,19 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         developer: p.developer,
         releaseYear: p.releaseYear,
         steamUrl: p.steamUrl,
+      }),
+    };
+  }
+  if (p.source === "substack") {
+    return {
+      case: "substackPost" as const,
+      value: create(SubstackPostMetadataSchema, {
+        title: p.title,
+        authorName: p.authorName,
+        publicationName: p.publicationName,
+        coverUrl: p.coverUrl,
+        canonicalUrl: p.canonicalUrl,
+        bodyText: p.bodyText,
       }),
     };
   }

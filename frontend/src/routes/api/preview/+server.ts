@@ -14,6 +14,7 @@ const HANDLERS: Record<string, Handler> = {
   goodreads: handleGoodreads,
   wikipedia: handleWikipedia,
   steam: handleSteam,
+  substack: handleSubstack,
 };
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
@@ -223,4 +224,47 @@ function parseSteamYear(date: string): number {
     if (!isNaN(y) && y > 1970 && y < 2100) return y;
   }
   return 0;
+}
+
+// handleSubstack fetches a fast post preview from the public Substack API (no
+// API key required). cover_url is empty when the post has no cover image.
+async function handleSubstack(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const { subdomain, slug } = parseSubstackUrl(target);
+  if (!subdomain || !slug) error(422, "could not parse Substack post from url");
+
+  const apiUrl = `https://${subdomain}.substack.com/api/v1/posts/${slug}`;
+  const res = await fetch(apiUrl, { headers: { Accept: "application/json" } });
+  if (!res.ok) error(502, "Substack API request failed");
+
+  const data = await res.json();
+  const authorName = data.publishedBylines?.[0]?.name ?? "";
+  const publicationName = subdomain
+    .split("-")
+    .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+
+  return json({
+    source: "substack",
+    title: data.title ?? "",
+    authorName,
+    publicationName,
+    coverUrl: data.cover_image ?? "",
+    canonicalUrl: data.canonical_url ?? target,
+    bodyText: data.truncated_body_text ?? "",
+  });
+}
+
+function parseSubstackUrl(target: string): { subdomain: string; slug: string } {
+  try {
+    const u = new URL(target);
+    const subdomain = u.hostname.split(".")[0];
+    const after = u.pathname.replace(/^\/p\//, "");
+    const slug = after.split("/")[0].split("?")[0];
+    return { subdomain, slug };
+  } catch {
+    return { subdomain: "", slug: "" };
+  }
 }
