@@ -4,7 +4,6 @@
   import { page } from "$app/state";
   import favicon from "$lib/assets/favicon.svg";
   import ProfileSwitcher from "$lib/components/ProfileSwitcher.svelte";
-  import ComposeButton from "$lib/components/ComposeButton.svelte";
   import AtomFullView from "$lib/components/AtomFullView.svelte";
   import ChatBubble from "$lib/components/ChatBubble.svelte";
   import ChatPane from "$lib/components/ChatPane.svelte";

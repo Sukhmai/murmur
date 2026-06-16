@@ -5,8 +5,8 @@
 
   let { data } = $props();
 
-  let profiles = $state<ProfileRow[]>(data.profiles as ProfileRow[]);
-  let hasNextPage = $state(data.hasNextPage);
+  const profiles = $derived(data.profiles as ProfileRow[]);
+  const hasNextPage = $derived(data.hasNextPage as boolean);
 
   async function fetchMore(last: ProfileRow) {
     const qs = new URLSearchParams({ cursorTime: last.createdAt, cursorId: last.id });
