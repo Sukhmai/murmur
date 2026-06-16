@@ -5,7 +5,6 @@
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { Atom } from "../../atom/v1/atom_pb";
-import type { Molecule } from "../../molecule/v1/molecule_pb";
 
 /**
  * Describes the file map/v1/map.proto.
@@ -13,9 +12,9 @@ import type { Molecule } from "../../molecule/v1/molecule_pb";
 export declare const file_map_v1_map: GenFile;
 
 /**
- * A Placement is one unit (atom or molecule) dropped onto a profile's slot map.
- * Grid coordinates may be negative — the map grows on all four sides. The
- * hydrated item is embedded so the frontend can render the whole map from a
+ * A Placement is one atom dropped onto a profile's slot map.
+ * Grid coordinates may be negative — the map grows on all four sides.
+ * The hydrated atom is embedded so the frontend can render the whole map from a
  * single GetProfileMap call.
  *
  * @generated from message map.v1.Placement
@@ -32,59 +31,40 @@ export declare type Placement = Message<"map.v1.Placement"> & {
   profileId: string;
 
   /**
-   * "atom" | "molecule"
+   * the placed atom id
    *
-   * @generated from field: string kind = 3;
-   */
-  kind: string;
-
-  /**
-   * the atom or molecule id
-   *
-   * @generated from field: string ref_id = 4;
+   * @generated from field: string ref_id = 3;
    */
   refId: string;
 
   /**
-   * @generated from field: int32 grid_row = 5;
+   * @generated from field: int32 grid_row = 4;
    */
   gridRow: number;
 
   /**
-   * @generated from field: int32 grid_col = 6;
+   * @generated from field: int32 grid_col = 5;
    */
   gridCol: number;
 
   /**
    * footprint width in cells
    *
-   * @generated from field: int32 grid_w = 7;
+   * @generated from field: int32 grid_w = 6;
    */
   gridW: number;
 
   /**
    * footprint height in cells
    *
-   * @generated from field: int32 grid_h = 8;
+   * @generated from field: int32 grid_h = 7;
    */
   gridH: number;
 
   /**
-   * @generated from oneof map.v1.Placement.item
+   * @generated from field: atom.v1.Atom atom = 8;
    */
-  item: {
-    /**
-     * @generated from field: atom.v1.Atom atom = 9;
-     */
-    value: Atom;
-    case: "atom";
-  } | {
-    /**
-     * @generated from field: molecule.v1.Molecule molecule = 10;
-     */
-    value: Molecule;
-    case: "molecule";
-  } | { case: undefined; value?: undefined };
+  atom?: Atom | undefined;
 };
 
 /**
@@ -135,34 +115,27 @@ export declare type PlaceItemRequest = Message<"map.v1.PlaceItemRequest"> & {
   profileId: string;
 
   /**
-   * "atom" | "molecule"
-   *
-   * @generated from field: string kind = 2;
-   */
-  kind: string;
-
-  /**
-   * @generated from field: string ref_id = 3;
+   * @generated from field: string ref_id = 2;
    */
   refId: string;
 
   /**
-   * @generated from field: int32 grid_row = 4;
+   * @generated from field: int32 grid_row = 3;
    */
   gridRow: number;
 
   /**
-   * @generated from field: int32 grid_col = 5;
+   * @generated from field: int32 grid_col = 4;
    */
   gridCol: number;
 
   /**
-   * @generated from field: int32 grid_w = 6;
+   * @generated from field: int32 grid_w = 5;
    */
   gridW: number;
 
   /**
-   * @generated from field: int32 grid_h = 7;
+   * @generated from field: int32 grid_h = 6;
    */
   gridH: number;
 };

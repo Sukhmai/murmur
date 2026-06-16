@@ -205,10 +205,7 @@ func (h *AtomHandler) DeleteAtom(ctx context.Context, req *connect.Request[atomv
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("profile does not belong to authenticated user"))
 	}
 
-	if err := h.db.DeletePlacementsByRefId(ctx, db.DeletePlacementsByRefIdParams{
-		RefID: atomID,
-		Kind:  "atom",
-	}); err != nil {
+	if err := h.db.DeletePlacementsByRefId(ctx, atomID); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 

@@ -12,14 +12,13 @@ import (
 )
 
 const createPlacement = `-- name: CreatePlacement :one
-INSERT INTO map_placements (profile_id, kind, ref_id, grid_row, grid_col, grid_w, grid_h)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, profile_id, kind, ref_id, grid_row, grid_col, grid_w, grid_h, created_at
+INSERT INTO map_placements (profile_id, ref_id, grid_row, grid_col, grid_w, grid_h)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, profile_id, ref_id, grid_row, grid_col, grid_w, grid_h, created_at
 `
 
 type CreatePlacementParams struct {
 	ProfileID pgtype.UUID
-	Kind      string
 	RefID     pgtype.UUID
 	GridRow   int32
 	GridCol   int32
@@ -30,7 +29,6 @@ type CreatePlacementParams struct {
 func (q *Queries) CreatePlacement(ctx context.Context, arg CreatePlacementParams) (*MapPlacement, error) {
 	row := q.db.QueryRow(ctx, createPlacement,
 		arg.ProfileID,
-		arg.Kind,
 		arg.RefID,
 		arg.GridRow,
 		arg.GridCol,
@@ -41,7 +39,6 @@ func (q *Queries) CreatePlacement(ctx context.Context, arg CreatePlacementParams
 	err := row.Scan(
 		&i.ID,
 		&i.ProfileID,
-		&i.Kind,
 		&i.RefID,
 		&i.GridRow,
 		&i.GridCol,
@@ -53,21 +50,16 @@ func (q *Queries) CreatePlacement(ctx context.Context, arg CreatePlacementParams
 }
 
 const deletePlacementsByRefId = `-- name: DeletePlacementsByRefId :exec
-DELETE FROM map_placements WHERE ref_id = $1 AND kind = $2
+DELETE FROM map_placements WHERE ref_id = $1
 `
 
-type DeletePlacementsByRefIdParams struct {
-	RefID pgtype.UUID
-	Kind  string
-}
-
-func (q *Queries) DeletePlacementsByRefId(ctx context.Context, arg DeletePlacementsByRefIdParams) error {
-	_, err := q.db.Exec(ctx, deletePlacementsByRefId, arg.RefID, arg.Kind)
+func (q *Queries) DeletePlacementsByRefId(ctx context.Context, refID pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deletePlacementsByRefId, refID)
 	return err
 }
 
 const listPlacementsByProfile = `-- name: ListPlacementsByProfile :many
-SELECT id, profile_id, kind, ref_id, grid_row, grid_col, grid_w, grid_h, created_at
+SELECT id, profile_id, ref_id, grid_row, grid_col, grid_w, grid_h, created_at
 FROM map_placements
 WHERE profile_id = $1
 ORDER BY created_at ASC
@@ -85,7 +77,6 @@ func (q *Queries) ListPlacementsByProfile(ctx context.Context, profileID pgtype.
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProfileID,
-			&i.Kind,
 			&i.RefID,
 			&i.GridRow,
 			&i.GridCol,

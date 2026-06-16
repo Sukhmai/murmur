@@ -30,7 +30,7 @@
     hasNextPage = hasNextPageProp;
   });
 
-  // Overlay optimistic items (pending atoms/molecules) by id across both server
+  // Overlay optimistic items (pending atoms) by id across both server
   // and paginated-in items. `pending` is a prop so its new-Map identity on each
   // store update reactively re-runs this derived.
   const display = $derived(

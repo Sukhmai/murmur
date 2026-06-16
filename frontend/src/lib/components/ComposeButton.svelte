@@ -1,7 +1,6 @@
 <script lang="ts">
   import { composeContext } from "$lib/stores/compose.js";
   import ComposeAtom from "$lib/components/ComposeAtom.svelte";
-  import ComposeMolecule from "$lib/components/ComposeMolecule.svelte";
 
   let open = $state(false);
 
@@ -18,18 +17,6 @@
       </svg>
     </button>
   </div>
-{/if}
-
-{#if open && $composeContext?.type === "molecule"}
-  <div
-    class="backdrop"
-    role="button"
-    tabindex="-1"
-    aria-label="Close"
-    onclick={close}
-    onkeydown={(e) => e.key === "Escape" && close()}
-  ></div>
-  <ComposeMolecule onclose={close} />
 {/if}
 
 {#if open && $composeContext?.type === "atom"}

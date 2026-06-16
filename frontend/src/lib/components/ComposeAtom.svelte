@@ -2,8 +2,7 @@
   import type { ResourceSource, NormalizedPreview } from "$lib/resources/preview.js";
   import type { AtomLayout } from "$lib/resources/atom.js";
 
-  // The in-memory result of composing an atom, handed to a slot in "draft" mode
-  // instead of being posted. Atoms are only created later, at molecule submit.
+  // The in-memory result of composing an atom, handed to a slot in "draft" mode.
   export type AtomDraft = {
     url: string;
     text: string;

@@ -8,7 +8,6 @@ package mapv1
 
 import (
 	v1 "github.com/sukhmai/take/internal/gen/atom/v1"
-	v11 "github.com/sukhmai/take/internal/gen/molecule/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -23,25 +22,20 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// A Placement is one unit (atom or molecule) dropped onto a profile's slot map.
-// Grid coordinates may be negative — the map grows on all four sides. The
-// hydrated item is embedded so the frontend can render the whole map from a
+// A Placement is one atom dropped onto a profile's slot map.
+// Grid coordinates may be negative — the map grows on all four sides.
+// The hydrated atom is embedded so the frontend can render the whole map from a
 // single GetProfileMap call.
 type Placement struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ProfileId string                 `protobuf:"bytes,2,opt,name=profile_id,json=profileId,proto3" json:"profile_id,omitempty"`
-	Kind      string                 `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`                // "atom" | "molecule"
-	RefId     string                 `protobuf:"bytes,4,opt,name=ref_id,json=refId,proto3" json:"ref_id,omitempty"` // the atom or molecule id
-	GridRow   int32                  `protobuf:"varint,5,opt,name=grid_row,json=gridRow,proto3" json:"grid_row,omitempty"`
-	GridCol   int32                  `protobuf:"varint,6,opt,name=grid_col,json=gridCol,proto3" json:"grid_col,omitempty"`
-	GridW     int32                  `protobuf:"varint,7,opt,name=grid_w,json=gridW,proto3" json:"grid_w,omitempty"` // footprint width in cells
-	GridH     int32                  `protobuf:"varint,8,opt,name=grid_h,json=gridH,proto3" json:"grid_h,omitempty"` // footprint height in cells
-	// Types that are valid to be assigned to Item:
-	//
-	//	*Placement_Atom
-	//	*Placement_Molecule
-	Item          isPlacement_Item `protobuf_oneof:"item"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	ProfileId     string                 `protobuf:"bytes,2,opt,name=profile_id,json=profileId,proto3" json:"profile_id,omitempty"`
+	RefId         string                 `protobuf:"bytes,3,opt,name=ref_id,json=refId,proto3" json:"ref_id,omitempty"` // the placed atom id
+	GridRow       int32                  `protobuf:"varint,4,opt,name=grid_row,json=gridRow,proto3" json:"grid_row,omitempty"`
+	GridCol       int32                  `protobuf:"varint,5,opt,name=grid_col,json=gridCol,proto3" json:"grid_col,omitempty"`
+	GridW         int32                  `protobuf:"varint,6,opt,name=grid_w,json=gridW,proto3" json:"grid_w,omitempty"` // footprint width in cells
+	GridH         int32                  `protobuf:"varint,7,opt,name=grid_h,json=gridH,proto3" json:"grid_h,omitempty"` // footprint height in cells
+	Atom          *v1.Atom               `protobuf:"bytes,8,opt,name=atom,proto3" json:"atom,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -90,13 +84,6 @@ func (x *Placement) GetProfileId() string {
 	return ""
 }
 
-func (x *Placement) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
 func (x *Placement) GetRefId() string {
 	if x != nil {
 		return x.RefId
@@ -132,46 +119,12 @@ func (x *Placement) GetGridH() int32 {
 	return 0
 }
 
-func (x *Placement) GetItem() isPlacement_Item {
-	if x != nil {
-		return x.Item
-	}
-	return nil
-}
-
 func (x *Placement) GetAtom() *v1.Atom {
 	if x != nil {
-		if x, ok := x.Item.(*Placement_Atom); ok {
-			return x.Atom
-		}
+		return x.Atom
 	}
 	return nil
 }
-
-func (x *Placement) GetMolecule() *v11.Molecule {
-	if x != nil {
-		if x, ok := x.Item.(*Placement_Molecule); ok {
-			return x.Molecule
-		}
-	}
-	return nil
-}
-
-type isPlacement_Item interface {
-	isPlacement_Item()
-}
-
-type Placement_Atom struct {
-	Atom *v1.Atom `protobuf:"bytes,9,opt,name=atom,proto3,oneof"`
-}
-
-type Placement_Molecule struct {
-	Molecule *v11.Molecule `protobuf:"bytes,10,opt,name=molecule,proto3,oneof"`
-}
-
-func (*Placement_Atom) isPlacement_Item() {}
-
-func (*Placement_Molecule) isPlacement_Item() {}
 
 type GetProfileMapRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -264,12 +217,11 @@ func (x *GetProfileMapResponse) GetPlacements() []*Placement {
 type PlaceItemRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProfileId     string                 `protobuf:"bytes,1,opt,name=profile_id,json=profileId,proto3" json:"profile_id,omitempty"`
-	Kind          string                 `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"` // "atom" | "molecule"
-	RefId         string                 `protobuf:"bytes,3,opt,name=ref_id,json=refId,proto3" json:"ref_id,omitempty"`
-	GridRow       int32                  `protobuf:"varint,4,opt,name=grid_row,json=gridRow,proto3" json:"grid_row,omitempty"`
-	GridCol       int32                  `protobuf:"varint,5,opt,name=grid_col,json=gridCol,proto3" json:"grid_col,omitempty"`
-	GridW         int32                  `protobuf:"varint,6,opt,name=grid_w,json=gridW,proto3" json:"grid_w,omitempty"`
-	GridH         int32                  `protobuf:"varint,7,opt,name=grid_h,json=gridH,proto3" json:"grid_h,omitempty"`
+	RefId         string                 `protobuf:"bytes,2,opt,name=ref_id,json=refId,proto3" json:"ref_id,omitempty"`
+	GridRow       int32                  `protobuf:"varint,3,opt,name=grid_row,json=gridRow,proto3" json:"grid_row,omitempty"`
+	GridCol       int32                  `protobuf:"varint,4,opt,name=grid_col,json=gridCol,proto3" json:"grid_col,omitempty"`
+	GridW         int32                  `protobuf:"varint,5,opt,name=grid_w,json=gridW,proto3" json:"grid_w,omitempty"`
+	GridH         int32                  `protobuf:"varint,6,opt,name=grid_h,json=gridH,proto3" json:"grid_h,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -307,13 +259,6 @@ func (*PlaceItemRequest) Descriptor() ([]byte, []int) {
 func (x *PlaceItemRequest) GetProfileId() string {
 	if x != nil {
 		return x.ProfileId
-	}
-	return ""
-}
-
-func (x *PlaceItemRequest) GetKind() string {
-	if x != nil {
-		return x.Kind
 	}
 	return ""
 }
@@ -401,37 +346,32 @@ var File_map_v1_map_proto protoreflect.FileDescriptor
 
 const file_map_v1_map_proto_rawDesc = "" +
 	"\n" +
-	"\x10map/v1/map.proto\x12\x06map.v1\x1a\x12atom/v1/atom.proto\x1a\x1amolecule/v1/molecule.proto\"\xab\x02\n" +
+	"\x10map/v1/map.proto\x12\x06map.v1\x1a\x12atom/v1/atom.proto\"\xd8\x01\n" +
 	"\tPlacement\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
-	"profile_id\x18\x02 \x01(\tR\tprofileId\x12\x12\n" +
-	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x15\n" +
-	"\x06ref_id\x18\x04 \x01(\tR\x05refId\x12\x19\n" +
-	"\bgrid_row\x18\x05 \x01(\x05R\agridRow\x12\x19\n" +
-	"\bgrid_col\x18\x06 \x01(\x05R\agridCol\x12\x15\n" +
-	"\x06grid_w\x18\a \x01(\x05R\x05gridW\x12\x15\n" +
-	"\x06grid_h\x18\b \x01(\x05R\x05gridH\x12#\n" +
-	"\x04atom\x18\t \x01(\v2\r.atom.v1.AtomH\x00R\x04atom\x123\n" +
-	"\bmolecule\x18\n" +
-	" \x01(\v2\x15.molecule.v1.MoleculeH\x00R\bmoleculeB\x06\n" +
-	"\x04item\"5\n" +
+	"profile_id\x18\x02 \x01(\tR\tprofileId\x12\x15\n" +
+	"\x06ref_id\x18\x03 \x01(\tR\x05refId\x12\x19\n" +
+	"\bgrid_row\x18\x04 \x01(\x05R\agridRow\x12\x19\n" +
+	"\bgrid_col\x18\x05 \x01(\x05R\agridCol\x12\x15\n" +
+	"\x06grid_w\x18\x06 \x01(\x05R\x05gridW\x12\x15\n" +
+	"\x06grid_h\x18\a \x01(\x05R\x05gridH\x12!\n" +
+	"\x04atom\x18\b \x01(\v2\r.atom.v1.AtomR\x04atom\"5\n" +
 	"\x14GetProfileMapRequest\x12\x1d\n" +
 	"\n" +
 	"profile_id\x18\x01 \x01(\tR\tprofileId\"J\n" +
 	"\x15GetProfileMapResponse\x121\n" +
 	"\n" +
 	"placements\x18\x01 \x03(\v2\x11.map.v1.PlacementR\n" +
-	"placements\"\xc0\x01\n" +
+	"placements\"\xac\x01\n" +
 	"\x10PlaceItemRequest\x12\x1d\n" +
 	"\n" +
-	"profile_id\x18\x01 \x01(\tR\tprofileId\x12\x12\n" +
-	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x15\n" +
-	"\x06ref_id\x18\x03 \x01(\tR\x05refId\x12\x19\n" +
-	"\bgrid_row\x18\x04 \x01(\x05R\agridRow\x12\x19\n" +
-	"\bgrid_col\x18\x05 \x01(\x05R\agridCol\x12\x15\n" +
-	"\x06grid_w\x18\x06 \x01(\x05R\x05gridW\x12\x15\n" +
-	"\x06grid_h\x18\a \x01(\x05R\x05gridH\"D\n" +
+	"profile_id\x18\x01 \x01(\tR\tprofileId\x12\x15\n" +
+	"\x06ref_id\x18\x02 \x01(\tR\x05refId\x12\x19\n" +
+	"\bgrid_row\x18\x03 \x01(\x05R\agridRow\x12\x19\n" +
+	"\bgrid_col\x18\x04 \x01(\x05R\agridCol\x12\x15\n" +
+	"\x06grid_w\x18\x05 \x01(\x05R\x05gridW\x12\x15\n" +
+	"\x06grid_h\x18\x06 \x01(\x05R\x05gridH\"D\n" +
 	"\x11PlaceItemResponse\x12/\n" +
 	"\tplacement\x18\x01 \x01(\v2\x11.map.v1.PlacementR\tplacement2\xa0\x01\n" +
 	"\n" +
@@ -459,32 +399,26 @@ var file_map_v1_map_proto_goTypes = []any{
 	(*PlaceItemRequest)(nil),      // 3: map.v1.PlaceItemRequest
 	(*PlaceItemResponse)(nil),     // 4: map.v1.PlaceItemResponse
 	(*v1.Atom)(nil),               // 5: atom.v1.Atom
-	(*v11.Molecule)(nil),          // 6: molecule.v1.Molecule
 }
 var file_map_v1_map_proto_depIdxs = []int32{
 	5, // 0: map.v1.Placement.atom:type_name -> atom.v1.Atom
-	6, // 1: map.v1.Placement.molecule:type_name -> molecule.v1.Molecule
-	0, // 2: map.v1.GetProfileMapResponse.placements:type_name -> map.v1.Placement
-	0, // 3: map.v1.PlaceItemResponse.placement:type_name -> map.v1.Placement
-	1, // 4: map.v1.MapService.GetProfileMap:input_type -> map.v1.GetProfileMapRequest
-	3, // 5: map.v1.MapService.PlaceItem:input_type -> map.v1.PlaceItemRequest
-	2, // 6: map.v1.MapService.GetProfileMap:output_type -> map.v1.GetProfileMapResponse
-	4, // 7: map.v1.MapService.PlaceItem:output_type -> map.v1.PlaceItemResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	0, // 1: map.v1.GetProfileMapResponse.placements:type_name -> map.v1.Placement
+	0, // 2: map.v1.PlaceItemResponse.placement:type_name -> map.v1.Placement
+	1, // 3: map.v1.MapService.GetProfileMap:input_type -> map.v1.GetProfileMapRequest
+	3, // 4: map.v1.MapService.PlaceItem:input_type -> map.v1.PlaceItemRequest
+	2, // 5: map.v1.MapService.GetProfileMap:output_type -> map.v1.GetProfileMapResponse
+	4, // 6: map.v1.MapService.PlaceItem:output_type -> map.v1.PlaceItemResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_map_v1_map_proto_init() }
 func file_map_v1_map_proto_init() {
 	if File_map_v1_map_proto != nil {
 		return
-	}
-	file_map_v1_map_proto_msgTypes[0].OneofWrappers = []any{
-		(*Placement_Atom)(nil),
-		(*Placement_Molecule)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

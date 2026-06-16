@@ -1,10 +1,9 @@
 import { tick } from "svelte";
 import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
-import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
 import type { Placement } from "$lib/gen/map/v1/map_pb.js";
 
-export type ShapeKind = "atom" | "molecule";
-export type ShapeKey = "compact" | "landscape" | "stacked" | "tile" | "molecule";
+export type ShapeKind = "atom";
+export type ShapeKey = "compact" | "landscape" | "stacked" | "tile";
 
 export type Shape = {
   key: ShapeKey;
@@ -25,7 +24,7 @@ export const SHAPES: Shape[] = [
 ];
 
 // A placed unit on the map. Coordinates are in grid cells (may be negative);
-// pixels are derived at render time. Content is the hydrated atom or molecule.
+// pixels are derived at render time.
 export type MapItem = {
   id: string;
   r: number;
@@ -35,7 +34,6 @@ export type MapItem = {
   key: ShapeKey;
   kind: ShapeKind;
   atom?: Atom;
-  molecule?: Molecule;
 };
 
 export type Ghost = {
@@ -55,16 +53,10 @@ const ZMIN = 0.25;
 const ZMAX = 2.5;
 const ROTATE_MS = 1600;
 
-/** Map a stored Placement (with embedded atom/molecule) into a MapItem. */
+/** Map a stored Placement (with embedded atom) into a MapItem. */
 export function placementToItem(p: Placement): MapItem {
-  const kind: ShapeKind = p.kind === "molecule" ? "molecule" : "atom";
-  let key: ShapeKey = "compact";
-  if (kind === "molecule") {
-    key = "molecule";
-  } else {
-    const layout = p.item.case === "atom" ? p.item.value.layout : "";
-    key = (["compact", "landscape", "stacked", "tile"].includes(layout) ? layout : "compact") as ShapeKey;
-  }
+  const layout = p.atom?.layout ?? "";
+  const key = (["compact", "landscape", "stacked", "tile"].includes(layout) ? layout : "compact") as ShapeKey;
   return {
     id: p.id,
     r: p.gridRow,
@@ -72,24 +64,20 @@ export function placementToItem(p: Placement): MapItem {
     w: p.gridW,
     h: p.gridH,
     key,
-    kind,
-    atom: p.item.case === "atom" ? p.item.value : undefined,
-    molecule: p.item.case === "molecule" ? p.item.value : undefined,
+    kind: "atom",
+    atom: p.atom,
   };
 }
 
 /** The content created by the compose flow, ready to be committed to the map. */
-export type PlacedContent = { refId: string; atom?: Atom; molecule?: Molecule };
+export type PlacedContent = { refId: string; atom?: Atom };
 
 export function createSlotMap(getProfileId: () => string, initial: Placement[]) {
-  // Molecules are not supported on the map for now — drop any seeded ones.
-  let items = $state<MapItem[]>(
-    initial.filter((p) => p.kind !== "molecule").map(placementToItem),
-  );
+  let items = $state<MapItem[]>(initial.map(placementToItem));
   let shapeIdx = $state(0);
   // Whether a shape is actively selected. When false, no ghosts/open slots show.
   let active = $state(true);
-  let autoRotate = $state(initial.filter((p) => p.kind !== "molecule").length === 0);
+  let autoRotate = $state(initial.length === 0);
   let paused = $state(false);
   let hoverKey = $state<string | null>(null);
   let zoom = $state(1);
@@ -320,7 +308,6 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           profileId: getProfileId(),
-          kind: sh.kind,
           refId: content.refId,
           gridRow: ar,
           gridCol: ac,
@@ -340,9 +327,8 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
           w: sh.w,
           h: sh.h,
           key: sh.key,
-          kind: sh.kind,
+          kind: "atom",
           atom: content.atom,
-          molecule: content.molecule,
         },
       ];
     } catch {

@@ -46,7 +46,7 @@
     const shape = map.requestPlace(g.sr, g.sc);
     if (!shape) return;
     compose = { ar: g.ar, ac: g.ac, shape };
-    openDraft(profileId, shape.key === "molecule" ? "tile" : shape.key);
+    openDraft(profileId, shape.key);
   }
 
   // ComposeCard signals commit; we create the atom with the layout fixed to the
@@ -183,7 +183,7 @@
             style="left:{map.px(it.c)}px; top:{map.py(it.r)}px; width:{fpWidth(it.w)}px; height:{fpHeight(it.h)}px;"
           >
             {#if it.atom}
-              <AtomCard atom={it.atom} layout={it.key === "molecule" ? "tile" : it.key} onopen={() => openAtom(it.atom!, it)} />
+              <AtomCard atom={it.atom} layout={it.key} onopen={() => openAtom(it.atom!, it)} />
             {/if}
           </div>
         {/each}
@@ -431,7 +431,7 @@
   .ghost {
     position: absolute;
     box-sizing: border-box;
-    border: 2px dashed var(--color-accent);
+    border: 1.5px dashed var(--color-accent);
     border-radius: var(--radius-sm);
     display: flex;
     align-items: center;

@@ -111,7 +111,6 @@ type Credential struct {
 type MapPlacement struct {
 	ID        pgtype.UUID
 	ProfileID pgtype.UUID
-	Kind      string
 	RefID     pgtype.UUID
 	GridRow   int32
 	GridCol   int32
@@ -126,17 +125,6 @@ type Message struct {
 	SenderID       pgtype.UUID
 	Body           string
 	CreatedAt      pgtype.Timestamptz
-}
-
-type Molecule struct {
-	ID        pgtype.UUID
-	ProfileID pgtype.UUID
-	Title     string
-	Atom1     pgtype.UUID
-	Atom2     pgtype.UUID
-	Atom3     pgtype.UUID
-	Atom4     pgtype.UUID
-	CreatedAt pgtype.Timestamptz
 }
 
 type Profile struct {

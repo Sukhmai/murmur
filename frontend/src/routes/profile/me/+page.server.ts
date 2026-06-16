@@ -2,7 +2,6 @@ import { error } from "@sveltejs/kit";
 import { resolveVariant } from "$lib/profile/variants.js";
 import { VARIANT_DATA } from "$lib/profile/variants.server.js";
 import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
-import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
 import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
 import type { Placement } from "$lib/gen/map/v1/map_pb.js";
 
@@ -21,17 +20,14 @@ export async function load({ locals, parent, url }) {
   const variant = resolveVariant(url.searchParams.get("v"));
   const dataCfg = VARIANT_DATA[variant];
 
-  let molecules: Molecule[] = [];
   let atoms: Atom[] = [];
   let placements: Placement[] = [];
   let hasNextPage = false;
-  if (dataCfg.kind === "molecules") {
-    ({ molecules, hasNextPage } = await dataCfg.load(locals.userId, profile.id));
-  } else if (dataCfg.kind === "atoms") {
+  if (dataCfg.kind === "atoms") {
     ({ atoms, hasNextPage } = await dataCfg.load(locals.userId, profile.id));
   } else {
     ({ placements } = await dataCfg.load(locals.userId, profile.id));
   }
 
-  return { variant, profile, molecules, atoms, placements, hasNextPage, isOwner: true, isActiveProfile: true };
+  return { variant, profile, atoms, placements, hasNextPage, isOwner: true, isActiveProfile: true };
 }

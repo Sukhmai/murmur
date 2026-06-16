@@ -5,7 +5,6 @@
 -- DROP TABLE IF EXISTS conversation_participants;
 -- DROP TABLE IF EXISTS conversations;
 -- DROP TABLE IF EXISTS atoms;
--- DROP TABLE IF EXISTS molecules;
 -- DROP TABLE IF EXISTS credentials;
 -- DROP TABLE IF EXISTS profiles;
 -- DROP TABLE IF EXISTS resources;
@@ -122,30 +121,16 @@ CREATE TABLE messages (
 
 CREATE INDEX ON messages (conversation_id, created_at DESC);
 
-CREATE TABLE molecules (
-    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-    profile_id  UUID        NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-    title       VARCHAR(100) NOT NULL,
-    atom_1      UUID        NOT NULL REFERENCES atoms(id),
-    atom_2      UUID        NOT NULL REFERENCES atoms(id),
-    atom_3      UUID        NOT NULL REFERENCES atoms(id),
-    atom_4      UUID        NOT NULL REFERENCES atoms(id),
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX ON molecules (profile_id, created_at DESC);
-
 CREATE TABLE map_placements (
     id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     profile_id  UUID        NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-    kind        VARCHAR(10) NOT NULL, -- 'atom' | 'molecule'
-    ref_id      UUID        NOT NULL, -- the placed atom or molecule id
+    ref_id      UUID        NOT NULL REFERENCES atoms(id) ON DELETE CASCADE,
     grid_row    INT         NOT NULL, -- may be negative; map grows on all sides
     grid_col    INT         NOT NULL,
     grid_w      INT         NOT NULL, -- footprint width in cells
     grid_h      INT         NOT NULL, -- footprint height in cells
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT map_placement_unique UNIQUE (profile_id, kind, ref_id)
+    CONSTRAINT map_placement_unique UNIQUE (profile_id, ref_id)
 );
 
 CREATE INDEX ON map_placements (profile_id);

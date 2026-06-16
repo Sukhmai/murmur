@@ -10,7 +10,7 @@ import { AtomSchema, ResourceSchema } from "$lib/gen/atom/v1/atom_pb.js";
 import { buildPreviewMetadata } from "$lib/resources/preview.js";
 import type { ResourceSource, NormalizedPreview } from "$lib/resources/preview.js";
 
-// Atom card layouts; mirrors the SlotMap shape keys (molecule is not composed here).
+// Atom card layouts; mirrors the SlotMap shape keys.
 export type DraftLayout = "compact" | "stacked" | "landscape" | "tile";
 
 export type ComposeDraft = {
