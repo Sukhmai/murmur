@@ -126,9 +126,9 @@
 </script>
 
 <div class="slotmap">
-  {#if editable}
-    <!-- CONTROL BAR -->
-    <div class="controls">
+  <!-- CONTROL BAR -->
+  <div class="controls">
+    {#if editable}
       <div class="now">
         <span class="mono-label">now</span>
         <div class="now-chip" class:inactive={!map.active}>
@@ -157,15 +157,15 @@
         {map.autoRotate ? "⏸ Rotating" : "▶ Auto-rotate"}
       </button>
       <div class="divider"></div>
-      <div class="zoom">
-        <button class="zoom-sq" onclick={() => map.zoomOut()}>−</button>
-        <button class="zoom-pct" onclick={() => map.zoomReset()}>{map.zoomPct}</button>
-        <button class="zoom-sq" onclick={() => map.zoomIn()}>+</button>
-        <button class="zoom-fit" onclick={() => map.zoomFit()}>Fit</button>
-      </div>
-      <div class="placed"><span class="placed-n">{map.placedCount}</span> blocks</div>
+    {/if}
+    <div class="zoom">
+      <button class="zoom-sq" onclick={() => map.zoomOut()}>−</button>
+      <button class="zoom-pct" onclick={() => map.zoomReset()}>{map.zoomPct}</button>
+      <button class="zoom-sq" onclick={() => map.zoomIn()}>+</button>
+      <button class="zoom-fit" onclick={() => map.zoomFit()}>Fit</button>
     </div>
-  {/if}
+    <div class="placed"><span class="placed-n">{map.placedCount}</span> blocks</div>
+  </div>
 
   <!-- THE MAP -->
   <div class="mapscroll" bind:this={scrollEl}>
@@ -418,7 +418,6 @@
     left: 0;
     top: 0;
     transform-origin: 0 0;
-    background-image: radial-gradient(circle, var(--color-border) 1.3px, transparent 1.3px);
   }
 
   /* Bare positioning box — each card controls its own styling. */

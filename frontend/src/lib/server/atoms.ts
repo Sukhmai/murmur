@@ -1,13 +1,13 @@
-import { authenticatedClient } from "$lib/server/rpc.js";
+import { clientFor } from "$lib/server/rpc.js";
 import { AtomService } from "$lib/gen/atom/v1/atom_pb.js";
 import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
 
 export async function loadProfileAtoms(
-  userId: string,
+  userId: string | undefined,
   profileId: string,
   opts: { cursorTime?: string; cursorId?: string; pageSize?: number } = {}
 ): Promise<{ atoms: Atom[]; hasNextPage: boolean }> {
-  const client = authenticatedClient(AtomService, userId);
+  const client = clientFor(AtomService, userId);
   try {
     const res = await client.listAtomsByProfile({
       profileId,

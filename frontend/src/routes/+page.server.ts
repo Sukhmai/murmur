@@ -1,11 +1,19 @@
-import { redirect } from "@sveltejs/kit";
-import { authenticatedClient } from "$lib/server/rpc.js";
-import { HelloService } from "$lib/gen/hello/v1/hello_pb.js";
+import { createClient, transport } from "$lib/server/rpc.js";
+import { ProfileService } from "$lib/gen/profile/v1/profile_pb.js";
+import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
-export async function load({ locals }) {
-  if (!locals.userId) redirect(303, "/login");
+export async function load() {
+  const client = createClient(ProfileService, transport);
+  let profiles: Profile[] = [];
+  let hasNextPage = false;
 
-  const client = authenticatedClient(HelloService, locals.userId);
-  const response = await client.sayHello({ name: "world" });
-  return { message: response.message, userId: locals.userId };
+  try {
+    const res = await client.listAllProfiles({ pageSize: 20 });
+    profiles = res.profiles;
+    hasNextPage = res.hasNextPage;
+  } catch {
+    // Non-fatal: render empty state rather than crashing
+  }
+
+  return { profiles, hasNextPage };
 }

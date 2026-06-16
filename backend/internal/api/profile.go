@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -98,6 +99,51 @@ func (h *ProfileHandler) DeleteProfile(ctx context.Context, req *connect.Request
 	}
 
 	return connect.NewResponse(&profilev1.DeleteProfileResponse{}), nil
+}
+
+func (h *ProfileHandler) ListAllProfiles(ctx context.Context, req *connect.Request[profilev1.ListAllProfilesRequest]) (*connect.Response[profilev1.ListAllProfilesResponse], error) {
+	pageSize := req.Msg.PageSize
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+
+	params := db.ListAllProfilesParams{
+		Limit: pageSize + 1,
+	}
+
+	if req.Msg.CursorTime != "" && req.Msg.CursorId != "" {
+		t, err := time.Parse(time.RFC3339, req.Msg.CursorTime)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid cursor_time"))
+		}
+		params.Column1 = pgtype.Timestamptz{Time: t, Valid: true}
+
+		cursorID, err := apiutil.ParseUUID(req.Msg.CursorId)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid cursor_id"))
+		}
+		params.Column2 = cursorID
+	}
+
+	rows, err := h.db.ListAllProfiles(ctx, params)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+
+	hasNextPage := len(rows) > int(pageSize)
+	if hasNextPage {
+		rows = rows[:pageSize]
+	}
+
+	out := make([]*profilev1.Profile, len(rows))
+	for i, p := range rows {
+		out[i] = profileToProto(p)
+	}
+
+	return connect.NewResponse(&profilev1.ListAllProfilesResponse{
+		Profiles:    out,
+		HasNextPage: hasNextPage,
+	}), nil
 }
 
 func (h *ProfileHandler) ListProfiles(ctx context.Context, req *connect.Request[profilev1.ListProfilesRequest]) (*connect.Response[profilev1.ListProfilesResponse], error) {

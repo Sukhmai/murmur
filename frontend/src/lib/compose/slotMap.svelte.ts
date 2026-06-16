@@ -215,15 +215,28 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
   function fit() {
     if (!scrollEl) return;
     const r = scrollEl.getBoundingClientRect();
-    const b = computeBounds(items);
-    const W = Math.max((b.c1 - b.c0 + 1) * STEP, 7 * STEP);
-    const H = Math.max((b.r1 - b.r0 + 1) * STEP, 4 * STEP);
-    const z = Math.max(ZMIN, Math.min((r.width - 28) / W, (r.height - 28) / H, 1));
+    if (!items.length) return;
+    // Compute tight content bounds (no padding) so we zoom to fit the actual items.
+    let minR = 1e9, minC = 1e9, maxR = -1e9, maxC = -1e9;
+    for (const it of items) {
+      if (it.r < minR) minR = it.r;
+      if (it.c < minC) minC = it.c;
+      if (it.r + it.h - 1 > maxR) maxR = it.r + it.h - 1;
+      if (it.c + it.w - 1 > maxC) maxC = it.c + it.w - 1;
+    }
+    const pad = 48;
+    const contentW = (maxC - minC + 1) * CELL + Math.max(maxC - minC, 0) * GAP;
+    const contentH = (maxR - minR + 1) * CELL + Math.max(maxR - minR, 0) * GAP;
+    const z = Math.max(ZMIN, Math.min((r.width - pad) / contentW, (r.height - pad) / contentH, 1));
     zoom = z;
+    const b = computeBounds(items);
+    // Canvas pixel origin of the content block (computeBounds pads by 8 cells).
+    const contentLeft = (minC - b.c0) * STEP * z;
+    const contentTop = (minR - b.r0) * STEP * z;
     tick().then(() => {
       if (scrollEl) {
-        scrollEl.scrollLeft = 0;
-        scrollEl.scrollTop = 0;
+        scrollEl.scrollLeft = Math.max(0, contentLeft - (r.width - contentW * z) / 2);
+        scrollEl.scrollTop = Math.max(0, contentTop - (r.height - contentH * z) / 2);
       }
     });
   }

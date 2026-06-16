@@ -15,3 +15,12 @@ WHERE id = $1 AND user_id = $2;
 
 -- name: ListProfilesByUserID :many
 SELECT * FROM profiles WHERE user_id = $1 ORDER BY created_at ASC;
+
+-- name: ListAllProfiles :many
+SELECT * FROM profiles
+WHERE (
+  $1::timestamptz IS NULL
+  OR (created_at, id) < ($1::timestamptz, $2::uuid)
+)
+ORDER BY created_at DESC, id DESC
+LIMIT $3;

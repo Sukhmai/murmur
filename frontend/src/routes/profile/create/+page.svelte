@@ -44,7 +44,8 @@
 </script>
 
 <main>
-  <h1>Create your profile</h1>
+  <div class="card">
+    <h1>Create your profile</h1>
 
   <form method="POST" use:enhance>
     <label class="avatar-label" aria-label="Upload avatar photo">
@@ -88,61 +89,80 @@
       {uploading ? "Uploading…" : "Create profile"}
     </button>
   </form>
+  </div>
 </main>
 
 <style>
   main {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    padding: 2rem;
-    font-family: sans-serif;
+    font-family: var(--font-sans);
+    padding: var(--space-8);
+    background: var(--color-bg);
+  }
+
+  .card {
+    background: var(--color-surface-warm);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    padding: var(--space-8);
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
   }
 
   h1 {
-    margin-bottom: 1.5rem;
+    font-size: var(--text-xl);
+    font-weight: 700;
+    color: var(--color-ink);
+    margin: 0;
+    letter-spacing: -0.01em;
+    text-align: center;
   }
 
   form {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 1rem;
+    gap: var(--space-3);
     width: 100%;
-    max-width: 360px;
   }
 
   .avatar-label {
     cursor: pointer;
     display: block;
+    align-self: center;
   }
 
   .avatar-preview {
-    width: 88px;
-    height: 88px;
-    border-radius: 50%;
+    width: 5rem;
+    height: 5rem;
+    border-radius: var(--radius-sm);
     object-fit: cover;
-    border: 2px solid #ddd;
+    border: 2px solid var(--color-ink);
+    display: block;
   }
 
   .avatar-placeholder {
-    width: 88px;
-    height: 88px;
-    border-radius: 50%;
-    border: 2px dashed #ccc;
+    width: 5rem;
+    height: 5rem;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--color-text-muted);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.75rem;
-    color: #aaa;
-    background: #f9f9f9;
+    font-size: var(--text-xl);
+    color: var(--color-text-muted);
+    background: var(--color-card);
+    transition: border-color 0.15s, color 0.15s;
   }
 
   .avatar-label:hover .avatar-placeholder {
-    border-color: #999;
-    color: #666;
+    border-color: var(--color-ink);
+    color: var(--color-ink);
   }
 
   .sr-only {
@@ -160,70 +180,83 @@
   .field {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: var(--space-1);
     width: 100%;
-    font-size: 0.95rem;
   }
 
   .field span {
-    font-weight: 500;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-ink);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
   .field em {
-    font-weight: 400;
-    color: #888;
+    font-weight: 600;
+    color: var(--color-text-muted);
     font-style: normal;
-    font-size: 0.85rem;
   }
 
   input[type="text"],
   textarea {
     width: 100%;
-    padding: 0.6rem 0.75rem;
-    font-size: 1rem;
-    border: 1px solid #ccc;
-    border-radius: 6px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-sm);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
     box-sizing: border-box;
     font-family: inherit;
+    color: var(--color-ink);
+    background: var(--color-card);
     resize: vertical;
+    transition: border-color 0.15s;
   }
 
   input[type="text"]:focus,
   textarea:focus {
     outline: none;
-    border-color: #111;
+    border-color: var(--color-accent);
   }
 
   button[type="submit"] {
     width: 100%;
-    padding: 0.75rem;
-    font-size: 1rem;
-    background: #111;
-    color: #fff;
-    border: none;
-    border-radius: 6px;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-family: inherit;
+    background: var(--color-ink);
+    color: var(--color-bg);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    margin-top: 0.5rem;
+    transition: opacity 0.15s;
+    margin-top: var(--space-1);
   }
 
   button[type="submit"]:hover:not(:disabled) {
-    background: #333;
+    opacity: 0.85;
   }
 
   button[type="submit"]:disabled {
-    opacity: 0.55;
+    opacity: 0.4;
     cursor: not-allowed;
   }
 
   .status {
-    font-size: 0.875rem;
-    color: #555;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   .error {
-    font-size: 0.875rem;
-    color: #c00;
-    width: 100%;
+    font-size: var(--text-xs);
+    color: var(--color-ink);
     text-align: center;
+    padding: var(--space-2) var(--space-3);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
   }
 </style>

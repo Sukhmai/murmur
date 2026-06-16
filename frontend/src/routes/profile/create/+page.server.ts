@@ -27,6 +27,6 @@ export const actions = {
       return fail(500, { error: "Failed to create profile" });
     }
 
-    redirect(303, "/");
+    redirect(303, "/profile/me");
   },
 };

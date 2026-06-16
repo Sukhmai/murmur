@@ -279,16 +279,17 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: var(--space-4);
+    padding: var(--space-4) var(--space-4) 3rem;
     gap: var(--space-3);
     box-sizing: border-box;
+    background: var(--color-surface-warm)
   }
 
   .full-view {
     display: flex;
     flex-direction: column;
     background: var(--color-card);
-    border: 1.5px solid var(--color-border);
+    border: 2px solid var(--color-border);
     border-radius: var(--radius-md);
     overflow-y: auto;
     box-sizing: border-box;

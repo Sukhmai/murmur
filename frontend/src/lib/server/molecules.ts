@@ -1,13 +1,13 @@
-import { authenticatedClient } from "$lib/server/rpc.js";
+import { clientFor } from "$lib/server/rpc.js";
 import { MoleculeService } from "$lib/gen/molecule/v1/molecule_pb.js";
 import type { Molecule } from "$lib/gen/molecule/v1/molecule_pb.js";
 
 export async function loadProfileMolecules(
-  userId: string,
+  userId: string | undefined,
   profileId: string,
   opts: { cursorTime?: string; cursorId?: string; pageSize?: number } = {}
 ): Promise<{ molecules: Molecule[]; hasNextPage: boolean }> {
-  const client = authenticatedClient(MoleculeService, userId);
+  const client = clientFor(MoleculeService, userId);
   try {
     const res = await client.listMoleculesByProfile({
       profileId,

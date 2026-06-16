@@ -5,7 +5,7 @@ import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
 export async function load({ locals, cookies }) {
   if (!locals.userId) {
-    return { profiles: [] as Profile[], activeProfileId: null };
+    return { profiles: [] as Profile[], activeProfileId: null, isLoggedIn: false };
   }
 
   const client = authenticatedClient(ProfileService, locals.userId);
@@ -23,5 +23,5 @@ export async function load({ locals, cookies }) {
   const activeProfileId =
     profiles.find((p) => p.id === cookieValue)?.id ?? profiles[0]?.id ?? null;
 
-  return { profiles, activeProfileId };
+  return { profiles, activeProfileId, isLoggedIn: true };
 }

@@ -27,7 +27,7 @@
       });
       if (!finishRes.ok) throw new Error("Failed to complete sign-in");
 
-      window.location.href = "/";
+      window.location.href = "/profile/me";
     } catch (e) {
       error = e instanceof Error ? e.message : "Sign-in failed";
     } finally {
@@ -55,7 +55,7 @@
       });
       if (!finishRes.ok) throw new Error("Failed to complete registration");
 
-      window.location.href = "/";
+      window.location.href = "/profile/create";
     } catch (e) {
       error = e instanceof Error ? e.message : "Registration failed";
     } finally {
@@ -64,17 +64,13 @@
     }
   }
 
-  const oauthProviders = [
-    { id: "google",  label: "Google",  icon: "simple-icons:google",  color: "#4285F4" },
-    { id: "discord", label: "Discord", icon: "simple-icons:discord", color: "#5865F2" },
-    { id: "reddit",  label: "Reddit",  icon: "simple-icons:reddit",  color: "#FF4500" },
-  ] as const;
 </script>
 
 <main>
-  <h1>Welcome</h1>
+  <div class="card">
+    <h1>Welcome</h1>
 
-  <section class="passkey-section">
+    <section class="action-section">
     <button onclick={handlePasskeySignin} disabled={loading} class="btn-primary">
       <Icon icon="ph:key-bold" width="18" />
       {passkeyMode === "signin" ? "Signing in…" : "Sign in with passkey"}
@@ -84,125 +80,127 @@
       <Icon icon="ph:key-bold" width="18" />
       {passkeyMode === "register" ? "Creating passkey…" : "Create a passkey"}
     </button>
-  </section>
 
-  {#if error}
-    <p class="error" role="alert">{error}</p>
-  {/if}
+    {#if error}
+      <p class="error" role="alert">{error}</p>
+    {/if}
 
-  <div class="divider" aria-hidden="true"><span>or continue with</span></div>
+    <div class="divider" aria-hidden="true"><span>or</span></div>
 
-  <section class="oauth-section">
-    {#each oauthProviders as provider}
-      <a
-        href="/auth/{provider.id}"
-        class="oauth-btn"
-        style="--brand: {provider.color}"
-      >
-        <Icon icon={provider.icon} width="18" />
-        {provider.label}
-      </a>
-    {/each}
-  </section>
+    <a href="/auth/google" class="btn-secondary">
+      <Icon icon="simple-icons:google" width="16" />
+      Continue with Google
+    </a>
+    </section>
+  </div>
 </main>
 
 <style>
   main {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     min-height: 100vh;
-    gap: 0.75rem;
-    font-family: sans-serif;
-    padding: 2rem;
+    font-family: var(--font-sans);
+    padding: var(--space-8);
+    background: var(--color-bg);
+  }
+
+  .card {
+    background: var(--color-surface-warm);
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-md);
+    padding: var(--space-8);
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
   }
 
   h1 {
-    margin-bottom: 0.5rem;
+    font-size: var(--text-xl);
+    font-weight: 700;
+    color: var(--color-ink);
+    margin: 0;
+    letter-spacing: -0.01em;
   }
 
-  .passkey-section,
-  .oauth-section {
+  .action-section {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-2);
     width: 100%;
-    max-width: 320px;
   }
 
-  button,
-  .oauth-btn {
+  .btn-primary,
+  .btn-secondary {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
     width: 100%;
-    padding: 0.75rem 1.25rem;
-    font-size: 1rem;
-    border-radius: 6px;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-family: inherit;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     text-decoration: none;
     box-sizing: border-box;
+    transition: opacity 0.15s, background 0.15s;
   }
 
   .btn-primary {
-    background: #111;
-    color: #fff;
-    border: 1px solid #111;
+    background: var(--color-ink);
+    color: var(--color-bg);
+    border: 1.5px solid var(--color-ink);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background: #333;
+    opacity: 0.85;
   }
 
   .btn-secondary {
-    background: transparent;
-    color: #111;
-    border: 1px solid #ccc;
+    background: var(--color-card);
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-ink);
   }
 
   .btn-secondary:hover:not(:disabled) {
-    background: #f5f5f5;
+    background: var(--color-surface);
   }
 
   button:disabled {
-    opacity: 0.55;
+    opacity: 0.4;
     cursor: not-allowed;
-  }
-
-  .oauth-btn {
-    color: #fff;
-    background: var(--brand);
-    border: none;
-  }
-
-  .oauth-btn:hover {
-    opacity: 0.88;
   }
 
   .divider {
     display: flex;
     align-items: center;
-    width: 100%;
-    max-width: 320px;
-    gap: 0.5rem;
-    color: #888;
-    font-size: 0.85rem;
-    margin: 0.25rem 0;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: var(--space-1) 0;
   }
 
   .divider::before,
   .divider::after {
     content: "";
     flex: 1;
-    border-top: 1px solid #ddd;
+    border-top: 1.5px solid var(--color-ink);
   }
 
   .error {
-    color: #c00;
-    font-size: 0.9rem;
-    max-width: 320px;
+    font-size: var(--text-xs);
+    color: var(--color-ink);
     text-align: center;
+    padding: var(--space-2) var(--space-3);
+    border: 1.5px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
   }
 </style>

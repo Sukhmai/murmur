@@ -10,6 +10,7 @@
     card,
     pending,
     colWidth = "28rem",
+    cols = 2,
     empty,
   }: {
     items: T[];
@@ -18,12 +19,13 @@
     card: Snippet<[T]>;
     pending?: Map<string, T>;
     colWidth?: string;
+    cols?: number;
     empty?: Snippet;
   } = $props();
 </script>
 
 <InfiniteFeed {items} {hasNextPage} {fetchMore} {pending}>
   {#snippet children(display: T[])}
-    <Masonry items={display} {card} {colWidth} {empty} />
+    <Masonry items={display} {card} {colWidth} {cols} {empty} />
   {/snippet}
 </InfiniteFeed>

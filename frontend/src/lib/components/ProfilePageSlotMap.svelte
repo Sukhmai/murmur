@@ -30,6 +30,6 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: var(--space-8) var(--space-6) 4rem;
+    padding: var(--space-8) var(--space-6) 6rem;
   }
 </style>

@@ -50,10 +50,22 @@ message ListProfilesResponse {
   repeated Profile profiles = 1;
 }
 
+message ListAllProfilesRequest {
+  int32  page_size   = 1;
+  string cursor_time = 2;
+  string cursor_id   = 3;
+}
+
+message ListAllProfilesResponse {
+  repeated Profile profiles     = 1;
+  bool             has_next_page = 2;
+}
+
 service ProfileService {
   rpc CreateProfile(CreateProfileRequest)               returns (CreateProfileResponse)               {}
   rpc GetProfile(GetProfileRequest)                     returns (GetProfileResponse)                  {}
   rpc GetProfileByUsername(GetProfileByUsernameRequest) returns (GetProfileByUsernameResponse)        {}
   rpc DeleteProfile(DeleteProfileRequest)               returns (DeleteProfileResponse)               {}
   rpc ListProfiles(ListProfilesRequest)                 returns (ListProfilesResponse)                {}
+  rpc ListAllProfiles(ListAllProfilesRequest)           returns (ListAllProfilesResponse)             {}
 }

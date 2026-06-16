@@ -48,6 +48,9 @@ const (
 	// ProfileServiceListProfilesProcedure is the fully-qualified name of the ProfileService's
 	// ListProfiles RPC.
 	ProfileServiceListProfilesProcedure = "/profile.v1.ProfileService/ListProfiles"
+	// ProfileServiceListAllProfilesProcedure is the fully-qualified name of the ProfileService's
+	// ListAllProfiles RPC.
+	ProfileServiceListAllProfilesProcedure = "/profile.v1.ProfileService/ListAllProfiles"
 )
 
 // ProfileServiceClient is a client for the profile.v1.ProfileService service.
@@ -57,6 +60,7 @@ type ProfileServiceClient interface {
 	GetProfileByUsername(context.Context, *connect.Request[v1.GetProfileByUsernameRequest]) (*connect.Response[v1.GetProfileByUsernameResponse], error)
 	DeleteProfile(context.Context, *connect.Request[v1.DeleteProfileRequest]) (*connect.Response[v1.DeleteProfileResponse], error)
 	ListProfiles(context.Context, *connect.Request[v1.ListProfilesRequest]) (*connect.Response[v1.ListProfilesResponse], error)
+	ListAllProfiles(context.Context, *connect.Request[v1.ListAllProfilesRequest]) (*connect.Response[v1.ListAllProfilesResponse], error)
 }
 
 // NewProfileServiceClient constructs a client for the profile.v1.ProfileService service. By
@@ -100,6 +104,12 @@ func NewProfileServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(profileServiceMethods.ByName("ListProfiles")),
 			connect.WithClientOptions(opts...),
 		),
+		listAllProfiles: connect.NewClient[v1.ListAllProfilesRequest, v1.ListAllProfilesResponse](
+			httpClient,
+			baseURL+ProfileServiceListAllProfilesProcedure,
+			connect.WithSchema(profileServiceMethods.ByName("ListAllProfiles")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -110,6 +120,7 @@ type profileServiceClient struct {
 	getProfileByUsername *connect.Client[v1.GetProfileByUsernameRequest, v1.GetProfileByUsernameResponse]
 	deleteProfile        *connect.Client[v1.DeleteProfileRequest, v1.DeleteProfileResponse]
 	listProfiles         *connect.Client[v1.ListProfilesRequest, v1.ListProfilesResponse]
+	listAllProfiles      *connect.Client[v1.ListAllProfilesRequest, v1.ListAllProfilesResponse]
 }
 
 // CreateProfile calls profile.v1.ProfileService.CreateProfile.
@@ -137,6 +148,11 @@ func (c *profileServiceClient) ListProfiles(ctx context.Context, req *connect.Re
 	return c.listProfiles.CallUnary(ctx, req)
 }
 
+// ListAllProfiles calls profile.v1.ProfileService.ListAllProfiles.
+func (c *profileServiceClient) ListAllProfiles(ctx context.Context, req *connect.Request[v1.ListAllProfilesRequest]) (*connect.Response[v1.ListAllProfilesResponse], error) {
+	return c.listAllProfiles.CallUnary(ctx, req)
+}
+
 // ProfileServiceHandler is an implementation of the profile.v1.ProfileService service.
 type ProfileServiceHandler interface {
 	CreateProfile(context.Context, *connect.Request[v1.CreateProfileRequest]) (*connect.Response[v1.CreateProfileResponse], error)
@@ -144,6 +160,7 @@ type ProfileServiceHandler interface {
 	GetProfileByUsername(context.Context, *connect.Request[v1.GetProfileByUsernameRequest]) (*connect.Response[v1.GetProfileByUsernameResponse], error)
 	DeleteProfile(context.Context, *connect.Request[v1.DeleteProfileRequest]) (*connect.Response[v1.DeleteProfileResponse], error)
 	ListProfiles(context.Context, *connect.Request[v1.ListProfilesRequest]) (*connect.Response[v1.ListProfilesResponse], error)
+	ListAllProfiles(context.Context, *connect.Request[v1.ListAllProfilesRequest]) (*connect.Response[v1.ListAllProfilesResponse], error)
 }
 
 // NewProfileServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -183,6 +200,12 @@ func NewProfileServiceHandler(svc ProfileServiceHandler, opts ...connect.Handler
 		connect.WithSchema(profileServiceMethods.ByName("ListProfiles")),
 		connect.WithHandlerOptions(opts...),
 	)
+	profileServiceListAllProfilesHandler := connect.NewUnaryHandler(
+		ProfileServiceListAllProfilesProcedure,
+		svc.ListAllProfiles,
+		connect.WithSchema(profileServiceMethods.ByName("ListAllProfiles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/profile.v1.ProfileService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case ProfileServiceCreateProfileProcedure:
@@ -195,6 +218,8 @@ func NewProfileServiceHandler(svc ProfileServiceHandler, opts ...connect.Handler
 			profileServiceDeleteProfileHandler.ServeHTTP(w, r)
 		case ProfileServiceListProfilesProcedure:
 			profileServiceListProfilesHandler.ServeHTTP(w, r)
+		case ProfileServiceListAllProfilesProcedure:
+			profileServiceListAllProfilesHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -222,4 +247,8 @@ func (UnimplementedProfileServiceHandler) DeleteProfile(context.Context, *connec
 
 func (UnimplementedProfileServiceHandler) ListProfiles(context.Context, *connect.Request[v1.ListProfilesRequest]) (*connect.Response[v1.ListProfilesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("profile.v1.ProfileService.ListProfiles is not implemented"))
+}
+
+func (UnimplementedProfileServiceHandler) ListAllProfiles(context.Context, *connect.Request[v1.ListAllProfilesRequest]) (*connect.Response[v1.ListAllProfilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("profile.v1.ProfileService.ListAllProfiles is not implemented"))
 }

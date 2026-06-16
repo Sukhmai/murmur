@@ -217,6 +217,53 @@ export declare type ListProfilesResponse = Message<"profile.v1.ListProfilesRespo
 export declare const ListProfilesResponseSchema: GenMessage<ListProfilesResponse>;
 
 /**
+ * @generated from message profile.v1.ListAllProfilesRequest
+ */
+export declare type ListAllProfilesRequest = Message<"profile.v1.ListAllProfilesRequest"> & {
+  /**
+   * @generated from field: int32 page_size = 1;
+   */
+  pageSize: number;
+
+  /**
+   * @generated from field: string cursor_time = 2;
+   */
+  cursorTime: string;
+
+  /**
+   * @generated from field: string cursor_id = 3;
+   */
+  cursorId: string;
+};
+
+/**
+ * Describes the message profile.v1.ListAllProfilesRequest.
+ * Use `create(ListAllProfilesRequestSchema)` to create a new message.
+ */
+export declare const ListAllProfilesRequestSchema: GenMessage<ListAllProfilesRequest>;
+
+/**
+ * @generated from message profile.v1.ListAllProfilesResponse
+ */
+export declare type ListAllProfilesResponse = Message<"profile.v1.ListAllProfilesResponse"> & {
+  /**
+   * @generated from field: repeated profile.v1.Profile profiles = 1;
+   */
+  profiles: Profile[];
+
+  /**
+   * @generated from field: bool has_next_page = 2;
+   */
+  hasNextPage: boolean;
+};
+
+/**
+ * Describes the message profile.v1.ListAllProfilesResponse.
+ * Use `create(ListAllProfilesResponseSchema)` to create a new message.
+ */
+export declare const ListAllProfilesResponseSchema: GenMessage<ListAllProfilesResponse>;
+
+/**
  * @generated from service profile.v1.ProfileService
  */
 export declare const ProfileService: GenService<{
@@ -259,6 +306,14 @@ export declare const ProfileService: GenService<{
     methodKind: "unary";
     input: typeof ListProfilesRequestSchema;
     output: typeof ListProfilesResponseSchema;
+  },
+  /**
+   * @generated from rpc profile.v1.ProfileService.ListAllProfiles
+   */
+  listAllProfiles: {
+    methodKind: "unary";
+    input: typeof ListAllProfilesRequestSchema;
+    output: typeof ListAllProfilesResponseSchema;
   },
 }>;
 

@@ -30,4 +30,10 @@ export function authenticatedClient<T extends DescService>(
   return createClient(service, authedTransport);
 }
 
+/** Returns an authenticated client when userId is provided, unauthenticated otherwise. */
+export function clientFor<T extends DescService>(service: T, userId: string | undefined) {
+  if (userId) return authenticatedClient(service, userId);
+  return createClient(service, transport);
+}
+
 export { createClient };

@@ -246,6 +246,7 @@
     gap: var(--space-2);
     padding: var(--space-3);
     border: 1.5px solid var(--color-border);
+    border: 2px solid var(--color-ink);
     border-radius: var(--radius-md);
     background: var(--color-card);
     width: 24rem;

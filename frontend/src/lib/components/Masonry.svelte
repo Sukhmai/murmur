@@ -5,71 +5,62 @@
     items,
     card,
     colWidth = "28rem",
+    cols = 2,
     empty,
   }: {
     items: T[];
     card: Snippet<[T]>;
     colWidth?: string;
+    cols?: number;
     empty?: Snippet;
   } = $props();
 
   const COL_GAP = 12;
 
-  let leftItems = $state<T[]>([]);
-  let rightItems = $state<T[]>([]);
-  let leftEls = $state<(HTMLElement | null)[]>([]);
-  let rightEls = $state<(HTMLElement | null)[]>([]);
+  let columns = $state<T[][]>([]);
+  let colEls = $state<(HTMLElement | null)[][]>([]);
 
   $effect(() => {
     const current = items;
+    const n = cols;
 
-    // Seed with an alternating split so cards render immediately.
-    leftItems = current.filter((_, i) => i % 2 === 0);
-    rightItems = current.filter((_, i) => i % 2 === 1);
+    // Seed with round-robin split so cards render immediately.
+    const seeded: T[][] = Array.from({ length: n }, () => []);
+    current.forEach((item, i) => seeded[i % n].push(item));
+    columns = seeded;
+    colEls = seeded.map((col) => col.map(() => null));
 
-    // After the DOM settles, measure real heights and rebalance greedily.
     tick().then(() => {
       const heights = new Map<string, number>();
-      leftItems.forEach((m, i) => heights.set(m.id, leftEls[i]?.offsetHeight ?? 100));
-      rightItems.forEach((m, i) => heights.set(m.id, rightEls[i]?.offsetHeight ?? 100));
+      columns.forEach((col, ci) =>
+        col.forEach((item, ri) => heights.set(item.id, colEls[ci]?.[ri]?.offsetHeight ?? 100))
+      );
 
-      const colH = [0, 0];
-      const left: T[] = [];
-      const right: T[] = [];
+      const colH = Array<number>(n).fill(0);
+      const result: T[][] = Array.from({ length: n }, () => []);
 
       for (const item of current) {
-        const h = heights.get(item.id) ?? 100;
-        if (colH[0] <= colH[1]) {
-          left.push(item);
-          colH[0] += h + COL_GAP;
-        } else {
-          right.push(item);
-          colH[1] += h + COL_GAP;
-        }
+        const shortest = colH.indexOf(Math.min(...colH));
+        result[shortest].push(item);
+        colH[shortest] += (heights.get(item.id) ?? 100) + COL_GAP;
       }
 
-      leftItems = left;
-      rightItems = right;
+      columns = result;
     });
   });
 </script>
 
 {#if items.length > 0}
   <div class="masonry">
-    <div class="col" style="width: {colWidth}">
-      {#each leftItems as item, i (item.id)}
-        <div bind:this={leftEls[i]}>
-          {@render card(item)}
-        </div>
-      {/each}
-    </div>
-    <div class="col" style="width: {colWidth}">
-      {#each rightItems as item, i (item.id)}
-        <div bind:this={rightEls[i]}>
-          {@render card(item)}
-        </div>
-      {/each}
-    </div>
+    {#each columns as col, ci}
+      <div class="col" style="width: {colWidth}">
+        {#each col as item, ri (item.id)}
+          <div bind:this={colEls[ci][ri]}>
+            {@render card(item)}
+          </div>
+        {/each}
+      </div>
+    {/each}
   </div>
 {:else if empty}
   {@render empty()}

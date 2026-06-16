@@ -94,6 +94,49 @@ func (q *Queries) GetProfileByUsername(ctx context.Context, username string) (*P
 	return &i, err
 }
 
+const listAllProfiles = `-- name: ListAllProfiles :many
+SELECT id, user_id, username, bio, avatar_url, created_at FROM profiles
+WHERE (
+  $1::timestamptz IS NULL
+  OR (created_at, id) < ($1::timestamptz, $2::uuid)
+)
+ORDER BY created_at DESC, id DESC
+LIMIT $3
+`
+
+type ListAllProfilesParams struct {
+	Column1 pgtype.Timestamptz
+	Column2 pgtype.UUID
+	Limit   int32
+}
+
+func (q *Queries) ListAllProfiles(ctx context.Context, arg ListAllProfilesParams) ([]*Profile, error) {
+	rows, err := q.db.Query(ctx, listAllProfiles, arg.Column1, arg.Column2, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*Profile
+	for rows.Next() {
+		var i Profile
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Username,
+			&i.Bio,
+			&i.AvatarUrl,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProfilesByUserID = `-- name: ListProfilesByUserID :many
 SELECT id, user_id, username, bio, avatar_url, created_at FROM profiles WHERE user_id = $1 ORDER BY created_at ASC
 `

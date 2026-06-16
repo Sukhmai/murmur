@@ -75,14 +75,45 @@
 
 {#if data.profiles.length > 0}
   <ProfileSwitcher profiles={data.profiles} activeProfileId={data.activeProfileId} />
+{:else if data.isLoggedIn}
+  <a href="/profile/create" class="login-btn">Create profile</a>
+{:else}
+  <a href="/login" class="login-btn">Sign in</a>
 {/if}
 
-<ComposeButton />
 {#if $chatPane === null}
   <ChatBubble activeProfileId={data.activeProfileId} />
 {/if}
 
 <style>
+  .login-btn {
+    position: fixed;
+    bottom: var(--space-6);
+    left: var(--space-6);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.5rem;
+    padding: 0 var(--space-4);
+    background: var(--color-card);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-ink);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .login-btn:hover {
+    border-color: var(--color-ink);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+
   .shell {
     display: flex;
     min-height: 100vh;

@@ -25,29 +25,29 @@
 <style>
   .bubble-wrap {
     position: fixed;
-    bottom: 1.5rem;
-    right: 1.5rem;
+    bottom: var(--space-6);
+    right: var(--space-6);
     z-index: 50;
   }
 
   .bubble {
     width: 3.25rem;
     height: 3.25rem;
-    border-radius: var(--radius-full);
-    background: var(--color-ink);
-    color: var(--color-bg);
-    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--color-card);
+    color: var(--color-ink);
+    border: 2px solid var(--color-ink);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     transition: background 0.15s, box-shadow 0.15s;
   }
 
   .bubble:hover:not(:disabled) {
-    background: var(--color-ink-hover);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    background: var(--color-surface-warm);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   }
 
   .bubble:disabled {

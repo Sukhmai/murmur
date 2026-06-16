@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { invalidateAll } from "$app/navigation";
+  import { invalidateAll, goto } from "$app/navigation";
   import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
   let {
@@ -68,7 +68,7 @@
                       {initials(profile.username)}
                     {/if}
                   </div>
-                  <span class="username">{profile.username}</span>
+                  <span class="username">@{profile.username}</span>
                 </button>
               </li>
             {/each}
@@ -79,7 +79,7 @@
 
     <!-- Active profile: always visible, clicking toggles open/closed -->
     {#if activeProfile}
-      <button class="profile-row active-row" onclick={() => (open = !open)}>
+      <button class="profile-row active-row" onclick={() => { if (open) { open = false; goto("/profile/me"); } else open = true; }}>
         <div class="avatar">
           {#if activeProfile.avatarUrl}
             <img src={activeProfile.avatarUrl} alt={activeProfile.username} />
@@ -87,7 +87,7 @@
             {initials(activeProfile.username)}
           {/if}
         </div>
-        <span class="username">{activeProfile.username}</span>
+        <span class="username">@{activeProfile.username}</span>
       </button>
     {/if}
 
@@ -103,15 +103,15 @@
 
   .switcher {
     position: fixed;
-    bottom: 1.5rem;
-    left: 1.5rem;
+    bottom: var(--space-6);
+    left: var(--space-6);
     z-index: 50;
   }
 
   .card {
-    background: #fff;
-    border: 2px solid #e5e7eb;
-    border-radius: 1rem;
+    background: var(--color-card);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-sm);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     display: flex;
     flex-direction: column;
@@ -126,7 +126,7 @@
 
   .card.open {
     max-width: 14rem;
-    border-color: #d1d5db;
+    border-color: var(--color-border);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   }
 
@@ -149,20 +149,20 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    padding: 0.75rem 0 0.25rem;
-    gap: 0.25rem;
+    padding: var(--space-3) 0 var(--space-1);
+    gap: var(--space-1);
   }
 
   .create-btn {
     height: 2.5rem;
     margin: 0 0.625rem;
-    border-radius: 0.5rem;
-    border: 2px dashed #d1d5db;
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--color-text-muted);
     display: flex;
     align-items: center;
     justify-content: center;
     text-decoration: none;
-    color: #6b7280;
+    color: var(--color-text-muted);
     font-size: 1.5rem;
     line-height: 1;
     flex-shrink: 0;
@@ -170,8 +170,8 @@
   }
 
   .create-btn:hover {
-    border-color: #6b7280;
-    color: #111827;
+    border-color: var(--color-text-muted);
+    color: var(--color-ink);
   }
 
   .profile-list {
@@ -190,7 +190,6 @@
     width: 100%;
     padding: 0.375rem 0.625rem;
     border: none;
-    border-radius: 0.5rem;
     background: transparent;
     cursor: pointer;
     text-align: left;
@@ -199,7 +198,7 @@
   }
 
   .profile-row:hover {
-    background: #f3f4f6;
+    background: var(--color-surface);
   }
 
   /* Always-visible active profile row at the bottom */
@@ -209,27 +208,23 @@
   }
 
   .card.open .active-row {
-    border-top-color: #f3f4f6;
+    border-top-color: var(--color-text-faint);
   }
 
   .avatar {
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 50%;
-    background: #e5e7eb;
+    border-radius: var(--radius-sm);
+    background: var(--color-card);
+    border: 1.5px solid var(--color-ink);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #374151;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-ink);
     overflow: hidden;
     flex-shrink: 0;
-    transition: background 0.15s;
-  }
-
-  .profile-row:hover .avatar {
-    background: #d1d5db;
   }
 
   .avatar img {
@@ -239,8 +234,10 @@
   }
 
   .username {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #111827;
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 </style>
