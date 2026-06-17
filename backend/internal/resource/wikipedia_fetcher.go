@@ -40,6 +40,7 @@ func (f *WikipediaFetcher) Fetch(ctx context.Context, resourceURL string) (json.
 		return nil, fmt.Errorf("wikipedia: build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", identifyingUA)
 
 	resp, err := f.httpClient.Do(req)
 	if err != nil {
@@ -55,6 +56,7 @@ func (f *WikipediaFetcher) Fetch(ctx context.Context, resourceURL string) (json.
 	var data struct {
 		Title       string `json:"title"`
 		Description string `json:"description"`
+		Extract     string `json:"extract"`
 		Thumbnail   *struct {
 			Source string `json:"source"`
 		} `json:"thumbnail"`
@@ -84,6 +86,7 @@ func (f *WikipediaFetcher) Fetch(ctx context.Context, resourceURL string) (json.
 		ThumbnailUrl: thumbnailURL,
 		Title:        data.Title,
 		Description:  data.Description,
+		Extract:      data.Extract,
 		WikipediaUrl: canonicalURL,
 	}
 	return protojson.Marshal(meta)

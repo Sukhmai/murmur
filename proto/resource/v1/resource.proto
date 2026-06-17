@@ -64,6 +64,7 @@ message WikipediaMetadata {
   string title          = 2;
   string description    = 3; // short description blurb
   string wikipedia_url  = 4; // canonical desktop URL
+  string extract        = 5; // intro paragraph (plain text) shown as article body
 }
 
 // SubstackPostMetadata is stored in the resource.metadata JSONB column when
@@ -78,6 +79,24 @@ message SubstackPostMetadata {
   string canonical_url    = 5;
   string subtitle         = 6; // post subtitle; stored but not shown on card
   string body_text        = 7; // full post body as plain text, stripped from body_html
+}
+
+// GenericMetadata is stored in the resource.metadata JSONB column when
+// source = "generic" and fetched = true — i.e. for any URL we don't have a
+// dedicated source for. Content is scraped best-effort from the page's
+// OpenGraph / standard meta tags; every field degrades to empty rather than
+// failing. is_article is set when og:type == "article", and body_text holds the
+// full readable article body (extracted via readability) only in that case.
+message GenericMetadata {
+  string url         = 1; // canonical/og:url, falls back to the fetched url
+  string title       = 2; // og:title || <title>
+  string description = 3; // og:description || meta[name=description]
+  string image_url   = 4; // og:image; "" when the page has no hero image
+  string favicon_url = 5; // resolved favicon (brand mark + cover fallback)
+  string site_name   = 6; // og:site_name || hostname
+  string author      = 7; // article:author (articles only)
+  bool   is_article  = 8; // og:type == "article"
+  string body_text   = 9; // full readable body as plain text (articles only)
 }
 
 // SteamGameMetadata is stored in the resource.metadata JSONB column when

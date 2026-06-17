@@ -3,7 +3,6 @@
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
   import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
-  import { paneAtom } from "$lib/stores/pane.js";
 
   let {
     atom,
@@ -87,8 +86,8 @@
       });
       if (!res.ok) throw new Error(await res.text());
       const { atom: updated } = await res.json();
+      // The layout mirrors updatedAtom into the open pane, so no paneAtom.set here.
       updatedAtom.set(updated);
-      paneAtom.set(updated);
       isEditing = false;
       editText = "";
     } catch {
@@ -205,7 +204,7 @@
               rel="noopener noreferrer"
               aria-label="Open on {SOURCE_LABEL[view.source]}"
             >
-              <img src="/logos/{view.source}.svg" alt={SOURCE_LABEL[view.source]} width="18" height="18" />
+              <img src={view.logoUrl ?? `/logos/${view.source}.svg`} class:favicon={!!view.logoUrl} alt={SOURCE_LABEL[view.source]} width="18" height="18" />
               <span>{SOURCE_LABEL[view.source]}</span>
             </a>
           {/if}
@@ -447,6 +446,12 @@
 
   .source-link:hover {
     opacity: 1;
+  }
+
+  /* Fetched favicons are colored raster; desaturate so they read mono like the
+     brand logos. */
+  .source-link img.favicon {
+    filter: grayscale(1);
   }
 
   /* ── Body text (article sublayout) ── */

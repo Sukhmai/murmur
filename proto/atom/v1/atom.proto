@@ -22,6 +22,7 @@ message Resource {
     resource.v1.WikipediaMetadata    wikipedia     = 9;
     resource.v1.SteamGameMetadata    steam_game    = 10;
     resource.v1.SubstackPostMetadata substack_post = 11;
+    resource.v1.GenericMetadata      generic       = 12;
   }
   bool fetched = 5;
 }

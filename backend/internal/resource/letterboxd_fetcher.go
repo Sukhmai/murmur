@@ -35,10 +35,8 @@ func NewLetterboxdFetcher(tmdbToken string) *LetterboxdFetcher {
 	}
 }
 
-// browserUA is a realistic desktop User-Agent. Letterboxd's Cloudflare layer
-// rejects obvious bots, so we present as a browser for the best-effort scrape.
-const browserUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
-	"(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+// browserUA (see useragents.go) is used here because Letterboxd's Cloudflare
+// layer rejects obvious bots; we present as a browser for the best-effort scrape.
 
 const tmdbImageBase = "https://image.tmdb.org/t/p/w500"
 

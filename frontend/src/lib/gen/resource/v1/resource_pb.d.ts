@@ -243,6 +243,13 @@ export declare type WikipediaMetadata = Message<"resource.v1.WikipediaMetadata">
    * @generated from field: string wikipedia_url = 4;
    */
   wikipediaUrl: string;
+
+  /**
+   * intro paragraph (plain text) shown as article body
+   *
+   * @generated from field: string extract = 5;
+   */
+  extract: string;
 };
 
 /**
@@ -309,6 +316,87 @@ export declare type SubstackPostMetadata = Message<"resource.v1.SubstackPostMeta
  * Use `create(SubstackPostMetadataSchema)` to create a new message.
  */
 export declare const SubstackPostMetadataSchema: GenMessage<SubstackPostMetadata>;
+
+/**
+ * GenericMetadata is stored in the resource.metadata JSONB column when
+ * source = "generic" and fetched = true — i.e. for any URL we don't have a
+ * dedicated source for. Content is scraped best-effort from the page's
+ * OpenGraph / standard meta tags; every field degrades to empty rather than
+ * failing. is_article is set when og:type == "article", and body_text holds the
+ * full readable article body (extracted via readability) only in that case.
+ *
+ * @generated from message resource.v1.GenericMetadata
+ */
+export declare type GenericMetadata = Message<"resource.v1.GenericMetadata"> & {
+  /**
+   * canonical/og:url, falls back to the fetched url
+   *
+   * @generated from field: string url = 1;
+   */
+  url: string;
+
+  /**
+   * og:title || <title>
+   *
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * og:description || meta[name=description]
+   *
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * og:image; "" when the page has no hero image
+   *
+   * @generated from field: string image_url = 4;
+   */
+  imageUrl: string;
+
+  /**
+   * resolved favicon (brand mark + cover fallback)
+   *
+   * @generated from field: string favicon_url = 5;
+   */
+  faviconUrl: string;
+
+  /**
+   * og:site_name || hostname
+   *
+   * @generated from field: string site_name = 6;
+   */
+  siteName: string;
+
+  /**
+   * article:author (articles only)
+   *
+   * @generated from field: string author = 7;
+   */
+  author: string;
+
+  /**
+   * og:type == "article"
+   *
+   * @generated from field: bool is_article = 8;
+   */
+  isArticle: boolean;
+
+  /**
+   * full readable body as plain text (articles only)
+   *
+   * @generated from field: string body_text = 9;
+   */
+  bodyText: string;
+};
+
+/**
+ * Describes the message resource.v1.GenericMetadata.
+ * Use `create(GenericMetadataSchema)` to create a new message.
+ */
+export declare const GenericMetadataSchema: GenMessage<GenericMetadata>;
 
 /**
  * SteamGameMetadata is stored in the resource.metadata JSONB column when

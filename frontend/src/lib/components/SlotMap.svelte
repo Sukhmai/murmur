@@ -85,11 +85,35 @@
           : undefined,
       });
       await map.commitPlace({ refId: created.id, atom: optimistic });
+      // The worker enriches resources asynchronously; poll until it lands.
+      if (created.resource) pollAtom(created.id);
     } catch {
       map.cancelPlace();
     } finally {
       compose = null;
       resetDraft();
+    }
+  }
+
+  // Poll a just-posted atom until the worker has fetched its resource, swapping
+  // the optimistic card for the enriched one each time. Capped so a resource the
+  // worker never resolves doesn't poll forever.
+  async function pollAtom(id: string) {
+    const INTERVAL = 1500;
+    const MAX_ATTEMPTS = 20;
+    for (let i = 0; i < MAX_ATTEMPTS; i++) {
+      await new Promise((r) => setTimeout(r, INTERVAL));
+      try {
+        const res = await fetch(`/api/atoms/${id}`);
+        if (!res.ok) continue;
+        const { atom } = await res.json();
+        // Emit to the shared store so both the card (via SlotMap's own
+        // $updatedAtom effect) and the pane stay in sync off one poll.
+        updatedAtom.set(atom);
+        if (!atom.resource || atom.resource.fetched) return;
+      } catch {
+        // transient; keep polling until the cap
+      }
     }
   }
 
@@ -111,13 +135,16 @@
     }
   }
 
+  // untrack the mutator calls: updateItem/removeItem read `items` to rebuild it,
+  // so without this the effect would take a dependency on `items` and re-fire on
+  // its own write — an infinite loop. We only want to react to the store.
   $effect(() => {
     const id = $deletedAtomId;
-    if (id) map.removeItem(id);
+    if (id) untrack(() => map.removeItem(id));
   });
   $effect(() => {
     const a = $updatedAtom;
-    if (a) map.updateItem(a);
+    if (a) untrack(() => map.updateItem(a));
   });
 
   // Pixel geometry for a footprint (matches the prototype's CELL/GAP math).

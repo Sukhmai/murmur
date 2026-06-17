@@ -3,13 +3,14 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { onMount } from "svelte";
+  import { get } from "svelte/store";
   import favicon from "$lib/assets/favicon.svg";
   import ProfileSwitcher from "$lib/components/ProfileSwitcher.svelte";
   import AtomFullView from "$lib/components/AtomFullView.svelte";
   import ChatBubble from "$lib/components/ChatBubble.svelte";
   import ChatPane from "$lib/components/ChatPane.svelte";
   import { paneAtom, chatPane } from "$lib/stores/pane.js";
-  import { deletedAtomId } from "$lib/stores/atomEvents.js";
+  import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
   import { draft, buildDraftAtom } from "$lib/compose/draft.svelte.js";
   import CloseButton from "$lib/components/CloseButton.svelte";
 
@@ -32,6 +33,17 @@
       closePane();
       deletedAtomId.set(null);
     }
+  });
+
+  // Mirror atom updates into the open pane so it tracks the same single poll
+  // (SlotMap's resource enrichment) that updates the card. Read paneAtom via
+  // get() (no subscription) and skip no-op writes so this effect can't feed
+  // back into itself.
+  $effect(() => {
+    const a = $updatedAtom;
+    if (!a) return;
+    const current = get(paneAtom);
+    if (current?.id === a.id && current !== a) paneAtom.set(a);
   });
 
   function closePane() {

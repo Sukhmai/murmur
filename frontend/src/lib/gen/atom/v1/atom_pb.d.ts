@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { BookMetadata, MovieMetadata, SpotifyTrackMetadata, SteamGameMetadata, SubstackPostMetadata, TweetMetadata, WikipediaMetadata } from "../../resource/v1/resource_pb";
+import type { BookMetadata, GenericMetadata, MovieMetadata, SpotifyTrackMetadata, SteamGameMetadata, SubstackPostMetadata, TweetMetadata, WikipediaMetadata } from "../../resource/v1/resource_pb";
 
 /**
  * Describes the file atom/v1/atom.proto.
@@ -81,6 +81,12 @@ export declare type Resource = Message<"atom.v1.Resource"> & {
      */
     value: SubstackPostMetadata;
     case: "substackPost";
+  } | {
+    /**
+     * @generated from field: resource.v1.GenericMetadata generic = 12;
+     */
+    value: GenericMetadata;
+    case: "generic";
   } | { case: undefined; value?: undefined };
 
   /**

@@ -28,7 +28,7 @@
   const hasThumbInCard = $derived(
     view
       ? view.sublayout === "media" && !!view.coverUrl
-      : !!(atom.resource && !atom.resource.fetched && atom.resource.source !== "x" && atom.resource.source !== "substack")
+      : !!(atom.resource && !atom.resource.fetched && atom.resource.source !== "x" && atom.resource.source !== "substack" && atom.resource.source !== "generic")
   );
 
   let playing = $state(false);
@@ -89,7 +89,7 @@
       <span class="track-title loading-text">Loading…</span>
     {/if}
 
-    {#if view?.sublayout === "article" && view.bodyText}
+    {#if view?.sublayout === "article" && view.bodyText && layout !== "compact"}
       <span class="body-text">{view.bodyText}</span>
     {/if}
 
@@ -190,7 +190,8 @@
       onclick={(e) => e.stopPropagation()}
     >
       <img
-        src="/logos/{view.source}.svg"
+        src={view.logoUrl ?? `/logos/${view.source}.svg`}
+        class:favicon={!!view.logoUrl}
         alt={SOURCE_LABEL[view.source]}
         width="20"
         height="20"
@@ -292,6 +293,15 @@
     grid-row: 1 / 3;
     align-self: center;
     margin-top: 0;
+  }
+
+  /* Tweet/article meta is single-column wrapping text; the two-column inner
+     grid above is only needed for the Spotify play button. Override to a flex
+     column so the title fills the full card width instead of an auto track. */
+  .card-flow > .meta.meta-wrap {
+    display: flex;
+    align-items: flex-start;
+    grid-column: 1 / -1;
   }
 
   .card-flow > .text,
@@ -492,6 +502,12 @@
 
   .source-link img {
     display: block;
+  }
+
+  /* Fetched favicons are colored raster; desaturate so they read mono like the
+     brand logos. */
+  .source-link img.favicon {
+    filter: grayscale(1);
   }
 
   /* ── Text ── */

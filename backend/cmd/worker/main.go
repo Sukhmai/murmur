@@ -61,7 +61,8 @@ func main() {
 		WithFetcher(resource.SourceX, resource.NewXFetcher()).
 		WithFetcher(resource.SourceWikipedia, resource.NewWikipediaFetcher()).
 		WithFetcher(resource.SourceSteam, resource.NewSteamFetcher()).
-		WithFetcher(resource.SourceSubstack, resource.NewSubstackFetcher())
+		WithFetcher(resource.SourceSubstack, resource.NewSubstackFetcher()).
+		WithFetcher(resource.SourceGeneric, resource.NewGenericFetcher())
 
 	slog.Info("resource worker starting")
 	if err := worker.Run(ctx); err != nil {

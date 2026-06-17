@@ -403,6 +403,7 @@ type WikipediaMetadata struct {
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`                       // short description blurb
 	WikipediaUrl  string                 `protobuf:"bytes,4,opt,name=wikipedia_url,json=wikipediaUrl,proto3" json:"wikipedia_url,omitempty"` // canonical desktop URL
+	Extract       string                 `protobuf:"bytes,5,opt,name=extract,proto3" json:"extract,omitempty"`                               // intro paragraph (plain text) shown as article body
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -461,6 +462,13 @@ func (x *WikipediaMetadata) GetDescription() string {
 func (x *WikipediaMetadata) GetWikipediaUrl() string {
 	if x != nil {
 		return x.WikipediaUrl
+	}
+	return ""
+}
+
+func (x *WikipediaMetadata) GetExtract() string {
+	if x != nil {
+		return x.Extract
 	}
 	return ""
 }
@@ -561,6 +569,120 @@ func (x *SubstackPostMetadata) GetBodyText() string {
 	return ""
 }
 
+// GenericMetadata is stored in the resource.metadata JSONB column when
+// source = "generic" and fetched = true — i.e. for any URL we don't have a
+// dedicated source for. Content is scraped best-effort from the page's
+// OpenGraph / standard meta tags; every field degrades to empty rather than
+// failing. is_article is set when og:type == "article", and body_text holds the
+// full readable article body (extracted via readability) only in that case.
+type GenericMetadata struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`                                 // canonical/og:url, falls back to the fetched url
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`                             // og:title || <title>
+	Description   string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`                 // og:description || meta[name=description]
+	ImageUrl      string                 `protobuf:"bytes,4,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`       // og:image; "" when the page has no hero image
+	FaviconUrl    string                 `protobuf:"bytes,5,opt,name=favicon_url,json=faviconUrl,proto3" json:"favicon_url,omitempty"` // resolved favicon (brand mark + cover fallback)
+	SiteName      string                 `protobuf:"bytes,6,opt,name=site_name,json=siteName,proto3" json:"site_name,omitempty"`       // og:site_name || hostname
+	Author        string                 `protobuf:"bytes,7,opt,name=author,proto3" json:"author,omitempty"`                           // article:author (articles only)
+	IsArticle     bool                   `protobuf:"varint,8,opt,name=is_article,json=isArticle,proto3" json:"is_article,omitempty"`   // og:type == "article"
+	BodyText      string                 `protobuf:"bytes,9,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"`       // full readable body as plain text (articles only)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GenericMetadata) Reset() {
+	*x = GenericMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GenericMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GenericMetadata) ProtoMessage() {}
+
+func (x *GenericMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GenericMetadata.ProtoReflect.Descriptor instead.
+func (*GenericMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GenericMetadata) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *GenericMetadata) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *GenericMetadata) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *GenericMetadata) GetImageUrl() string {
+	if x != nil {
+		return x.ImageUrl
+	}
+	return ""
+}
+
+func (x *GenericMetadata) GetFaviconUrl() string {
+	if x != nil {
+		return x.FaviconUrl
+	}
+	return ""
+}
+
+func (x *GenericMetadata) GetSiteName() string {
+	if x != nil {
+		return x.SiteName
+	}
+	return ""
+}
+
+func (x *GenericMetadata) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *GenericMetadata) GetIsArticle() bool {
+	if x != nil {
+		return x.IsArticle
+	}
+	return false
+}
+
+func (x *GenericMetadata) GetBodyText() string {
+	if x != nil {
+		return x.BodyText
+	}
+	return ""
+}
+
 // SteamGameMetadata is stored in the resource.metadata JSONB column when
 // source = "steam" and fetched = true. Content comes from the Steam Store API
 // (store.steampowered.com/api/appdetails) — no API key required.
@@ -579,7 +701,7 @@ type SteamGameMetadata struct {
 
 func (x *SteamGameMetadata) Reset() {
 	*x = SteamGameMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[6]
+	mi := &file_resource_v1_resource_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -591,7 +713,7 @@ func (x *SteamGameMetadata) String() string {
 func (*SteamGameMetadata) ProtoMessage() {}
 
 func (x *SteamGameMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[6]
+	mi := &file_resource_v1_resource_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -604,7 +726,7 @@ func (x *SteamGameMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SteamGameMetadata.ProtoReflect.Descriptor instead.
 func (*SteamGameMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{6}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SteamGameMetadata) GetCoverUrl() string {
@@ -695,12 +817,13 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1f\n" +
 	"\vauthor_name\x18\x03 \x01(\tR\n" +
 	"authorName\x12\x16\n" +
-	"\x06handle\x18\x04 \x01(\tR\x06handle\"\x95\x01\n" +
+	"\x06handle\x18\x04 \x01(\tR\x06handle\"\xaf\x01\n" +
 	"\x11WikipediaMetadata\x12#\n" +
 	"\rthumbnail_url\x18\x01 \x01(\tR\fthumbnailUrl\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12#\n" +
-	"\rwikipedia_url\x18\x04 \x01(\tR\fwikipediaUrl\"\xf3\x01\n" +
+	"\rwikipedia_url\x18\x04 \x01(\tR\fwikipediaUrl\x12\x18\n" +
+	"\aextract\x18\x05 \x01(\tR\aextract\"\xf3\x01\n" +
 	"\x14SubstackPostMetadata\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x1f\n" +
 	"\vauthor_name\x18\x02 \x01(\tR\n" +
@@ -709,7 +832,19 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\tcover_url\x18\x04 \x01(\tR\bcoverUrl\x12#\n" +
 	"\rcanonical_url\x18\x05 \x01(\tR\fcanonicalUrl\x12\x1a\n" +
 	"\bsubtitle\x18\x06 \x01(\tR\bsubtitle\x12\x1b\n" +
-	"\tbody_text\x18\a \x01(\tR\bbodyText\"\xd9\x01\n" +
+	"\tbody_text\x18\a \x01(\tR\bbodyText\"\x8a\x02\n" +
+	"\x0fGenericMetadata\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1b\n" +
+	"\timage_url\x18\x04 \x01(\tR\bimageUrl\x12\x1f\n" +
+	"\vfavicon_url\x18\x05 \x01(\tR\n" +
+	"faviconUrl\x12\x1b\n" +
+	"\tsite_name\x18\x06 \x01(\tR\bsiteName\x12\x16\n" +
+	"\x06author\x18\a \x01(\tR\x06author\x12\x1d\n" +
+	"\n" +
+	"is_article\x18\b \x01(\bR\tisArticle\x12\x1b\n" +
+	"\tbody_text\x18\t \x01(\tR\bbodyText\"\xd9\x01\n" +
 	"\x11SteamGameMetadata\x12\x1b\n" +
 	"\tcover_url\x18\x01 \x01(\tR\bcoverUrl\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1c\n" +
@@ -731,7 +866,7 @@ func file_resource_v1_resource_proto_rawDescGZIP() []byte {
 	return file_resource_v1_resource_proto_rawDescData
 }
 
-var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_resource_v1_resource_proto_goTypes = []any{
 	(*SpotifyTrackMetadata)(nil), // 0: resource.v1.SpotifyTrackMetadata
 	(*MovieMetadata)(nil),        // 1: resource.v1.MovieMetadata
@@ -739,7 +874,8 @@ var file_resource_v1_resource_proto_goTypes = []any{
 	(*TweetMetadata)(nil),        // 3: resource.v1.TweetMetadata
 	(*WikipediaMetadata)(nil),    // 4: resource.v1.WikipediaMetadata
 	(*SubstackPostMetadata)(nil), // 5: resource.v1.SubstackPostMetadata
-	(*SteamGameMetadata)(nil),    // 6: resource.v1.SteamGameMetadata
+	(*GenericMetadata)(nil),      // 6: resource.v1.GenericMetadata
+	(*SteamGameMetadata)(nil),    // 7: resource.v1.SteamGameMetadata
 }
 var file_resource_v1_resource_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -760,7 +896,7 @@ func file_resource_v1_resource_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_resource_v1_resource_proto_rawDesc), len(file_resource_v1_resource_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

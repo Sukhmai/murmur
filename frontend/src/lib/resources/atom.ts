@@ -10,9 +10,9 @@ import type { ResourceSource } from "$lib/resources/preview.js";
 export type TitleSegment = { text: string; url?: string };
 
 // Drives rendering in AtomCard and AtomFullView without per-source checks:
-//   "media"   — cover image + title + subtitle (Spotify, movies, books, games, Wikipedia)
+//   "media"   — cover image + title + subtitle (Spotify, movies, books, games)
 //   "tweet"   — no cover, wrapping text title, author subtitle (X)
-//   "article" — no cover in card, title + author + excerpt; cover in full view (Substack)
+//   "article" — no cover in card, title + subtitle + excerpt; cover in full view (Substack, Wikipedia)
 export type ResourceSublayout = "media" | "tweet" | "article";
 
 export type AtomView = {
@@ -23,6 +23,7 @@ export type AtomView = {
   title: string;
   subtitle: string;
   externalUrl?: string;
+  logoUrl?: string;       // generic only — fetched favicon overrides /logos/{source}.svg
   deezerTrackId?: string; // spotify only
   rating?: number;        // letterboxd only (out of 5)
   bodyText?: string;      // article sublayout — post excerpt shown below title
@@ -51,6 +52,7 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   wikipedia:  "Wikipedia",
   steam:      "Steam",
   substack:   "Substack",
+  generic:    "Link",
 };
 
 export type AtomLayout = "compact" | "stacked" | "landscape" | "tile";
@@ -94,7 +96,7 @@ export function computeTextClamps(
     const remaining = Math.max(2, budget - titleLines - subtitleLines);
 
     let bodyClamp = 0;
-    if (view.sublayout === "article" && view.bodyText) {
+    if (view.sublayout === "article" && view.bodyText && layout !== "compact") {
       bodyClamp = Math.max(2, Math.floor(remaining * 0.6));
     }
     return { userClamp: Math.max(1, remaining - bodyClamp), bodyClamp };
@@ -157,11 +159,13 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   if (meta?.case === "wikipedia") {
     const w = meta.value;
     return {
-      sublayout: "media",
+      sublayout: "article",
+      coverInFull: true,
       source: "wikipedia",
       coverUrl: w.thumbnailUrl || undefined,
       title: w.title,
       subtitle: w.description,
+      bodyText: w.extract || undefined,
       externalUrl: w.wikipediaUrl || undefined,
     };
   }
@@ -189,6 +193,23 @@ export function resolveAtomView(atom: Atom): AtomView | null {
       subtitle: s.authorName,
       bodyText: s.bodyText || undefined,
       externalUrl: s.canonicalUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "generic") {
+    const g = meta.value;
+    return {
+      sublayout: g.isArticle ? "article" : "media",
+      coverInFull: g.isArticle ? true : undefined,
+      source: "generic",
+      // Favicon falls back as a media thumbnail, but never as an article hero
+      // (a blown-up favicon looks bad full-width); the corner mark uses it instead.
+      coverUrl: g.isArticle ? (g.imageUrl || undefined) : (g.imageUrl || g.faviconUrl || undefined),
+      title: g.title || g.siteName,
+      subtitle: g.isArticle ? (g.author || g.siteName) : g.siteName,
+      bodyText: g.bodyText || g.description || undefined,
+      logoUrl: g.faviconUrl || undefined,
+      externalUrl: g.url || undefined,
     };
   }
 

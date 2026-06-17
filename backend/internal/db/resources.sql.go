@@ -30,6 +30,42 @@ func (q *Queries) GetResourceByID(ctx context.Context, id pgtype.UUID) (*Resourc
 	return &i, err
 }
 
+const listGenericHostCounts = `-- name: ListGenericHostCounts :many
+SELECT substring(url FROM '^https?://([^/]+)') AS host, COUNT(*) AS n
+FROM resources
+WHERE source = 'generic'
+GROUP BY host
+ORDER BY n DESC
+`
+
+type ListGenericHostCountsRow struct {
+	Host pgtype.Bits
+	N    int64
+}
+
+// Ranks the hosts behind generic (unrecognised) URLs so we can periodically see
+// which domains are worth a dedicated fetcher. Counts distinct stored URLs per
+// host (resources are deduped by URL), which is a fine popularity proxy.
+func (q *Queries) ListGenericHostCounts(ctx context.Context) ([]*ListGenericHostCountsRow, error) {
+	rows, err := q.db.Query(ctx, listGenericHostCounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*ListGenericHostCountsRow
+	for rows.Next() {
+		var i ListGenericHostCountsRow
+		if err := rows.Scan(&i.Host, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, &i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateResourceMetadata = `-- name: UpdateResourceMetadata :one
 UPDATE resources
 SET metadata = $2, fetched_at = NOW()

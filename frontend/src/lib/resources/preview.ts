@@ -13,6 +13,7 @@ import {
   WikipediaMetadataSchema,
   SteamGameMetadataSchema,
   SubstackPostMetadataSchema,
+  GenericMetadataSchema,
 } from "$lib/gen/resource/v1/resource_pb.js";
 
 // Each arm carries exactly the fields its source needs — no optional bleed-over
@@ -23,9 +24,10 @@ export type NormalizedPreview =
   | { source: "letterboxd"; coverUrl: string; title: string; releaseYear: number; director: string, letterboxdUrl: string }
   | { source: "goodreads";  coverUrl: string; title: string; author: string; publicationYear: number, goodreadsUrl: string }
   | { source: "x";          tweetUrl: string; text: string; authorName: string; handle: string }
-  | { source: "wikipedia";  coverUrl: string; title: string; description: string; wikipediaUrl: string }
+  | { source: "wikipedia";  coverUrl: string; title: string; description: string; extract: string; wikipediaUrl: string }
   | { source: "steam";      coverUrl: string; title: string; developer: string; releaseYear: number; steamUrl: string }
-  | { source: "substack";   coverUrl: string; title: string; authorName: string; publicationName: string; canonicalUrl: string; bodyText: string };
+  | { source: "substack";   coverUrl: string; title: string; authorName: string; publicationName: string; canonicalUrl: string; bodyText: string }
+  | { source: "generic";    coverUrl: string; title: string; description: string; siteName: string; faviconUrl: string; isArticle: boolean; url: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -47,6 +49,9 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "wikipedia",  re: /https?:\/\/[a-z-]+\.wikipedia\.org\/wiki\/[^\s]+/ },
   { source: "steam",      re: /https?:\/\/(?:store\.steampowered\.com\/app\/\d+[^\s]*|s\.team\/[^\s]+)/ },
   { source: "substack",   re: /https?:\/\/(?:[\w-]+\.substack\.com\/p\/|open\.substack\.com\/pub\/[\w-]+\/p\/)[^\s]+/ },
+  // Catch-all: any URL not matched above becomes a generic resource. MUST stay
+  // last so the specific patterns win.
+  { source: "generic",    re: /https?:\/\/[^\s]+/ },
 ];
 
 export function detectSource(url: string): ResourceSource | null {
@@ -189,6 +194,7 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         thumbnailUrl: p.coverUrl,
         title: p.title,
         description: p.description,
+        extract: p.extract,
         wikipediaUrl: p.wikipediaUrl,
       }),
     };
@@ -215,6 +221,21 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         coverUrl: p.coverUrl,
         canonicalUrl: p.canonicalUrl,
         bodyText: p.bodyText,
+      }),
+    };
+  }
+  if (p.source === "generic") {
+    return {
+      case: "generic" as const,
+      value: create(GenericMetadataSchema, {
+        url: p.url,
+        title: p.title,
+        description: p.description,
+        imageUrl: p.coverUrl,
+        faviconUrl: p.faviconUrl,
+        siteName: p.siteName,
+        isArticle: p.isArticle,
+        // author/bodyText are filled by the worker's authoritative fetch.
       }),
     };
   }

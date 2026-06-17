@@ -7,6 +7,13 @@ import type { ResourceSource } from "$lib/resources/preview.js";
 // route to the right handler without re-detecting the source. To add a new
 // server-side source, implement a handler and add it to HANDLERS.
 
+// Wikimedia's User-Agent policy requires an honest, identifying UA with contact
+// info — anonymous or generic UAs are rejected with HTTP 403. Kept in sync with
+// the backend's identifyingUA (backend/internal/resource/useragents.go).
+// https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
+const WIKIPEDIA_USER_AGENT =
+  "TakeBot/0.1 (https://github.com/sukhmai/take; sukhmai.kapur@gmail.com)";
+
 type Handler = (url: string, fetch: typeof globalThis.fetch) => Promise<Response>;
 
 const HANDLERS: Record<string, Handler> = {
@@ -15,6 +22,7 @@ const HANDLERS: Record<string, Handler> = {
   wikipedia: handleWikipedia,
   steam: handleSteam,
   substack: handleSubstack,
+  generic: handleGeneric,
 };
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
@@ -144,7 +152,9 @@ async function handleWikipedia(
   if (!lang || !title) error(422, "could not parse wikipedia url");
 
   const apiUrl = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
-  const res = await fetch(apiUrl, { headers: { Accept: "application/json" } });
+  const res = await fetch(apiUrl, {
+    headers: { Accept: "application/json", "User-Agent": WIKIPEDIA_USER_AGENT },
+  });
   if (!res.ok) error(502, "wikipedia API request failed");
 
   const data = await res.json();
@@ -154,6 +164,7 @@ async function handleWikipedia(
     coverUrl: data.thumbnail?.source ?? "",
     title: data.title ?? "",
     description: data.description ?? "",
+    extract: data.extract ?? "",
     wikipediaUrl: data.content_urls?.desktop?.page ?? target,
   });
 }
@@ -305,4 +316,115 @@ function parseSubstackUrl(target: string): { subdomain: string; slug: string } {
   } catch {
     return { subdomain: "", slug: "" };
   }
+}
+
+// handleGeneric is the catch-all preview for any URL without a dedicated source.
+// It does a fast OpenGraph/meta scrape (cover + title + description + site +
+// favicon + article flag) for a snappy optimistic card; the worker's
+// authoritative fetch supplies the full article body later. It never errors —
+// an empty or blocked fetch still yields a minimal card from the URL alone.
+async function handleGeneric(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const UA =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+  let html = "";
+  let finalUrl = target;
+  try {
+    const res = await fetch(target, {
+      headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml" },
+      redirect: "follow",
+    });
+    finalUrl = res.url || target;
+    if (res.ok) html = await res.text();
+  } catch {
+    // fall through with empty html → minimal card from the URL
+  }
+
+  const base = safeUrl(finalUrl);
+  const meta = parseMetaTags(html);
+  const coverRaw = meta["og:image"] || meta["twitter:image"] || "";
+
+  return json({
+    source: "generic",
+    coverUrl: coverRaw ? resolveUrl(base, coverRaw) : "",
+    title: meta["og:title"] || meta["twitter:title"] || extractTitle(html) || "",
+    description:
+      meta["og:description"] || meta["twitter:description"] || meta["description"] || "",
+    siteName: meta["og:site_name"] || (base ? prettyHost(base.hostname) : ""),
+    faviconUrl: extractFavicon(html, base),
+    isArticle: (meta["og:type"] || "").toLowerCase() === "article",
+    url: meta["og:url"] || finalUrl,
+  });
+}
+
+// prettyHost prettifies a hostname when og:site_name is absent —
+// "www.jacobin.com" → "Jacobin". Strips a leading "www." and the TLD, then
+// capitalises. Mirrors the backend's prettyHostName.
+function prettyHost(host: string): string {
+  host = host.replace(/^www\./i, "").toLowerCase();
+  const labels = host.split(".");
+  const name = labels.length >= 2 ? labels[labels.length - 2] : host;
+  return name ? name.charAt(0).toUpperCase() + name.slice(1) : host;
+}
+
+function safeUrl(u: string): URL | null {
+  try {
+    return new URL(u);
+  } catch {
+    return null;
+  }
+}
+
+function resolveUrl(base: URL | null, ref: string): string {
+  try {
+    return new URL(ref, base ?? undefined).toString();
+  } catch {
+    return ref;
+  }
+}
+
+// parseMetaTags collects <meta> property/name → content pairs, keyed lowercase;
+// first occurrence wins. Content values are entity-decoded.
+function parseMetaTags(html: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    const key = (metaAttr(tag, "property") || metaAttr(tag, "name")).toLowerCase();
+    if (!key) continue;
+    const content = metaAttr(tag, "content");
+    if (!content) continue;
+    if (!(key in out)) out[key] = decodeEntities(content);
+  }
+  return out;
+}
+
+// metaAttr extracts a quoted HTML attribute value. name is always a fixed
+// literal at the call sites, so building the RegExp from it is safe.
+function metaAttr(tag: string, name: string): string {
+  const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i"));
+  return m ? m[2] ?? m[3] ?? "" : "";
+}
+
+function extractTitle(html: string): string {
+  const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  return m ? decodeEntities(m[1].trim()) : "";
+}
+
+function extractFavicon(html: string, base: URL | null): string {
+  for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
+    if (!/icon/i.test(metaAttr(tag, "rel"))) continue;
+    const href = metaAttr(tag, "href");
+    if (href) return resolveUrl(base, href);
+  }
+  return base ? `${base.protocol}//${base.host}/favicon.ico` : "";
+}
+
+function decodeEntities(s: string): string {
+  const MAP: Record<string, string> = {
+    "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " ",
+  };
+  return s.replace(/&(?:amp|lt|gt|quot|#39|apos|nbsp);/g, (m) => MAP[m] ?? m);
 }
