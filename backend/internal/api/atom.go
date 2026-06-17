@@ -278,7 +278,7 @@ func resourceToProto(id, url, source string, fetched bool, metadata []byte) *ato
 	}
 	switch resource.Source(source) {
 	case resource.SourceSpotify:
-		var m resourcev1.SpotifyTrackMetadata
+		var m resourcev1.MusicTrackMetadata
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
 			r.Metadata = &atomv1.Resource_SpotifyTrack{SpotifyTrack: &m}
 		}
@@ -311,6 +311,41 @@ func resourceToProto(id, url, source string, fetched bool, metadata []byte) *ato
 		var m resourcev1.SubstackPostMetadata
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
 			r.Metadata = &atomv1.Resource_SubstackPost{SubstackPost: &m}
+		}
+	case resource.SourceYouTube:
+		var m resourcev1.YouTubeVideoMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_YoutubeVideo{YoutubeVideo: &m}
+		}
+	// case resource.SourceAppleMusic:
+	// 	var m resourcev1.MusicTrackMetadata
+	// 	if err := protojson.Unmarshal(metadata, &m); err == nil {
+	// 		r.Metadata = &atomv1.Resource_AppleMusicTrack{AppleMusicTrack: &m}
+	// 	}
+	case resource.SourceIMDB:
+		var m resourcev1.MovieMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_ImdbMovie{ImdbMovie: &m}
+		}
+	case resource.SourceReddit:
+		var m resourcev1.RedditPostMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_RedditPost{RedditPost: &m}
+		}
+	case resource.SourceTikTok:
+		var m resourcev1.TikTokVideoMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_TiktokVideo{TiktokVideo: &m}
+		}
+	case resource.SourceMyAnimeList:
+		var m resourcev1.AnimeMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_MalAnime{MalAnime: &m}
+		}
+	case resource.SourceAniList:
+		var m resourcev1.AnimeMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_AnilistAnime{AnilistAnime: &m}
 		}
 	case resource.SourceGeneric:
 		var m resourcev1.GenericMetadata

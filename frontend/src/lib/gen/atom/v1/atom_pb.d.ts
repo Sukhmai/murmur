@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { BookMetadata, GenericMetadata, MovieMetadata, SpotifyTrackMetadata, SteamGameMetadata, SubstackPostMetadata, TweetMetadata, WikipediaMetadata } from "../../resource/v1/resource_pb";
+import type { AnimeMetadata, BookMetadata, GenericMetadata, MovieMetadata, MusicTrackMetadata, RedditPostMetadata, SteamGameMetadata, SubstackPostMetadata, TikTokVideoMetadata, TweetMetadata, WikipediaMetadata, YouTubeVideoMetadata } from "../../resource/v1/resource_pb";
 
 /**
  * Describes the file atom/v1/atom.proto.
@@ -41,9 +41,9 @@ export declare type Resource = Message<"atom.v1.Resource"> & {
    */
   metadata: {
     /**
-     * @generated from field: resource.v1.SpotifyTrackMetadata spotify_track = 4;
+     * @generated from field: resource.v1.MusicTrackMetadata spotify_track = 4;
      */
-    value: SpotifyTrackMetadata;
+    value: MusicTrackMetadata;
     case: "spotifyTrack";
   } | {
     /**
@@ -87,6 +87,48 @@ export declare type Resource = Message<"atom.v1.Resource"> & {
      */
     value: GenericMetadata;
     case: "generic";
+  } | {
+    /**
+     * @generated from field: resource.v1.YouTubeVideoMetadata youtube_video = 13;
+     */
+    value: YouTubeVideoMetadata;
+    case: "youtubeVideo";
+  } | {
+    /**
+     * @generated from field: resource.v1.MusicTrackMetadata apple_music_track = 14;
+     */
+    value: MusicTrackMetadata;
+    case: "appleMusicTrack";
+  } | {
+    /**
+     * @generated from field: resource.v1.MovieMetadata imdb_movie = 15;
+     */
+    value: MovieMetadata;
+    case: "imdbMovie";
+  } | {
+    /**
+     * @generated from field: resource.v1.RedditPostMetadata reddit_post = 16;
+     */
+    value: RedditPostMetadata;
+    case: "redditPost";
+  } | {
+    /**
+     * @generated from field: resource.v1.TikTokVideoMetadata tiktok_video = 17;
+     */
+    value: TikTokVideoMetadata;
+    case: "tiktokVideo";
+  } | {
+    /**
+     * @generated from field: resource.v1.AnimeMetadata mal_anime = 18;
+     */
+    value: AnimeMetadata;
+    case: "malAnime";
+  } | {
+    /**
+     * @generated from field: resource.v1.AnimeMetadata anilist_anime = 19;
+     */
+    value: AnimeMetadata;
+    case: "anilistAnime";
   } | { case: undefined; value?: undefined };
 
   /**

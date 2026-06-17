@@ -17,12 +17,17 @@ const WIKIPEDIA_USER_AGENT =
 type Handler = (url: string, fetch: typeof globalThis.fetch) => Promise<Response>;
 
 const HANDLERS: Record<string, Handler> = {
-  letterboxd: handleLetterboxd,
-  goodreads: handleGoodreads,
-  wikipedia: handleWikipedia,
-  steam: handleSteam,
-  substack: handleSubstack,
-  generic: handleGeneric,
+  letterboxd:  handleLetterboxd,
+  imdb:        handleIMDB,
+  goodreads:   handleGoodreads,
+  wikipedia:   handleWikipedia,
+  steam:       handleSteam,
+  substack:    handleSubstack,
+  reddit:      handleReddit,
+  apple_music: handleAppleMusic,
+  myanimelist: handleMyAnimeList,
+  anilist:     handleAniList,
+  generic:     handleGeneric,
 };
 
 export const GET: RequestHandler = async ({ url, fetch }) => {
@@ -106,6 +111,78 @@ function parseFilmSlug(filmUrl: string): { title: string; year: string } {
     year = parts.pop()!;
   }
   return { title: parts.join(" "), year };
+}
+
+async function handleIMDB(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const TMDB = "https://api.themoviedb.org/3";
+  const IMG = "https://image.tmdb.org/t/p/w500";
+
+  const token = env.TMDB_ACCESS_TOKEN;
+  if (!token) error(500, "TMDB not configured");
+  const auth = {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+  };
+
+  const imdbId = (target.match(/\/title\/(tt\d+)/) ?? [])[1];
+  if (!imdbId) error(422, "could not parse IMDB id from url");
+
+  // Try TMDB /find first; fall back to title search if it returns nothing.
+  let tmdbId: string | null = null;
+  const fres = await fetch(`${TMDB}/find/${imdbId}?external_source=imdb_id`, auth);
+  if (fres.ok) {
+    const found = await fres.json();
+    tmdbId = found?.movie_results?.[0]?.id?.toString() ?? null;
+  }
+
+  if (!tmdbId) {
+    // Scrape the IMDB page title for a fallback title/year search.
+    try {
+      const pres = await fetch(target, {
+        headers: { "Accept-Language": "en-US,en;q=0.9" },
+      });
+      if (pres.ok) {
+        const html = await pres.text();
+        const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+        if (titleMatch) {
+          let raw = titleMatch[1].replace(/ - IMDb.*/, "").trim();
+          const yearMatch = raw.match(/\((\d{4})\)/);
+          const year = yearMatch?.[1] ?? "";
+          raw = raw.replace(/\(\d{4}\)/, "").trim();
+          const sres = await fetch(
+            `${TMDB}/search/movie?query=${encodeURIComponent(raw)}` + (year ? `&year=${year}` : ""),
+            auth
+          );
+          if (sres.ok) {
+            tmdbId = (await sres.json())?.results?.[0]?.id?.toString() ?? null;
+          }
+        }
+      }
+    } catch {
+      // ignore scrape failures
+    }
+  }
+
+  if (!tmdbId) error(404, "movie not found");
+
+  const dres = await fetch(`${TMDB}/movie/${tmdbId}?append_to_response=credits`, auth);
+  if (!dres.ok) error(502, "tmdb details failed");
+  const movie = await dres.json();
+
+  const director =
+    movie.credits?.crew?.find((c: { job: string }) => c.job === "Director")?.name ?? "";
+  const releaseYear = Number((movie.release_date ?? "").slice(0, 4)) || 0;
+
+  return json({
+    source: "imdb",
+    coverUrl: movie.poster_path ? IMG + movie.poster_path : "",
+    title: movie.title ?? "",
+    releaseYear,
+    director,
+    imdbUrl: imdbId ? `https://www.imdb.com/title/${imdbId}/` : target,
+  });
 }
 
 // handleGoodreads fetches a fast book preview from Open Library (no API key needed).
@@ -316,6 +393,230 @@ function parseSubstackUrl(target: string): { subdomain: string; slug: string } {
   } catch {
     return { subdomain: "", slug: "" };
   }
+}
+
+// handleAppleMusic fetches track metadata from the MusicKit catalog API.
+// A short-lived developer token is generated per-request from env credentials.
+async function handleAppleMusic(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const keyId = env.APPLE_MUSIC_KEY_ID;
+  const teamId = env.APPLE_MUSIC_TEAM_ID;
+  const privateKey = env.APPLE_MUSIC_PRIVATE_KEY;
+  if (!keyId || !teamId || !privateKey) error(500, "Apple Music credentials not configured");
+
+  const token = await generateAppleMusicToken(teamId, keyId, privateKey);
+  const { storefront, songId } = parseAppleMusicUrl(target);
+  if (!storefront || !songId) error(422, "could not parse Apple Music song URL");
+
+  const res = await fetch(
+    `https://api.music.apple.com/v1/catalog/${storefront}/songs/${songId}`,
+    { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }
+  );
+  if (!res.ok) error(502, `MusicKit catalog returned ${res.status}`);
+
+  const body = await res.json();
+  const attr = body?.data?.[0]?.attributes;
+  if (!attr) error(404, "song not found in MusicKit response");
+
+  const coverUrl = (attr.artwork?.url ?? "").replace("{w}", "500").replace("{h}", "500");
+  return json({
+    source: "apple_music",
+    coverUrl,
+    title: attr.name ?? "",
+    artist: attr.artistName ?? "",
+  });
+}
+
+function parseAppleMusicUrl(url: string): { storefront: string; songId: string } {
+  // https://music.apple.com/us/song/cruel-summer/1468058171
+  const m = url.match(/music\.apple\.com\/([a-z]{2})\/song\/[^/]+\/(\d+)/);
+  return { storefront: m?.[1] ?? "", songId: m?.[2] ?? "" };
+}
+
+// generateAppleMusicToken produces an ES256 JWT for the MusicKit API using
+// Node.js built-in crypto — no npm package needed.
+async function generateAppleMusicToken(
+  teamId: string,
+  keyId: string,
+  privateKeyPem: string
+): Promise<string> {
+  const { createPrivateKey, createSign } = await import("node:crypto");
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: "ES256", kid: keyId }));
+  const claims = b64url(JSON.stringify({ iss: teamId, iat: now, exp: now + 43200 }));
+  const signingInput = `${header}.${claims}`;
+  const key = createPrivateKey(privateKeyPem);
+  const sig = createSign("SHA256").update(signingInput).sign({ key, dsaEncoding: "ieee-p1363" });
+  return `${signingInput}.${sig.toString("base64url")}`;
+}
+
+function b64url(s: string): string {
+  return Buffer.from(s).toString("base64url");
+}
+
+// handleReddit fetches a Reddit post via the public JSON API.
+// Keyed on the post ID only — slugs, query strings, and subdomains are ignored.
+async function handleReddit(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const UA =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+  const sentinels = new Set(["self", "default", "nsfw", "spoiler", ""]);
+
+  // Extract the base-36 post ID from both reddit.com and redd.it URLs.
+  const m = target.match(/(?:\/comments\/|redd\.it\/)([a-z0-9]+)/i);
+  if (!m) error(422, "could not parse post id from reddit url");
+  const postId = m[1];
+
+  const apiUrl = `https://www.reddit.com/comments/${postId}.json`;
+
+  const res = await fetch(apiUrl, {
+    headers: {
+      "User-Agent": UA,
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+    },
+  });
+  if (!res.ok) error(502, `reddit api returned ${res.status}`);
+
+  const data = await res.json();
+  const post = data?.[0]?.data?.children?.[0]?.data;
+  if (!post) error(404, "post not found");
+
+  // Prefer the high-res preview image; Reddit HTML-encodes the URL.
+  let coverUrl = "";
+  const previewUrl = post.preview?.images?.[0]?.source?.url;
+  if (previewUrl) {
+    coverUrl = previewUrl.replace(/&amp;/g, "&");
+  } else if (post.thumbnail && !sentinels.has(post.thumbnail)) {
+    coverUrl = post.thumbnail;
+  }
+
+  return json({
+    source: "reddit",
+    coverUrl,
+    title: post.title ?? "",
+    author: post.author ?? "",
+    subreddit: post.subreddit ?? "",
+    bodyText: post.selftext ?? "",
+    redditUrl: "https://www.reddit.com" + (post.permalink ?? ""),
+  });
+}
+
+// handleMyAnimeList fetches a fast anime/manga preview from the Jikan v4 public
+// API (api.jikan.moe) — no API key required.
+async function handleMyAnimeList(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const animeMatch = target.match(/\/anime\/(\d+)/);
+  const mangaMatch = target.match(/\/manga\/(\d+)/);
+
+  if (animeMatch) {
+    const id = animeMatch[1];
+    const res = await fetch(`https://api.jikan.moe/v4/anime/${id}`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) error(502, "Jikan API request failed");
+    const body = await res.json();
+    const d = body?.data;
+    if (!d) error(404, "anime not found");
+    return json({
+      source: "myanimelist",
+      coverUrl: d.images?.jpg?.large_image_url ?? "",
+      title: d.title ?? "",
+      releaseYear: d.aired?.prop?.from?.year ?? 0,
+      studio: d.studios?.[0]?.name ?? "",
+      episodeCount: d.episodes ?? 0,
+      sourceUrl: d.url ?? target,
+    });
+  }
+
+  if (mangaMatch) {
+    const id = mangaMatch[1];
+    const res = await fetch(`https://api.jikan.moe/v4/manga/${id}`, {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) error(502, "Jikan API request failed");
+    const body = await res.json();
+    const d = body?.data;
+    if (!d) error(404, "manga not found");
+    return json({
+      source: "myanimelist",
+      coverUrl: d.images?.jpg?.large_image_url ?? "",
+      title: d.title ?? "",
+      releaseYear: d.published?.prop?.from?.year ?? 0,
+      studio: d.serializations?.[0]?.name ?? "",
+      episodeCount: d.chapters ?? 0,
+      sourceUrl: d.url ?? target,
+    });
+  }
+
+  error(422, "could not parse MyAnimeList ID from url");
+}
+
+// handleAniList fetches a fast anime/manga preview from the AniList GraphQL
+// API (graphql.anilist.co) — no API key required.
+async function handleAniList(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const animeMatch = target.match(/\/anime\/(\d+)/);
+  const mangaMatch = target.match(/\/manga\/(\d+)/);
+
+  let id: number;
+  let type: string;
+  if (animeMatch) {
+    id = parseInt(animeMatch[1], 10);
+    type = "ANIME";
+  } else if (mangaMatch) {
+    id = parseInt(mangaMatch[1], 10);
+    type = "MANGA";
+  } else {
+    error(422, "could not parse AniList ID from url");
+  }
+
+  const query = `
+    query ($id: Int, $type: MediaType) {
+      Media(id: $id, type: $type) {
+        title { english romaji }
+        coverImage { large }
+        startDate { year }
+        studios(isMain: true) { nodes { name } }
+        episodes
+        chapters
+        siteUrl
+      }
+    }`;
+
+  const res = await fetch("https://graphql.anilist.co", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query, variables: { id, type } }),
+  });
+  if (!res.ok) error(502, "AniList API request failed");
+
+  const body = await res.json();
+  const m = body?.data?.Media;
+  if (!m) error(404, "anime/manga not found on AniList");
+
+  const title = m.title?.english || m.title?.romaji || "";
+  const studio = m.studios?.nodes?.[0]?.name ?? "";
+  const episodeCount = m.episodes ?? m.chapters ?? 0;
+
+  return json({
+    source: "anilist",
+    coverUrl: m.coverImage?.large ?? "",
+    title,
+    releaseYear: m.startDate?.year ?? 0,
+    studio,
+    episodeCount,
+    sourceUrl: m.siteUrl ?? target,
+  });
 }
 
 // handleGeneric is the catch-all preview for any URL without a dedicated source.

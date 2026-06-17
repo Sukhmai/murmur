@@ -52,7 +52,14 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   wikipedia:  "Wikipedia",
   steam:      "Steam",
   substack:   "Substack",
-  generic:    "Link",
+  youtube:     "YouTube",
+  apple_music: "Apple Music",
+  imdb:        "IMDb",
+  reddit:      "Reddit",
+  tiktok:      "TikTok",
+  myanimelist: "MyAnimeList",
+  anilist:     "AniList",
+  generic:     "Link",
 };
 
 export type AtomLayout = "compact" | "stacked" | "landscape" | "tile";
@@ -203,6 +210,87 @@ export function resolveAtomView(atom: Atom): AtomView | null {
       subtitle: s.authorName,
       bodyText: s.bodyText || undefined,
       externalUrl: s.canonicalUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "youtubeVideo") {
+    const y = meta.value;
+    return {
+      sublayout: "media",
+      source: "youtube",
+      coverUrl: y.coverUrl,
+      title: y.title,
+      subtitle: y.channelName,
+      externalUrl: y.videoId ? `https://www.youtube.com/watch?v=${y.videoId}` : undefined,
+    };
+  }
+
+  // if (meta?.case === "appleMusicTrack") {
+  //   const a = meta.value;
+  //   return {
+  //     sublayout: "media",
+  //     source: "apple_music",
+  //     coverUrl: a.coverUrl,
+  //     title: a.title,
+  //     subtitle: a.artist,
+  //     externalUrl: atom.resource?.url || undefined,
+  //     deezerTrackId: a.deezerTrackId,
+  //   };
+  // }
+
+  if (meta?.case === "imdbMovie") {
+    const m = meta.value;
+    return {
+      sublayout: "media",
+      source: "imdb",
+      coverUrl: m.posterUrl,
+      title: m.title,
+      subtitle: [m.releaseYear ? String(m.releaseYear) : "", m.director].filter(Boolean).join(" · "),
+      externalUrl: m.imdbUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "redditPost") {
+    const r = meta.value;
+    return {
+      sublayout: "article",
+      coverInFull: true,
+      source: "reddit",
+      coverUrl: r.coverUrl || undefined,
+      title: r.title,
+      subtitle: `u/${r.author} · r/${r.subreddit}`,
+      bodyText: r.bodyText || undefined,
+      externalUrl: r.redditUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "tiktokVideo") {
+    const t = meta.value;
+    return {
+      sublayout: "media",
+      source: "tiktok",
+      coverUrl: t.coverUrl,
+      title: t.title,
+      subtitle: t.creator,
+      externalUrl: t.tiktokUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "malAnime" || meta?.case === "anilistAnime") {
+    const a = meta.value;
+    const source = meta.case === "malAnime" ? "myanimelist" : "anilist";
+    const parts = [
+      a.releaseYear ? String(a.releaseYear) : "",
+      a.studio,
+      a.episodeCount ? `${a.episodeCount} eps` : "",
+    ].filter(Boolean);
+    return {
+      sublayout: "media",
+      source,
+      coverUrl: a.coverUrl,
+      title: a.title,
+      subtitle: parts.join(" · "),
+      externalUrl: a.sourceUrl || undefined,
     };
   }
 

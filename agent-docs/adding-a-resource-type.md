@@ -45,7 +45,20 @@ Gather these up front — they drive almost every step:
 4. **What does the card show?** Cover image + title are standard. What is the
    **subtitle** line (Spotify = artist; movies = "Year · Director"; books =
    "Year · Author")? Any extra UI (a play button, a rating, etc.)?
-5. **The logo asset** — the user must provide a brand SVG (see Step 11).
+5. **Which sublayout?** The three values are defined in `ResourceSublayout`
+   (`frontend/src/lib/resources/atom.ts`):
+   - `"media"` — cover image on the left/top, title + subtitle. Used by
+     Spotify, movies, books, Steam, YouTube. Use this when the source has a
+     strong thumbnail or cover image.
+   - `"tweet"` — no cover; full text wraps as the title, @handle as subtitle.
+     Use only for short-text embeds (tweets).
+   - `"article"` — no cover in the card (cover shown in full view only via
+     `coverInFull: true`), title + subtitle + excerpt body. Use for long-form
+     content (Wikipedia, Substack).
+
+   🛑 ASK THE USER which sublayout this resource should use before writing the
+   card rendering code.
+6. **The logo asset** — the user must provide a brand SVG (see Step 11).
 
 ---
 
@@ -160,19 +173,21 @@ File: `frontend/src/routes/api/preview/+server.ts`
   process also needs the credential** in its env (`$env/dynamic/private`).
 
 ### 10. Card rendering
-File: `frontend/src/lib/components/AtomCard.svelte`
+File: `frontend/src/lib/resources/atom.ts`
 
 Two additions:
 
-1. **Add a case to the `$derived.by` view-model block** mapping `metadata.case`
-   to `{ source, coverUrl, title, subtitle, ...extras }`. Add any extra UI in
-   `metaContent` gated on `view.source` (e.g. a rating span, a play button).
+1. **Add a case to `resolveAtomView`** mapping `meta.case` (the proto oneof
+   field name in camelCase) to an `AtomView` — set `sublayout` (from Q5),
+   `coverUrl`, `title`, `subtitle`, and `externalUrl`. Add source-specific
+   fields to `AtomView` only if they drive unique UI (e.g. `rating` for
+   Letterboxd, `deezerTrackId` for Spotify).
 
 2. **Add an entry to `SOURCE_LABEL`** so the source link gets a proper
    aria-label and alt text. TypeScript will error if you forget this.
 
    ```ts
-   const SOURCE_LABEL: Record<ResourceSource, string> = {
+   export const SOURCE_LABEL: Record<ResourceSource, string> = {
      spotify:    "Spotify",
      letterboxd: "Letterboxd",
      goodreads:  "Goodreads",
@@ -180,7 +195,7 @@ Two additions:
    };
    ```
 
-- 🛑 ASK THE USER from Q4 for the subtitle format and any special card UI.
+- 🛑 ASK THE USER from Q4 for the subtitle format and from Q5 for the sublayout.
 
 ### 11. Logo asset  ⬅ easy to forget
 File: `frontend/static/logos/<source>.svg`

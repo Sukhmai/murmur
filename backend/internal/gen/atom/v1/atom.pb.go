@@ -42,6 +42,13 @@ type Resource struct {
 	//	*Resource_SteamGame
 	//	*Resource_SubstackPost
 	//	*Resource_Generic
+	//	*Resource_YoutubeVideo
+	//	*Resource_AppleMusicTrack
+	//	*Resource_ImdbMovie
+	//	*Resource_RedditPost
+	//	*Resource_TiktokVideo
+	//	*Resource_MalAnime
+	//	*Resource_AnilistAnime
 	Metadata      isResource_Metadata `protobuf_oneof:"metadata"`
 	Fetched       bool                `protobuf:"varint,5,opt,name=fetched,proto3" json:"fetched,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -106,7 +113,7 @@ func (x *Resource) GetMetadata() isResource_Metadata {
 	return nil
 }
 
-func (x *Resource) GetSpotifyTrack() *v1.SpotifyTrackMetadata {
+func (x *Resource) GetSpotifyTrack() *v1.MusicTrackMetadata {
 	if x != nil {
 		if x, ok := x.Metadata.(*Resource_SpotifyTrack); ok {
 			return x.SpotifyTrack
@@ -178,6 +185,69 @@ func (x *Resource) GetGeneric() *v1.GenericMetadata {
 	return nil
 }
 
+func (x *Resource) GetYoutubeVideo() *v1.YouTubeVideoMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_YoutubeVideo); ok {
+			return x.YoutubeVideo
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetAppleMusicTrack() *v1.MusicTrackMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_AppleMusicTrack); ok {
+			return x.AppleMusicTrack
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetImdbMovie() *v1.MovieMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_ImdbMovie); ok {
+			return x.ImdbMovie
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetRedditPost() *v1.RedditPostMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_RedditPost); ok {
+			return x.RedditPost
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetTiktokVideo() *v1.TikTokVideoMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_TiktokVideo); ok {
+			return x.TiktokVideo
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetMalAnime() *v1.AnimeMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_MalAnime); ok {
+			return x.MalAnime
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetAnilistAnime() *v1.AnimeMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_AnilistAnime); ok {
+			return x.AnilistAnime
+		}
+	}
+	return nil
+}
+
 func (x *Resource) GetFetched() bool {
 	if x != nil {
 		return x.Fetched
@@ -190,7 +260,7 @@ type isResource_Metadata interface {
 }
 
 type Resource_SpotifyTrack struct {
-	SpotifyTrack *v1.SpotifyTrackMetadata `protobuf:"bytes,4,opt,name=spotify_track,json=spotifyTrack,proto3,oneof"`
+	SpotifyTrack *v1.MusicTrackMetadata `protobuf:"bytes,4,opt,name=spotify_track,json=spotifyTrack,proto3,oneof"`
 }
 
 type Resource_Movie struct {
@@ -221,6 +291,34 @@ type Resource_Generic struct {
 	Generic *v1.GenericMetadata `protobuf:"bytes,12,opt,name=generic,proto3,oneof"`
 }
 
+type Resource_YoutubeVideo struct {
+	YoutubeVideo *v1.YouTubeVideoMetadata `protobuf:"bytes,13,opt,name=youtube_video,json=youtubeVideo,proto3,oneof"`
+}
+
+type Resource_AppleMusicTrack struct {
+	AppleMusicTrack *v1.MusicTrackMetadata `protobuf:"bytes,14,opt,name=apple_music_track,json=appleMusicTrack,proto3,oneof"`
+}
+
+type Resource_ImdbMovie struct {
+	ImdbMovie *v1.MovieMetadata `protobuf:"bytes,15,opt,name=imdb_movie,json=imdbMovie,proto3,oneof"`
+}
+
+type Resource_RedditPost struct {
+	RedditPost *v1.RedditPostMetadata `protobuf:"bytes,16,opt,name=reddit_post,json=redditPost,proto3,oneof"`
+}
+
+type Resource_TiktokVideo struct {
+	TiktokVideo *v1.TikTokVideoMetadata `protobuf:"bytes,17,opt,name=tiktok_video,json=tiktokVideo,proto3,oneof"`
+}
+
+type Resource_MalAnime struct {
+	MalAnime *v1.AnimeMetadata `protobuf:"bytes,18,opt,name=mal_anime,json=malAnime,proto3,oneof"`
+}
+
+type Resource_AnilistAnime struct {
+	AnilistAnime *v1.AnimeMetadata `protobuf:"bytes,19,opt,name=anilist_anime,json=anilistAnime,proto3,oneof"`
+}
+
 func (*Resource_SpotifyTrack) isResource_Metadata() {}
 
 func (*Resource_Movie) isResource_Metadata() {}
@@ -236,6 +334,20 @@ func (*Resource_SteamGame) isResource_Metadata() {}
 func (*Resource_SubstackPost) isResource_Metadata() {}
 
 func (*Resource_Generic) isResource_Metadata() {}
+
+func (*Resource_YoutubeVideo) isResource_Metadata() {}
+
+func (*Resource_AppleMusicTrack) isResource_Metadata() {}
+
+func (*Resource_ImdbMovie) isResource_Metadata() {}
+
+func (*Resource_RedditPost) isResource_Metadata() {}
+
+func (*Resource_TiktokVideo) isResource_Metadata() {}
+
+func (*Resource_MalAnime) isResource_Metadata() {}
+
+func (*Resource_AnilistAnime) isResource_Metadata() {}
 
 type Atom struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -893,12 +1005,12 @@ var File_atom_v1_atom_proto protoreflect.FileDescriptor
 
 const file_atom_v1_atom_proto_rawDesc = "" +
 	"\n" +
-	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\xd2\x04\n" +
+	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\xaf\b\n" +
 	"\bResource\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x16\n" +
-	"\x06source\x18\x03 \x01(\tR\x06source\x12H\n" +
-	"\rspotify_track\x18\x04 \x01(\v2!.resource.v1.SpotifyTrackMetadataH\x00R\fspotifyTrack\x122\n" +
+	"\x06source\x18\x03 \x01(\tR\x06source\x12F\n" +
+	"\rspotify_track\x18\x04 \x01(\v2\x1f.resource.v1.MusicTrackMetadataH\x00R\fspotifyTrack\x122\n" +
 	"\x05movie\x18\x06 \x01(\v2\x1a.resource.v1.MovieMetadataH\x00R\x05movie\x12/\n" +
 	"\x04book\x18\a \x01(\v2\x19.resource.v1.BookMetadataH\x00R\x04book\x122\n" +
 	"\x05tweet\x18\b \x01(\v2\x1a.resource.v1.TweetMetadataH\x00R\x05tweet\x12>\n" +
@@ -907,7 +1019,16 @@ const file_atom_v1_atom_proto_rawDesc = "" +
 	"steam_game\x18\n" +
 	" \x01(\v2\x1e.resource.v1.SteamGameMetadataH\x00R\tsteamGame\x12H\n" +
 	"\rsubstack_post\x18\v \x01(\v2!.resource.v1.SubstackPostMetadataH\x00R\fsubstackPost\x128\n" +
-	"\ageneric\x18\f \x01(\v2\x1c.resource.v1.GenericMetadataH\x00R\ageneric\x12\x18\n" +
+	"\ageneric\x18\f \x01(\v2\x1c.resource.v1.GenericMetadataH\x00R\ageneric\x12H\n" +
+	"\ryoutube_video\x18\r \x01(\v2!.resource.v1.YouTubeVideoMetadataH\x00R\fyoutubeVideo\x12M\n" +
+	"\x11apple_music_track\x18\x0e \x01(\v2\x1f.resource.v1.MusicTrackMetadataH\x00R\x0fappleMusicTrack\x12;\n" +
+	"\n" +
+	"imdb_movie\x18\x0f \x01(\v2\x1a.resource.v1.MovieMetadataH\x00R\timdbMovie\x12B\n" +
+	"\vreddit_post\x18\x10 \x01(\v2\x1f.resource.v1.RedditPostMetadataH\x00R\n" +
+	"redditPost\x12E\n" +
+	"\ftiktok_video\x18\x11 \x01(\v2 .resource.v1.TikTokVideoMetadataH\x00R\vtiktokVideo\x129\n" +
+	"\tmal_anime\x18\x12 \x01(\v2\x1a.resource.v1.AnimeMetadataH\x00R\bmalAnime\x12A\n" +
+	"\ranilist_anime\x18\x13 \x01(\v2\x1a.resource.v1.AnimeMetadataH\x00R\fanilistAnime\x12\x18\n" +
 	"\afetched\x18\x05 \x01(\bR\afetchedB\n" +
 	"\n" +
 	"\bmetadata\"\xf2\x01\n" +
@@ -994,7 +1115,7 @@ var file_atom_v1_atom_proto_goTypes = []any{
 	(*DeleteAtomResponse)(nil),         // 9: atom.v1.DeleteAtomResponse
 	(*UpdateAtomRequest)(nil),          // 10: atom.v1.UpdateAtomRequest
 	(*UpdateAtomResponse)(nil),         // 11: atom.v1.UpdateAtomResponse
-	(*v1.SpotifyTrackMetadata)(nil),    // 12: resource.v1.SpotifyTrackMetadata
+	(*v1.MusicTrackMetadata)(nil),      // 12: resource.v1.MusicTrackMetadata
 	(*v1.MovieMetadata)(nil),           // 13: resource.v1.MovieMetadata
 	(*v1.BookMetadata)(nil),            // 14: resource.v1.BookMetadata
 	(*v1.TweetMetadata)(nil),           // 15: resource.v1.TweetMetadata
@@ -1002,9 +1123,13 @@ var file_atom_v1_atom_proto_goTypes = []any{
 	(*v1.SteamGameMetadata)(nil),       // 17: resource.v1.SteamGameMetadata
 	(*v1.SubstackPostMetadata)(nil),    // 18: resource.v1.SubstackPostMetadata
 	(*v1.GenericMetadata)(nil),         // 19: resource.v1.GenericMetadata
+	(*v1.YouTubeVideoMetadata)(nil),    // 20: resource.v1.YouTubeVideoMetadata
+	(*v1.RedditPostMetadata)(nil),      // 21: resource.v1.RedditPostMetadata
+	(*v1.TikTokVideoMetadata)(nil),     // 22: resource.v1.TikTokVideoMetadata
+	(*v1.AnimeMetadata)(nil),           // 23: resource.v1.AnimeMetadata
 }
 var file_atom_v1_atom_proto_depIdxs = []int32{
-	12, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.SpotifyTrackMetadata
+	12, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.MusicTrackMetadata
 	13, // 1: atom.v1.Resource.movie:type_name -> resource.v1.MovieMetadata
 	14, // 2: atom.v1.Resource.book:type_name -> resource.v1.BookMetadata
 	15, // 3: atom.v1.Resource.tweet:type_name -> resource.v1.TweetMetadata
@@ -1012,26 +1137,33 @@ var file_atom_v1_atom_proto_depIdxs = []int32{
 	17, // 5: atom.v1.Resource.steam_game:type_name -> resource.v1.SteamGameMetadata
 	18, // 6: atom.v1.Resource.substack_post:type_name -> resource.v1.SubstackPostMetadata
 	19, // 7: atom.v1.Resource.generic:type_name -> resource.v1.GenericMetadata
-	0,  // 8: atom.v1.Atom.resource:type_name -> atom.v1.Resource
-	1,  // 9: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 10: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 11: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
-	1,  // 12: atom.v1.UpdateAtomResponse.atom:type_name -> atom.v1.Atom
-	2,  // 13: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
-	4,  // 14: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
-	6,  // 15: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
-	8,  // 16: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
-	10, // 17: atom.v1.AtomService.UpdateAtom:input_type -> atom.v1.UpdateAtomRequest
-	3,  // 18: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
-	5,  // 19: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
-	7,  // 20: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
-	9,  // 21: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
-	11, // 22: atom.v1.AtomService.UpdateAtom:output_type -> atom.v1.UpdateAtomResponse
-	18, // [18:23] is the sub-list for method output_type
-	13, // [13:18] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	20, // 8: atom.v1.Resource.youtube_video:type_name -> resource.v1.YouTubeVideoMetadata
+	12, // 9: atom.v1.Resource.apple_music_track:type_name -> resource.v1.MusicTrackMetadata
+	13, // 10: atom.v1.Resource.imdb_movie:type_name -> resource.v1.MovieMetadata
+	21, // 11: atom.v1.Resource.reddit_post:type_name -> resource.v1.RedditPostMetadata
+	22, // 12: atom.v1.Resource.tiktok_video:type_name -> resource.v1.TikTokVideoMetadata
+	23, // 13: atom.v1.Resource.mal_anime:type_name -> resource.v1.AnimeMetadata
+	23, // 14: atom.v1.Resource.anilist_anime:type_name -> resource.v1.AnimeMetadata
+	0,  // 15: atom.v1.Atom.resource:type_name -> atom.v1.Resource
+	1,  // 16: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 17: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 18: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
+	1,  // 19: atom.v1.UpdateAtomResponse.atom:type_name -> atom.v1.Atom
+	2,  // 20: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
+	4,  // 21: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
+	6,  // 22: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
+	8,  // 23: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
+	10, // 24: atom.v1.AtomService.UpdateAtom:input_type -> atom.v1.UpdateAtomRequest
+	3,  // 25: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
+	5,  // 26: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
+	7,  // 27: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
+	9,  // 28: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
+	11, // 29: atom.v1.AtomService.UpdateAtom:output_type -> atom.v1.UpdateAtomResponse
+	25, // [25:30] is the sub-list for method output_type
+	20, // [20:25] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_atom_v1_atom_proto_init() }
@@ -1048,6 +1180,13 @@ func file_atom_v1_atom_proto_init() {
 		(*Resource_SteamGame)(nil),
 		(*Resource_SubstackPost)(nil),
 		(*Resource_Generic)(nil),
+		(*Resource_YoutubeVideo)(nil),
+		(*Resource_AppleMusicTrack)(nil),
+		(*Resource_ImdbMovie)(nil),
+		(*Resource_RedditPost)(nil),
+		(*Resource_TiktokVideo)(nil),
+		(*Resource_MalAnime)(nil),
+		(*Resource_AnilistAnime)(nil),
 	}
 	file_atom_v1_atom_proto_msgTypes[2].OneofWrappers = []any{
 		(*CreateAtomRequest_ResourceUrl)(nil),

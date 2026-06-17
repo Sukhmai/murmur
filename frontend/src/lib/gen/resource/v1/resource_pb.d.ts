@@ -11,13 +11,14 @@ import type { Message } from "@bufbuild/protobuf";
 export declare const file_resource_v1_resource: GenFile;
 
 /**
- * SpotifyTrackMetadata is stored in the resource.metadata JSONB column when
- * source = "spotify" and fetched = true. It is also embedded directly in the
- * Resource message returned over the wire so clients never parse raw JSON.
+ * MusicTrackMetadata is stored in the resource.metadata JSONB column when
+ * source = "spotify" or "apple_music" and fetched = true.
+ * embed_url is set only for Spotify (Apple Music has no embeddable player URL).
+ * deezer_track_id is populated for both via a duration-matched Deezer search.
  *
- * @generated from message resource.v1.SpotifyTrackMetadata
+ * @generated from message resource.v1.MusicTrackMetadata
  */
-export declare type SpotifyTrackMetadata = Message<"resource.v1.SpotifyTrackMetadata"> & {
+export declare type MusicTrackMetadata = Message<"resource.v1.MusicTrackMetadata"> & {
   /**
    * @generated from field: string embed_url = 1;
    */
@@ -55,17 +56,16 @@ export declare type SpotifyTrackMetadata = Message<"resource.v1.SpotifyTrackMeta
 };
 
 /**
- * Describes the message resource.v1.SpotifyTrackMetadata.
- * Use `create(SpotifyTrackMetadataSchema)` to create a new message.
+ * Describes the message resource.v1.MusicTrackMetadata.
+ * Use `create(MusicTrackMetadataSchema)` to create a new message.
  */
-export declare const SpotifyTrackMetadataSchema: GenMessage<SpotifyTrackMetadata>;
+export declare const MusicTrackMetadataSchema: GenMessage<MusicTrackMetadata>;
 
 /**
  * MovieMetadata is stored in the resource.metadata JSONB column when
- * source = "letterboxd" and fetched = true, and embedded in the Resource
- * message returned over the wire. Content (poster, title, year, director,
- * genres, runtime, overview) comes from TMDB; letterboxd_rating is scraped
- * best-effort from the Letterboxd page and is 0 when unavailable.
+ * source = "letterboxd" or "imdb" and fetched = true. Content comes from TMDB.
+ * letterboxd_rating is scraped best-effort from the Letterboxd page (0 = unavailable).
+ * letterboxd_url and imdb_url are set only for their respective sources.
  *
  * @generated from message resource.v1.MovieMetadata
  */
@@ -123,6 +123,13 @@ export declare type MovieMetadata = Message<"resource.v1.MovieMetadata"> & {
    * @generated from field: string tmdb_id = 10;
    */
   tmdbId: string;
+
+  /**
+   * canonical imdb.com/title/tt... URL
+   *
+   * @generated from field: string imdb_url = 11;
+   */
+  imdbUrl: string;
 };
 
 /**
@@ -399,6 +406,54 @@ export declare type GenericMetadata = Message<"resource.v1.GenericMetadata"> & {
 export declare const GenericMetadataSchema: GenMessage<GenericMetadata>;
 
 /**
+ * YouTubeVideoMetadata is stored in the resource.metadata JSONB column when
+ * source = "youtube" and fetched = true. Content comes from the YouTube oEmbed
+ * endpoint (youtube.com/oembed) — no API key required.
+ *
+ * @generated from message resource.v1.YouTubeVideoMetadata
+ */
+export declare type YouTubeVideoMetadata = Message<"resource.v1.YouTubeVideoMetadata"> & {
+  /**
+   * bare video ID extracted from the watch URL
+   *
+   * @generated from field: string video_id = 1;
+   */
+  videoId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * oEmbed author_name
+   *
+   * @generated from field: string channel_name = 3;
+   */
+  channelName: string;
+
+  /**
+   * oEmbed thumbnail_url
+   *
+   * @generated from field: string cover_url = 4;
+   */
+  coverUrl: string;
+
+  /**
+   * https://www.youtube.com/embed/{video_id}
+   *
+   * @generated from field: string embed_url = 5;
+   */
+  embedUrl: string;
+};
+
+/**
+ * Describes the message resource.v1.YouTubeVideoMetadata.
+ * Use `create(YouTubeVideoMetadataSchema)` to create a new message.
+ */
+export declare const YouTubeVideoMetadataSchema: GenMessage<YouTubeVideoMetadata>;
+
+/**
  * SteamGameMetadata is stored in the resource.metadata JSONB column when
  * source = "steam" and fetched = true. Content comes from the Steam Store API
  * (store.steampowered.com/api/appdetails) — no API key required.
@@ -461,4 +516,150 @@ export declare type SteamGameMetadata = Message<"resource.v1.SteamGameMetadata">
  * Use `create(SteamGameMetadataSchema)` to create a new message.
  */
 export declare const SteamGameMetadataSchema: GenMessage<SteamGameMetadata>;
+
+/**
+ * TikTokVideoMetadata is stored in the resource.metadata JSONB column when
+ * source = "tiktok" and fetched = true. Content comes from the TikTok oEmbed
+ * endpoint (tiktok.com/oembed) — no API key required. creator is the @handle
+ * extracted from oEmbed author_url.
+ *
+ * @generated from message resource.v1.TikTokVideoMetadata
+ */
+export declare type TikTokVideoMetadata = Message<"resource.v1.TikTokVideoMetadata"> & {
+  /**
+   * @generated from field: string cover_url = 1;
+   */
+  coverUrl: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @handle e.g. "@charlidamelio"
+   *
+   * @generated from field: string creator = 3;
+   */
+  creator: string;
+
+  /**
+   * canonical tiktok.com/@user/video/... URL
+   *
+   * @generated from field: string tiktok_url = 4;
+   */
+  tiktokUrl: string;
+};
+
+/**
+ * Describes the message resource.v1.TikTokVideoMetadata.
+ * Use `create(TikTokVideoMetadataSchema)` to create a new message.
+ */
+export declare const TikTokVideoMetadataSchema: GenMessage<TikTokVideoMetadata>;
+
+/**
+ * AnimeMetadata is stored in the resource.metadata JSONB column when
+ * source = "myanimelist" or "anilist" and fetched = true. Content comes from
+ * the Jikan v4 API (api.jikan.moe) for MAL links, or the AniList GraphQL API
+ * (graphql.anilist.co) for AniList links — both are free with no API key.
+ * studio holds the production studio (anime) or serialization (manga); episode_count
+ * holds episodes (anime) or chapters (manga), and is 0 when unknown.
+ *
+ * @generated from message resource.v1.AnimeMetadata
+ */
+export declare type AnimeMetadata = Message<"resource.v1.AnimeMetadata"> & {
+  /**
+   * @generated from field: string cover_url = 1;
+   */
+  coverUrl: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: int32 release_year = 3;
+   */
+  releaseYear: number;
+
+  /**
+   * @generated from field: string studio = 4;
+   */
+  studio: string;
+
+  /**
+   * @generated from field: int32 episode_count = 5;
+   */
+  episodeCount: number;
+
+  /**
+   * canonical URL on MAL or AniList
+   *
+   * @generated from field: string source_url = 6;
+   */
+  sourceUrl: string;
+};
+
+/**
+ * Describes the message resource.v1.AnimeMetadata.
+ * Use `create(AnimeMetadataSchema)` to create a new message.
+ */
+export declare const AnimeMetadataSchema: GenMessage<AnimeMetadata>;
+
+/**
+ * RedditPostMetadata is stored in the resource.metadata JSONB column when
+ * source = "reddit" and fetched = true. Content comes from the Reddit public
+ * JSON API (append .json to any post URL) — no API key required.
+ * redd.it short links are resolved to canonical reddit.com URLs before fetching.
+ *
+ * @generated from message resource.v1.RedditPostMetadata
+ */
+export declare type RedditPostMetadata = Message<"resource.v1.RedditPostMetadata"> & {
+  /**
+   * @generated from field: string title = 1;
+   */
+  title: string;
+
+  /**
+   * username without the u/ prefix
+   *
+   * @generated from field: string author = 2;
+   */
+  author: string;
+
+  /**
+   * subreddit name without the r/ prefix
+   *
+   * @generated from field: string subreddit = 3;
+   */
+  subreddit: string;
+
+  /**
+   * selftext (plain text); empty for link posts
+   *
+   * @generated from field: string body_text = 4;
+   */
+  bodyText: string;
+
+  /**
+   * preview image if available; shown in full view only
+   *
+   * @generated from field: string cover_url = 5;
+   */
+  coverUrl: string;
+
+  /**
+   * canonical reddit.com permalink
+   *
+   * @generated from field: string reddit_url = 6;
+   */
+  redditUrl: string;
+};
+
+/**
+ * Describes the message resource.v1.RedditPostMetadata.
+ * Use `create(RedditPostMetadataSchema)` to create a new message.
+ */
+export declare const RedditPostMetadataSchema: GenMessage<RedditPostMetadata>;
 

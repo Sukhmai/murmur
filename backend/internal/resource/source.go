@@ -20,12 +20,18 @@ const (
 	SourceWikipedia  Source = "wikipedia"
 	SourceSteam      Source = "steam"
 	SourceSubstack   Source = "substack"
+	SourceAppleMusic  Source = "apple_music"
+	SourceIMDB        Source = "imdb"
+	SourceReddit      Source = "reddit"
+	SourceTikTok      Source = "tiktok"
+	SourceMyAnimeList Source = "myanimelist"
+	SourceAniList     Source = "anilist"
 )
 
 // knownSources is the single allow-list that drives parseSource. Add new
 // Source constants here to keep them in sync.
 var knownSources = []Source{
-	SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads, SourceX, SourceWikipedia, SourceSteam, SourceSubstack,
+	SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads, SourceX, SourceWikipedia, SourceSteam, SourceSubstack, SourceAppleMusic, SourceIMDB, SourceReddit, SourceTikTok, SourceMyAnimeList, SourceAniList,
 }
 
 // DetectSource derives a Source from a URL. Always returns a valid Source,
@@ -40,7 +46,7 @@ func DetectSource(rawURL string) Source {
 		return SourceLetterboxd
 	case strings.Contains(rawURL, "goodreads.com"):
 		return SourceGoodreads
-	case strings.Contains(rawURL, "twitter.com") || strings.Contains(rawURL, "x.com") || strings.Contains(rawURL, "t.co"):
+	case strings.Contains(rawURL, "twitter.com") || strings.Contains(rawURL, "x.com") || strings.Contains(rawURL, "//t.co/"):
 		return SourceX
 	case strings.Contains(rawURL, ".wikipedia.org"):
 		return SourceWikipedia
@@ -48,6 +54,18 @@ func DetectSource(rawURL string) Source {
 		return SourceSteam
 	case strings.Contains(rawURL, ".substack.com"):
 		return SourceSubstack
+	// case strings.Contains(rawURL, "music.apple.com"):
+	// 	return SourceAppleMusic
+	case strings.Contains(rawURL, "imdb.com"):
+		return SourceIMDB
+	case strings.Contains(rawURL, "reddit.com") || strings.Contains(rawURL, "redd.it"):
+		return SourceReddit
+	case strings.Contains(rawURL, "tiktok.com") || strings.Contains(rawURL, "vm.tiktok.com"):
+		return SourceTikTok
+	case strings.Contains(rawURL, "myanimelist.net"):
+		return SourceMyAnimeList
+	case strings.Contains(rawURL, "anilist.co"):
+		return SourceAniList
 	default:
 		return SourceGeneric
 	}

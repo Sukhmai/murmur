@@ -6,7 +6,7 @@
 
 import { create } from "@bufbuild/protobuf";
 import {
-  SpotifyTrackMetadataSchema,
+  MusicTrackMetadataSchema,
   MovieMetadataSchema,
   BookMetadataSchema,
   TweetMetadataSchema,
@@ -14,6 +14,10 @@ import {
   SteamGameMetadataSchema,
   SubstackPostMetadataSchema,
   GenericMetadataSchema,
+  YouTubeVideoMetadataSchema,
+  RedditPostMetadataSchema,
+  TikTokVideoMetadataSchema,
+  AnimeMetadataSchema,
 } from "$lib/gen/resource/v1/resource_pb.js";
 
 // Each arm carries exactly the fields its source needs — no optional bleed-over
@@ -27,7 +31,14 @@ export type NormalizedPreview =
   | { source: "wikipedia";  coverUrl: string; title: string; description: string; extract: string; wikipediaUrl: string }
   | { source: "steam";      coverUrl: string; title: string; developer: string; releaseYear: number; steamUrl: string }
   | { source: "substack";   coverUrl: string; title: string; authorName: string; publicationName: string; canonicalUrl: string; bodyText: string }
-  | { source: "generic";    coverUrl: string; title: string; description: string; siteName: string; faviconUrl: string; isArticle: boolean; url: string };
+  | { source: "youtube";    coverUrl: string; title: string; channelName: string; videoId: string; embedUrl: string }
+  | { source: "generic";     coverUrl: string; title: string; description: string; siteName: string; faviconUrl: string; isArticle: boolean; url: string }
+  | { source: "apple_music"; coverUrl: string; title: string; artist: string }
+  | { source: "imdb";        coverUrl: string; title: string; releaseYear: number; director: string; imdbUrl: string }
+  | { source: "reddit";      coverUrl: string; title: string; author: string; subreddit: string; bodyText: string; redditUrl: string }
+  | { source: "tiktok";      coverUrl: string; title: string; creator: string; tiktokUrl: string }
+  | { source: "myanimelist"; coverUrl: string; title: string; releaseYear: number; studio: string; episodeCount: number; sourceUrl: string }
+  | { source: "anilist";     coverUrl: string; title: string; releaseYear: number; studio: string; episodeCount: number; sourceUrl: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -37,6 +48,10 @@ type SourcePattern = {
   // Present when the source supports oembed (client-side fetch). Absent sources
   // go through the server /api/preview endpoint.
   clientFetch?: (url: string) => Promise<NormalizedPreview | null>;
+  // Optional canonical form of the matched URL. Defaults to stripping query
+  // string and fragment. Use when the identity lives in the query string (e.g.
+  // YouTube's ?v= param).
+  normalizeUrl?: (matched: string) => string;
 };
 
 // Per-source URL recognizers. Mirrors the backend's DetectSource.
@@ -46,9 +61,16 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "letterboxd", re: /https?:\/\/(?:[\w.-]*letterboxd\.com\/film\/[^\s]+|boxd\.it\/[^\s]+)/ },
   { source: "goodreads",  re: /https?:\/\/(?:www\.)?goodreads\.com\/(?:[a-z]{2}\/)?book\/show\/[^\s]+/ },
   { source: "x",          re: /https?:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/\w+\/status\/\d+[^\s]*|t\.co\/[^\s]+)/, clientFetch: fetchXPreview },
+  { source: "youtube",    re: /https?:\/\/(?:(?:www\.)?youtube\.com\/(?:watch\?[^\s]*v=|shorts\/)[^\s]+|youtu\.be\/[^\s]+)/, clientFetch: fetchYouTubePreview, normalizeUrl: (m) => { const id = extractYouTubeVideoId(m); return id ? `https://www.youtube.com/watch?v=${id}` : m.split("?")[0]; } },
   { source: "wikipedia",  re: /https?:\/\/[a-z-]+\.wikipedia\.org\/wiki\/[^\s]+/ },
   { source: "steam",      re: /https?:\/\/(?:store\.steampowered\.com\/app\/\d+[^\s]*|s\.team\/[^\s]+)/ },
-  { source: "substack",   re: /https?:\/\/(?:[\w-]+\.substack\.com\/p\/|open\.substack\.com\/pub\/[\w-]+\/p\/)[^\s]+/ },
+  { source: "substack",    re: /https?:\/\/(?:[\w-]+\.substack\.com\/p\/|open\.substack\.com\/pub\/[\w-]+\/p\/)[^\s]+/ },
+  // { source: "apple_music", re: /https?:\/\/music\.apple\.com\/[^\s]*\/song\/[^\s]+/ },
+  { source: "imdb",        re: /https?:\/\/(?:www\.)?imdb\.com\/title\/tt\d+[^\s]*/ },
+  { source: "reddit",      re: /https?:\/\/(?:(?:www\.)?reddit\.com\/r\/[^\s]+\/comments\/[^\s]+|redd\.it\/[^\s]+)/ },
+  { source: "tiktok",      re: /https?:\/\/(?:(?:www\.)?tiktok\.com\/@[^/\s]+\/video\/[^\s]+|vm\.tiktok\.com\/[^\s]+)/, clientFetch: fetchTikTokPreview },
+  { source: "myanimelist", re: /https?:\/\/(?:www\.)?myanimelist\.net\/(?:anime|manga)\/\d+[^\s]*/ },
+  { source: "anilist",     re: /https?:\/\/anilist\.co\/(?:anime|manga)\/\d+[^\s]*/ },
   // Catch-all: any URL not matched above becomes a generic resource. MUST stay
   // last so the specific patterns win.
   { source: "generic",    re: /https?:\/\/[^\s]+/ },
@@ -63,12 +85,13 @@ export function detectSource(url: string): ResourceSource | null {
 export function extractResourceUrl(
   text: string
 ): { url: string; rest: string; source: ResourceSource } | null {
-  for (const { source, re } of URL_PATTERNS) {
+  for (const { source, re, normalizeUrl } of URL_PATTERNS) {
     const m = text.match(re);
     if (m) {
-      // Strip query string and fragment so dedup is on the canonical URL,
-      // but use the full match to remove tracking params from the remaining text.
-      const url = m[0].split("?")[0].split("#")[0];
+      // normalizeUrl produces the canonical URL for storage/dedup. The default
+      // strips query string + fragment to remove tracking params; sources where
+      // the identity lives in the query (e.g. YouTube ?v=) supply their own.
+      const url = normalizeUrl ? normalizeUrl(m[0]) : m[0].split("?")[0].split("#")[0];
       return { url, rest: text.replace(m[0], "").trim(), source };
     }
   }
@@ -140,6 +163,68 @@ function extractTweetText(html: string): string {
     .trim();
 }
 
+async function fetchYouTubePreview(url: string): Promise<NormalizedPreview | null> {
+  try {
+    const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    const videoId = extractYouTubeVideoId(url);
+    if (!videoId) return null;
+    return {
+      source: "youtube" as const,
+      coverUrl: body.thumbnail_url ?? "",
+      title: body.title ?? "",
+      channelName: body.author_name ?? "",
+      videoId,
+      embedUrl: `https://www.youtube.com/embed/${videoId}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function extractYouTubeVideoId(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.hostname.includes("youtu.be")) return u.pathname.replace(/^\//, "").split("/")[0] || null;
+    const v = u.searchParams.get("v");
+    if (v) return v;
+    const parts = u.pathname.replace(/^\//, "").split("/");
+    if (parts[0] === "shorts" && parts[1]) return parts[1];
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchTikTokPreview(url: string): Promise<NormalizedPreview | null> {
+  try {
+    const res = await fetch(`https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    const creator = extractTikTokHandle(body.author_url ?? "");
+    return {
+      source: "tiktok" as const,
+      coverUrl: body.thumbnail_url ?? "",
+      title: body.title ?? "",
+      creator,
+      tiktokUrl: url,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function extractTikTokHandle(authorUrl: string): string {
+  try {
+    const u = new URL(authorUrl);
+    const seg = u.pathname.split("/").find((s) => s.startsWith("@"));
+    return seg ?? authorUrl;
+  } catch {
+    return authorUrl;
+  }
+}
+
 async function fetchServerPreview(url: string, source: ResourceSource): Promise<NormalizedPreview | null> {
   try {
     const res = await fetch(`/api/preview?url=${encodeURIComponent(url)}&source=${source}`);
@@ -156,7 +241,7 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
   if (p.source === "spotify") {
     return {
       case: "spotifyTrack" as const,
-      value: create(SpotifyTrackMetadataSchema, {
+      value: create(MusicTrackMetadataSchema, {
         title: p.title,
         artist: "Artist Name",
         coverUrl: p.coverUrl,
@@ -224,6 +309,53 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
       }),
     };
   }
+  if (p.source === "youtube") {
+    return {
+      case: "youtubeVideo" as const,
+      value: create(YouTubeVideoMetadataSchema, {
+        videoId: p.videoId,
+        title: p.title,
+        channelName: p.channelName,
+        coverUrl: p.coverUrl,
+        embedUrl: p.embedUrl,
+      }),
+    };
+  }
+  if (p.source === "apple_music") {
+    return {
+      case: "appleMusicTrack" as const,
+      value: create(MusicTrackMetadataSchema, {
+        coverUrl: p.coverUrl,
+        title: p.title,
+        artist: p.artist,
+      }),
+    };
+  }
+  if (p.source === "imdb") {
+    return {
+      case: "imdbMovie" as const,
+      value: create(MovieMetadataSchema, {
+        posterUrl: p.coverUrl,
+        title: p.title,
+        releaseYear: p.releaseYear,
+        director: p.director,
+        imdbUrl: p.imdbUrl,
+      }),
+    };
+  }
+  if (p.source === "reddit") {
+    return {
+      case: "redditPost" as const,
+      value: create(RedditPostMetadataSchema, {
+        title: p.title,
+        author: p.author,
+        subreddit: p.subreddit,
+        bodyText: p.bodyText,
+        coverUrl: p.coverUrl,
+        redditUrl: p.redditUrl,
+      }),
+    };
+  }
   if (p.source === "generic") {
     return {
       case: "generic" as const,
@@ -236,6 +368,43 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         siteName: p.siteName,
         isArticle: p.isArticle,
         // author/bodyText are filled by the worker's authoritative fetch.
+      }),
+    };
+  }
+  if (p.source === "tiktok") {
+    return {
+      case: "tiktokVideo" as const,
+      value: create(TikTokVideoMetadataSchema, {
+        coverUrl: p.coverUrl,
+        title: p.title,
+        creator: p.creator,
+        tiktokUrl: p.tiktokUrl,
+      }),
+    };
+  }
+  if (p.source === "myanimelist") {
+    return {
+      case: "malAnime" as const,
+      value: create(AnimeMetadataSchema, {
+        coverUrl: p.coverUrl,
+        title: p.title,
+        releaseYear: p.releaseYear,
+        studio: p.studio,
+        episodeCount: p.episodeCount,
+        sourceUrl: p.sourceUrl,
+      }),
+    };
+  }
+  if (p.source === "anilist") {
+    return {
+      case: "anilistAnime" as const,
+      value: create(AnimeMetadataSchema, {
+        coverUrl: p.coverUrl,
+        title: p.title,
+        releaseYear: p.releaseYear,
+        studio: p.studio,
+        episodeCount: p.episodeCount,
+        sourceUrl: p.sourceUrl,
       }),
     };
   }

@@ -69,7 +69,7 @@ func (f *SpotifyFetcher) Fetch(ctx context.Context, resourceURL string) (json.Ra
 
 	deezerTrackID := f.deezerTrackID(ctx, track.Name, artistName, int32(track.DurationMS))
 
-	meta := &resourcev1.SpotifyTrackMetadata{
+	meta := &resourcev1.MusicTrackMetadata{
 		EmbedUrl:      "https://open.spotify.com/embed/track/" + id,
 		Title:         track.Name,
 		Artist:        artistName,
@@ -182,50 +182,6 @@ func (f *SpotifyFetcher) fetchTrack(ctx context.Context, token, id string) (*spo
 	return &track, nil
 }
 
-// deezerTrackID searches Deezer for a matching track and returns its track ID.
-// Returns empty string if no confident match is found.
 func (f *SpotifyFetcher) deezerTrackID(ctx context.Context, title, artist string, durationMS int32) string {
-	q := `artist:"` + artist + `" track:"` + title + `"`
-	apiURL := "https://api.deezer.com/search/track?q=" + url.QueryEscape(q) + "&limit=5"
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
-	if err != nil {
-		return ""
-	}
-
-	resp, err := f.httpClient.Do(req)
-	if err != nil {
-		return ""
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return ""
-	}
-
-	var result struct {
-		Data []struct {
-			ID       int64  `json:"id"`
-			Preview  string `json:"preview"`
-			Duration int32  `json:"duration"` // seconds
-		} `json:"data"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return ""
-	}
-
-	spotifyDurationSec := durationMS / 1000
-	for _, item := range result.Data {
-		if item.Preview == "" {
-			continue
-		}
-		diff := item.Duration - spotifyDurationSec
-		if diff < 0 {
-			diff = -diff
-		}
-		if diff <= 3 {
-			return fmt.Sprintf("%d", item.ID)
-		}
-	}
-	return ""
+	return deezerTrackID(ctx, f.httpClient, title, artist, durationMS)
 }

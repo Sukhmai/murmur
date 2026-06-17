@@ -4,24 +4,24 @@ package resource.v1;
 
 option go_package = "github.com/sukhmai/take/internal/gen/resource/v1;resourcev1";
 
-// SpotifyTrackMetadata is stored in the resource.metadata JSONB column when
-// source = "spotify" and fetched = true. It is also embedded directly in the
-// Resource message returned over the wire so clients never parse raw JSON.
-message SpotifyTrackMetadata {
-  string embed_url   = 1;
-  string title       = 2;
-  string artist      = 3;
-  string album       = 4;
-  string cover_url   = 5;
-  int32  duration_ms = 6;
+// MusicTrackMetadata is stored in the resource.metadata JSONB column when
+// source = "spotify" or "apple_music" and fetched = true.
+// embed_url is set only for Spotify (Apple Music has no embeddable player URL).
+// deezer_track_id is populated for both via a duration-matched Deezer search.
+message MusicTrackMetadata {
+  string embed_url       = 1;
+  string title           = 2;
+  string artist          = 3;
+  string album           = 4;
+  string cover_url       = 5;
+  int32  duration_ms     = 6;
   string deezer_track_id = 7;
 }
 
 // MovieMetadata is stored in the resource.metadata JSONB column when
-// source = "letterboxd" and fetched = true, and embedded in the Resource
-// message returned over the wire. Content (poster, title, year, director,
-// genres, runtime, overview) comes from TMDB; letterboxd_rating is scraped
-// best-effort from the Letterboxd page and is 0 when unavailable.
+// source = "letterboxd" or "imdb" and fetched = true. Content comes from TMDB.
+// letterboxd_rating is scraped best-effort from the Letterboxd page (0 = unavailable).
+// letterboxd_url and imdb_url are set only for their respective sources.
 message MovieMetadata {
   string poster_url        = 1;
   string title             = 2;
@@ -33,6 +33,7 @@ message MovieMetadata {
   double letterboxd_rating = 8; // out of 5; 0 = unavailable
   string letterboxd_url    = 9; // canonical letterboxd.com film URL
   string tmdb_id           = 10;
+  string imdb_url          = 11; // canonical imdb.com/title/tt... URL
 }
 
 // BookMetadata is stored in the resource.metadata JSONB column when
@@ -99,6 +100,17 @@ message GenericMetadata {
   string body_text   = 9; // full readable body as plain text (articles only)
 }
 
+// YouTubeVideoMetadata is stored in the resource.metadata JSONB column when
+// source = "youtube" and fetched = true. Content comes from the YouTube oEmbed
+// endpoint (youtube.com/oembed) — no API key required.
+message YouTubeVideoMetadata {
+  string video_id     = 1; // bare video ID extracted from the watch URL
+  string title        = 2;
+  string channel_name = 3; // oEmbed author_name
+  string cover_url    = 4; // oEmbed thumbnail_url
+  string embed_url    = 5; // https://www.youtube.com/embed/{video_id}
+}
+
 // SteamGameMetadata is stored in the resource.metadata JSONB column when
 // source = "steam" and fetched = true. Content comes from the Steam Store API
 // (store.steampowered.com/api/appdetails) — no API key required.
@@ -110,4 +122,43 @@ message SteamGameMetadata {
   int32  release_year  = 5; // parsed from release_date.date
   string steam_url     = 6; // canonical store.steampowered.com/app/... URL
   string app_id        = 7; // Steam app ID string
+}
+
+// TikTokVideoMetadata is stored in the resource.metadata JSONB column when
+// source = "tiktok" and fetched = true. Content comes from the TikTok oEmbed
+// endpoint (tiktok.com/oembed) — no API key required. creator is the @handle
+// extracted from oEmbed author_url.
+message TikTokVideoMetadata {
+  string cover_url   = 1;
+  string title       = 2;
+  string creator     = 3; // @handle e.g. "@charlidamelio"
+  string tiktok_url  = 4; // canonical tiktok.com/@user/video/... URL
+}
+
+// AnimeMetadata is stored in the resource.metadata JSONB column when
+// source = "myanimelist" or "anilist" and fetched = true. Content comes from
+// the Jikan v4 API (api.jikan.moe) for MAL links, or the AniList GraphQL API
+// (graphql.anilist.co) for AniList links — both are free with no API key.
+// studio holds the production studio (anime) or serialization (manga); episode_count
+// holds episodes (anime) or chapters (manga), and is 0 when unknown.
+message AnimeMetadata {
+  string cover_url     = 1;
+  string title         = 2;
+  int32  release_year  = 3;
+  string studio        = 4;
+  int32  episode_count = 5;
+  string source_url    = 6; // canonical URL on MAL or AniList
+}
+
+// RedditPostMetadata is stored in the resource.metadata JSONB column when
+// source = "reddit" and fetched = true. Content comes from the Reddit public
+// JSON API (append .json to any post URL) — no API key required.
+// redd.it short links are resolved to canonical reddit.com URLs before fetching.
+message RedditPostMetadata {
+  string title      = 1;
+  string author     = 2; // username without the u/ prefix
+  string subreddit  = 3; // subreddit name without the r/ prefix
+  string body_text  = 4; // selftext (plain text); empty for link posts
+  string cover_url  = 5; // preview image if available; shown in full view only
+  string reddit_url = 6; // canonical reddit.com permalink
 }
