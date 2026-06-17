@@ -2,7 +2,9 @@
   import { onMount, tick } from "svelte";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
-  import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
+  import { getAtomsContext } from "$lib/stores/atoms.svelte.js";
+
+  const atoms = getAtomsContext();
 
   let {
     atom,
@@ -86,8 +88,8 @@
       });
       if (!res.ok) throw new Error(await res.text());
       const { atom: updated } = await res.json();
-      // The layout mirrors updatedAtom into the open pane, so no paneAtom.set here.
-      updatedAtom.set(updated);
+      // Single source of truth: the card and this pane both derive from the store.
+      atoms.upsert(updated);
       isEditing = false;
       editText = "";
     } catch {
@@ -107,7 +109,8 @@
         body: JSON.stringify({ profileId: atom.profileId }),
       });
       if (!res.ok) throw new Error(await res.text());
-      deletedAtomId.set(atom.id);
+      // Removing from the store drops the card and (via the layout) closes the pane.
+      atoms.remove(atom.id);
       ondelete?.();
     } catch {
       deleting = false;

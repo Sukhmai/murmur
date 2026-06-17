@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { paneAtom, chatPane } from "$lib/stores/pane.js";
+  import { paneAtomId, chatPane } from "$lib/stores/pane.js";
   import type { Profile } from "$lib/gen/profile/v1/profile_pb.js";
 
   let {
@@ -23,7 +23,7 @@
     if (!res.ok) return;
     const { conversationId } = await res.json();
     if (!conversationId) return;
-    paneAtom.set(null);
+    paneAtomId.set(null);
     goto(window.location.pathname, { noScroll: true });
     chatPane.set({ conversationId });
   }

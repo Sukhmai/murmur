@@ -10,8 +10,8 @@
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import type { Ghost, MapItem } from "$lib/compose/slotMap.svelte.js";
   import type { Placement } from "$lib/gen/map/v1/map_pb.js";
-  import { paneAtom, chatPane } from "$lib/stores/pane.js";
-  import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
+  import { paneAtomId, chatPane } from "$lib/stores/pane.js";
+  import { getAtomsContext } from "$lib/stores/atoms.svelte.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
 
@@ -21,8 +21,15 @@
     editable,
   }: { profileId: string; placements: Placement[]; editable: boolean } = $props();
 
-  // placements is the one-time seed for the controller's own item state.
-  const map = createSlotMap(() => profileId, untrack(() => placements));
+  const atoms = getAtomsContext();
+  // Seed the store with the atoms embedded in the initial placements. Runs on
+  // both server and client, so the cards render during SSR (the store is
+  // request-scoped, so this is safe to do server-side).
+  atoms.upsertMany(untrack(() => placements).map((p) => p.atom));
+
+  // placements is the one-time seed for the controller's positional item state;
+  // atom content is resolved from the store at render time.
+  const map = createSlotMap(() => profileId, untrack(() => placements), atoms);
 
   let scrollEl = $state<HTMLDivElement | undefined>();
   $effect(() => {
@@ -84,9 +91,11 @@
             })
           : undefined,
       });
-      await map.commitPlace({ refId: created.id, atom: optimistic });
+      atoms.upsert(optimistic);
+      const placed = await map.commitPlace({ refId: created.id });
       // The worker enriches resources asynchronously; poll until it lands.
-      if (created.resource) pollAtom(created.id);
+      if (placed && created.resource) pollAtom(created.id);
+      else if (!placed) atoms.remove(created.id);
     } catch {
       map.cancelPlace();
     } finally {
@@ -107,9 +116,9 @@
         const res = await fetch(`/api/atoms/${id}`);
         if (!res.ok) continue;
         const { atom } = await res.json();
-        // Emit to the shared store so both the card (via SlotMap's own
-        // $updatedAtom effect) and the pane stay in sync off one poll.
-        updatedAtom.set(atom);
+        // Upsert into the shared store; the card and (if open) the pane both
+        // derive their content from it, so this one write updates both.
+        atoms.upsert(atom);
         if (!atom.resource || atom.resource.fetched) return;
       } catch {
         // transient; keep polling until the cap
@@ -124,28 +133,16 @@
   }
 
   function openAtom(atom: Atom, item: MapItem) {
-    if ($paneAtom?.id === atom.id) {
+    if ($paneAtomId === atom.id) {
       goto(page.url.pathname, { noScroll: true });
-      setTimeout(() => paneAtom.set(null), 280);
+      setTimeout(() => paneAtomId.set(null), 280);
     } else {
       chatPane.set(null);
-      paneAtom.set(atom);
+      paneAtomId.set(atom.id);
       goto(`?p=${atom.id}&pt=atom`, { noScroll: true });
       map.centerItem(item);
     }
   }
-
-  // untrack the mutator calls: updateItem/removeItem read `items` to rebuild it,
-  // so without this the effect would take a dependency on `items` and re-fire on
-  // its own write — an infinite loop. We only want to react to the store.
-  $effect(() => {
-    const id = $deletedAtomId;
-    if (id) untrack(() => map.removeItem(id));
-  });
-  $effect(() => {
-    const a = $updatedAtom;
-    if (a) untrack(() => map.updateItem(a));
-  });
 
   // Pixel geometry for a footprint (matches the prototype's CELL/GAP math).
   const fpWidth = (w: number) => w * CELL + (w - 1) * GAP;
@@ -219,13 +216,14 @@
         class="canvas"
         style="width:{map.model.W}px; height:{map.model.H}px; transform:scale({map.zoom}); background-size:{CELL + GAP}px {CELL + GAP}px; background-position:{CELL / 2}px {CELL / 2}px;"
       >
-        {#each map.items as it (it.id)}
+        {#each map.visibleItems as it (it.id)}
+          {@const atom = atoms.get(it.atomId)}
           <div
             class="card-slot"
             style="left:{map.px(it.c)}px; top:{map.py(it.r)}px; width:{fpWidth(it.w)}px; height:{fpHeight(it.h)}px;"
           >
-            {#if it.atom}
-              <AtomCard atom={it.atom} layout={it.key} onopen={() => openAtom(it.atom!, it)} />
+            {#if atom}
+              <AtomCard {atom} layout={it.key} onopen={() => openAtom(atom, it)} />
             {/if}
           </div>
         {/each}

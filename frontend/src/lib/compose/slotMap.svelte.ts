@@ -1,6 +1,6 @@
 import { tick } from "svelte";
-import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
 import type { Placement } from "$lib/gen/map/v1/map_pb.js";
+import type { AtomsStore } from "$lib/stores/atoms.svelte.js";
 
 export type ShapeKind = "atom";
 export type ShapeKey = "compact" | "landscape" | "stacked" | "tile";
@@ -33,7 +33,7 @@ export type MapItem = {
   h: number;
   key: ShapeKey;
   kind: ShapeKind;
-  atom?: Atom;
+  atomId: string;
 };
 
 export type Ghost = {
@@ -65,15 +65,21 @@ export function placementToItem(p: Placement): MapItem {
     h: p.gridH,
     key,
     kind: "atom",
-    atom: p.atom,
+    atomId: p.atom?.id ?? "",
   };
 }
 
-/** The content created by the compose flow, ready to be committed to the map. */
-export type PlacedContent = { refId: string; atom?: Atom };
+/** The content created by the compose flow, ready to be committed to the map.
+    refId is the atom id; the atom's content must already be in the atoms store. */
+export type PlacedContent = { refId: string };
 
-export function createSlotMap(getProfileId: () => string, initial: Placement[]) {
+export function createSlotMap(getProfileId: () => string, initial: Placement[], atoms: AtomsStore) {
   let items = $state<MapItem[]>(initial.map(placementToItem));
+
+  // Positions whose atom still exists in the store. Geometry, occupancy, and
+  // rendering all run over this, so removing an atom from the store frees its
+  // cell and drops its card with no SlotMap-side bookkeeping.
+  const visible = $derived(items.filter((it) => atoms.has(it.atomId)));
   let shapeIdx = $state(0);
   // Whether a shape is actively selected. When false, no ghosts/open slots show.
   let active = $state(true);
@@ -124,8 +130,8 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
 
   // Slots open on all four sides: any empty cell edge-adjacent to a filled one.
   function frontier(set: Set<string>): { r: number; c: number }[] {
-    if (!items.length) return [{ r: 0, c: 0 }];
-    const b = computeBounds(items);
+    if (!visible.length) return [{ r: 0, c: 0 }];
+    const b = computeBounds(visible);
     const out: { r: number; c: number }[] = [];
     for (let r = b.r0 + 1; r <= b.r1 - 1; r++)
       for (let c = b.c0 + 1; c <= b.c1 - 1; c++) {
@@ -203,10 +209,10 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
   function fit() {
     if (!scrollEl) return;
     const r = scrollEl.getBoundingClientRect();
-    if (!items.length) return;
+    if (!visible.length) return;
     // Compute tight content bounds (no padding) so we zoom to fit the actual items.
     let minR = 1e9, minC = 1e9, maxR = -1e9, maxC = -1e9;
-    for (const it of items) {
+    for (const it of visible) {
       if (it.r < minR) minR = it.r;
       if (it.c < minC) minC = it.c;
       if (it.r + it.h - 1 > maxR) maxR = it.r + it.h - 1;
@@ -217,7 +223,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     const contentH = (maxR - minR + 1) * CELL + Math.max(maxR - minR, 0) * GAP;
     const z = Math.max(ZMIN, Math.min((r.width - pad) / contentW, (r.height - pad) / contentH, 1));
     zoom = z;
-    const b = computeBounds(items);
+    const b = computeBounds(visible);
     // Canvas pixel origin of the content block (computeBounds pads by 8 cells).
     const contentLeft = (minC - b.c0) * STEP * z;
     const contentTop = (minR - b.r0) * STEP * z;
@@ -278,7 +284,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
   // the shape doesn't actually fit at the computed anchor.
   function requestPlace(sr: number, sc: number): Shape | null {
     const sh = currentShape();
-    const set = getOcc(items);
+    const set = getOcc(visible);
     const { ar, ac } = anchorFor(set, sr, sc, sh.w, sh.h);
     if (!fitsWith(set, ar, ac, sh.w, sh.h)) return null;
     pending = { sr, sc, shape: sh };
@@ -294,14 +300,14 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
   async function commitPlace(content: PlacedContent): Promise<boolean> {
     if (!pending) return false;
     const sh = pending.shape;
-    const set = getOcc(items);
+    const set = getOcc(visible);
     const { ar, ac } = anchorFor(set, pending.sr, pending.sc, sh.w, sh.h);
     if (!fitsWith(set, ar, ac, sh.w, sh.h)) {
       cancelPlace();
       return false;
     }
 
-    const before = computeBounds(items);
+    const before = computeBounds(visible);
     try {
       const res = await fetch("/api/map", {
         method: "POST",
@@ -318,8 +324,10 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
       if (!res.ok) throw new Error(await res.text());
       const { placement } = await res.json();
 
+      // Prune positions whose atom was removed from the store while appending
+      // the new one (its content was upserted before commit).
       items = [
-        ...items,
+        ...items.filter((it) => atoms.has(it.atomId)),
         {
           id: placement?.id ?? content.refId,
           r: ar,
@@ -328,7 +336,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
           h: sh.h,
           key: sh.key,
           kind: "atom",
-          atom: content.atom,
+          atomId: content.refId,
         },
       ];
     } catch {
@@ -340,7 +348,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     paused = false;
 
     await tick();
-    const after = computeBounds(items);
+    const after = computeBounds(visible);
     const dC = before.c0 - after.c0;
     const dR = before.r0 - after.r0;
     if (scrollEl) {
@@ -350,20 +358,11 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     return true;
   }
 
-  function removeItem(atomId: string) {
-    items = items.filter((it) => it.atom?.id !== atomId);
-  }
-  function updateItem(atom: Atom) {
-    items = items.map((it) =>
-      it.atom?.id === atom.id ? { ...it, atom } : it,
-    );
-  }
-
   // Returns a boolean per SHAPES index: true if that shape fits at the pending
   // seed position. null when no compose is in progress.
   function pendingFits(): boolean[] | null {
     if (!pending) return null;
-    const set = getOcc(items);
+    const set = getOcc(visible);
     return SHAPES.map((sh) => {
       const { ar, ac } = anchorFor(set, pending!.sr, pending!.sc, sh.w, sh.h);
       return fitsWith(set, ar, ac, sh.w, sh.h);
@@ -372,7 +371,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
 
   function reshapePlace(sh: Shape): { ar: number; ac: number } | null {
     if (!pending) return null;
-    const set = getOcc(items);
+    const set = getOcc(visible);
     const { ar, ac } = anchorFor(set, pending.sr, pending.sc, sh.w, sh.h);
     if (!fitsWith(set, ar, ac, sh.w, sh.h)) return null;
     pending = { sr: pending.sr, sc: pending.sc, shape: sh };
@@ -401,9 +400,9 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
 
   // ---- reactive render model ----
   const model = $derived.by(() => {
-    const set = getOcc(items);
+    const set = getOcc(visible);
     const sh = currentShape();
-    const b = computeBounds(items);
+    const b = computeBounds(visible);
     const cols = b.c1 - b.c0 + 1;
     const rows = b.r1 - b.r0 + 1;
     const W = Math.max(cols * STEP, 7 * STEP);
@@ -418,8 +417,8 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
   });
 
   return {
-    get items() {
-      return items;
+    get visibleItems() {
+      return visible;
     },
     get shapeIdx() {
       return shapeIdx;
@@ -443,7 +442,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
       return currentShape();
     },
     get placedCount() {
-      return items.length;
+      return visible.length;
     },
     get zoomPct() {
       return Math.round(zoom * 100) + "%";
@@ -467,8 +466,6 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     zoomFit: () => fit(),
     centerInitial,
     centerItem,
-    removeItem,
-    updateItem,
   };
 }
 

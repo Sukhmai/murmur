@@ -1,14 +1,14 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { chatPane, paneAtom } from "$lib/stores/pane.js";
+  import { chatPane, paneAtomId } from "$lib/stores/pane.js";
 
   let { activeProfileId }: { activeProfileId: string | null } = $props();
 
   function open() {
     if (!activeProfileId) return;
     // Clear atom pane
-    paneAtom.set(null);
+    paneAtomId.set(null);
     goto(page.url.pathname, { noScroll: true });
     chatPane.set({ conversationId: null });
   }

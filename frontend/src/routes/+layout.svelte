@@ -3,22 +3,25 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { onMount } from "svelte";
-  import { get } from "svelte/store";
   import favicon from "$lib/assets/favicon.svg";
   import ProfileSwitcher from "$lib/components/ProfileSwitcher.svelte";
   import AtomFullView from "$lib/components/AtomFullView.svelte";
   import ChatBubble from "$lib/components/ChatBubble.svelte";
   import ChatPane from "$lib/components/ChatPane.svelte";
-  import { paneAtom, chatPane } from "$lib/stores/pane.js";
-  import { deletedAtomId, updatedAtom } from "$lib/stores/atomEvents.js";
+  import { paneAtomId, chatPane } from "$lib/stores/pane.js";
+  import { createAtomsStore, setAtomsContext } from "$lib/stores/atoms.svelte.js";
   import { draft, buildDraftAtom } from "$lib/compose/draft.svelte.js";
   import CloseButton from "$lib/components/CloseButton.svelte";
 
   let { children, data } = $props();
 
+  // The single source of truth for atom content, scoped to this request's tree.
+  const atoms = setAtomsContext(createAtomsStore());
+
   onMount(() => {
-    if (data.initialPaneAtom && !$paneAtom) {
-      paneAtom.set(data.initialPaneAtom);
+    if (data.initialPaneAtom) {
+      atoms.upsert(data.initialPaneAtom);
+      if (!$paneAtomId) paneAtomId.set(data.initialPaneAtom.id);
     }
   });
 
@@ -26,25 +29,10 @@
   // is being edited here in the pane (two-way bound to the same draft.text).
   const showPane = $derived(!!page.url.searchParams.get("p") || !!$chatPane || draft.expanded);
   const draftAtom = $derived(buildDraftAtom(draft));
-  const paneAtomIsOwner = $derived($paneAtom?.profileId === data.activeProfileId);
-
-  $effect(() => {
-    if ($deletedAtomId) {
-      closePane();
-      deletedAtomId.set(null);
-    }
-  });
-
-  // Mirror atom updates into the open pane so it tracks the same single poll
-  // (SlotMap's resource enrichment) that updates the card. Read paneAtom via
-  // get() (no subscription) and skip no-op writes so this effect can't feed
-  // back into itself.
-  $effect(() => {
-    const a = $updatedAtom;
-    if (!a) return;
-    const current = get(paneAtom);
-    if (current?.id === a.id && current !== a) paneAtom.set(a);
-  });
+  // Pane content is derived from the store, so a single upsert (edit, or the
+  // worker-enrichment poll) updates the pane and the card together.
+  const paneAtom = $derived($paneAtomId ? atoms.get($paneAtomId) : undefined);
+  const paneAtomIsOwner = $derived(paneAtom?.profileId === data.activeProfileId);
 
   function closePane() {
     if (draft.expanded) {
@@ -54,8 +42,11 @@
     } else if ($chatPane) {
       chatPane.set(null);
     } else {
+      // Keep the id set through the slide-out, then clear it — but only if the
+      // user hasn't opened another atom meanwhile, or we'd slam that one shut.
+      const closing = $paneAtomId;
       goto(page.url.pathname, { noScroll: true });
-      setTimeout(() => paneAtom.set(null), 280);
+      setTimeout(() => paneAtomId.update((cur) => (cur === closing ? null : cur)), 280);
     }
   }
 </script>
@@ -81,9 +72,9 @@
         {#if data.activeProfileId}
           <ChatPane activeProfileId={data.activeProfileId} />
         {/if}
-      {:else if $paneAtom}
+      {:else if paneAtom}
         <CloseButton onclick={closePane} style="position:absolute; top:var(--space-1); right:var(--space-1); z-index:1;" />
-        <AtomFullView atom={$paneAtom} isOwner={paneAtomIsOwner} ondelete={closePane} />
+        <AtomFullView atom={paneAtom} isOwner={paneAtomIsOwner} ondelete={closePane} />
       {/if}
     </div>
   </div>
