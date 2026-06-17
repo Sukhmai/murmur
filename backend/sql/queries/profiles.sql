@@ -16,6 +16,14 @@ WHERE id = $1 AND user_id = $2;
 -- name: ListProfilesByUserID :many
 SELECT * FROM profiles WHERE user_id = $1 ORDER BY created_at ASC;
 
+-- name: UpdateProfile :one
+UPDATE profiles
+SET
+  bio        = COALESCE(sqlc.narg('bio'), bio),
+  avatar_url = COALESCE(sqlc.narg('avatar_url'), avatar_url)
+WHERE id = $1 AND user_id = $2
+RETURNING *;
+
 -- name: ListAllProfiles :many
 SELECT * FROM profiles
 WHERE (

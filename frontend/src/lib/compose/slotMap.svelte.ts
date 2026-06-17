@@ -359,6 +359,26 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     );
   }
 
+  // Returns a boolean per SHAPES index: true if that shape fits at the pending
+  // seed position. null when no compose is in progress.
+  function pendingFits(): boolean[] | null {
+    if (!pending) return null;
+    const set = getOcc(items);
+    return SHAPES.map((sh) => {
+      const { ar, ac } = anchorFor(set, pending!.sr, pending!.sc, sh.w, sh.h);
+      return fitsWith(set, ar, ac, sh.w, sh.h);
+    });
+  }
+
+  function reshapePlace(sh: Shape): { ar: number; ac: number } | null {
+    if (!pending) return null;
+    const set = getOcc(items);
+    const { ar, ac } = anchorFor(set, pending.sr, pending.sc, sh.w, sh.h);
+    if (!fitsWith(set, ar, ac, sh.w, sh.h)) return null;
+    pending = { sr: pending.sr, sc: pending.sc, shape: sh };
+    return { ar, ac };
+  }
+
   function setShape(i: number) {
     // Clicking the already-selected shape deselects it (hides the ghosts);
     // clicking any shape (incl. the same one again) reselects.
@@ -433,7 +453,9 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[]) 
     attachScroll,
     start,
     stop,
+    get pendingFits() { return pendingFits(); },
     requestPlace,
+    reshapePlace,
     cancelPlace,
     commitPlace,
     setShape,

@@ -38,6 +38,16 @@ message GetProfileByUsernameResponse {
   Profile profile = 1;
 }
 
+message UpdateProfileRequest {
+  string profile_id = 1;
+  optional string bio        = 2;
+  optional string avatar_url = 3;
+}
+
+message UpdateProfileResponse {
+  Profile profile = 1;
+}
+
 message DeleteProfileRequest {
   string profile_id = 1;
 }
@@ -65,6 +75,7 @@ service ProfileService {
   rpc CreateProfile(CreateProfileRequest)               returns (CreateProfileResponse)               {}
   rpc GetProfile(GetProfileRequest)                     returns (GetProfileResponse)                  {}
   rpc GetProfileByUsername(GetProfileByUsernameRequest) returns (GetProfileByUsernameResponse)        {}
+  rpc UpdateProfile(UpdateProfileRequest)               returns (UpdateProfileResponse)               {}
   rpc DeleteProfile(DeleteProfileRequest)               returns (DeleteProfileResponse)               {}
   rpc ListProfiles(ListProfilesRequest)                 returns (ListProfilesResponse)                {}
   rpc ListAllProfiles(ListAllProfilesRequest)           returns (ListAllProfilesResponse)             {}

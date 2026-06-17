@@ -80,6 +80,38 @@ func (h *ProfileHandler) GetProfileByUsername(ctx context.Context, req *connect.
 	}), nil
 }
 
+func (h *ProfileHandler) UpdateProfile(ctx context.Context, req *connect.Request[profilev1.UpdateProfileRequest]) (*connect.Response[profilev1.UpdateProfileResponse], error) {
+	userID, err := auth.RequiredUserID(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	profileID, err := apiutil.ParseUUID(req.Msg.ProfileId)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid profile_id"))
+	}
+
+	params := db.UpdateProfileParams{
+		ID:     profileID,
+		UserID: userID,
+	}
+	if req.Msg.Bio != nil {
+		params.Bio = pgtype.Text{String: *req.Msg.Bio, Valid: true}
+	}
+	if req.Msg.AvatarUrl != nil {
+		params.AvatarUrl = pgtype.Text{String: *req.Msg.AvatarUrl, Valid: true}
+	}
+
+	profile, err := h.db.UpdateProfile(ctx, params)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("profile not found or not owned by user"))
+	}
+
+	return connect.NewResponse(&profilev1.UpdateProfileResponse{
+		Profile: profileToProto(profile),
+	}), nil
+}
+
 func (h *ProfileHandler) DeleteProfile(ctx context.Context, req *connect.Request[profilev1.DeleteProfileRequest]) (*connect.Response[profilev1.DeleteProfileResponse], error) {
 	userID, err := auth.RequiredUserID(ctx)
 	if err != nil {

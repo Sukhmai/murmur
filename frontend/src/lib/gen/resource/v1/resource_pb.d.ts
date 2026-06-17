@@ -297,7 +297,7 @@ export declare type SubstackPostMetadata = Message<"resource.v1.SubstackPostMeta
   subtitle: string;
 
   /**
-   * first paragraph plain text from truncated_body_text
+   * full post body as plain text, stripped from body_html
    *
    * @generated from field: string body_text = 7;
    */

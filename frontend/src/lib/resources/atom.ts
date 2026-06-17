@@ -53,7 +53,58 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   substack:   "Substack",
 };
 
-export type AtomLayout = "compact" | "stacked" | "landscape";
+export type AtomLayout = "compact" | "stacked" | "landscape" | "tile";
+
+// Lines of user text shown when no text-based resource is attached.
+export const CLAMP: Record<AtomLayout, { text: number; resource: number }> = {
+  compact:   { text: 8,  resource: 0 },
+  landscape: { text: 8,  resource: 5 },
+  stacked:   { text: 18, resource: 7 },
+  tile:      { text: 18, resource: 9 },
+};
+
+// Total line budget shared by resource text + user text for text-based sublayouts.
+const LAYOUT_BUDGET: Record<AtomLayout, number> = {
+  compact: 8, landscape: 8, stacked: 18, tile: 18,
+};
+
+const CHARS_PER_LINE = 44;
+
+function estimateTextLines(text: string): number {
+  return text.split("\n").reduce(
+    (n, line) => n + Math.max(1, Math.ceil((line.length || 1) / CHARS_PER_LINE)),
+    0
+  );
+}
+
+export type TextClamps = { userClamp: number; bodyClamp: number };
+
+// Compute how many lines to allocate to user text vs. resource body, given
+// the shared line budget for the layout. For media sublayouts (or no view),
+// falls back to the CLAMP table.
+export function computeTextClamps(
+  layout: AtomLayout,
+  view: AtomView | null,
+  hasResource = false
+): TextClamps {
+  if (view?.sublayout === "article" || view?.sublayout === "tweet") {
+    const budget = LAYOUT_BUDGET[layout];
+    const titleLines = estimateTextLines(view.title);
+    const subtitleLines = view.subtitle ? 1 : 0;
+    const remaining = Math.max(2, budget - titleLines - subtitleLines);
+
+    let bodyClamp = 0;
+    if (view.sublayout === "article" && view.bodyText) {
+      bodyClamp = Math.max(2, Math.floor(remaining * 0.6));
+    }
+    return { userClamp: Math.max(1, remaining - bodyClamp), bodyClamp };
+  }
+
+  return {
+    userClamp: CLAMP[layout][hasResource ? "resource" : "text"],
+    bodyClamp: 0,
+  };
+}
 
 export function resolveAtomView(atom: Atom): AtomView | null {
   const meta = atom.resource?.metadata;

@@ -167,3 +167,38 @@ func (q *Queries) ListProfilesByUserID(ctx context.Context, userID pgtype.UUID) 
 	}
 	return items, nil
 }
+
+const updateProfile = `-- name: UpdateProfile :one
+UPDATE profiles
+SET
+  bio        = COALESCE($3, bio),
+  avatar_url = COALESCE($4, avatar_url)
+WHERE id = $1 AND user_id = $2
+RETURNING id, user_id, username, bio, avatar_url, created_at
+`
+
+type UpdateProfileParams struct {
+	ID        pgtype.UUID
+	UserID    pgtype.UUID
+	Bio       pgtype.Text
+	AvatarUrl pgtype.Text
+}
+
+func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (*Profile, error) {
+	row := q.db.QueryRow(ctx, updateProfile,
+		arg.ID,
+		arg.UserID,
+		arg.Bio,
+		arg.AvatarUrl,
+	)
+	var i Profile
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Username,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+	)
+	return &i, err
+}

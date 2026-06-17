@@ -253,13 +253,51 @@ async function handleSubstack(
     publicationName,
     coverUrl: data.cover_image ?? "",
     canonicalUrl: data.canonical_url ?? target,
-    bodyText: data.truncated_body_text ?? "",
+    bodyText: stripHtml(data.body_html ?? ""),
   });
+}
+
+function stripHtml(html: string): string {
+  const BLOCK_TAGS = new Set(["p", "div", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6"]);
+  let out = "";
+  let i = 0;
+  let pendingNewline = false;
+
+  while (i < html.length) {
+    if (html[i] === "<") {
+      const close = html.indexOf(">", i);
+      if (close === -1) break;
+      const inner = html.slice(i + 1, close).trimStart().replace(/^\//, "").split(/[\s>]/)[0].toLowerCase();
+      if (BLOCK_TAGS.has(inner)) pendingNewline = true;
+      i = close + 1;
+    } else if (html[i] === "&") {
+      const semi = html.indexOf(";", i);
+      if (semi !== -1 && semi - i <= 10) {
+        if (pendingNewline) { out += "\n"; pendingNewline = false; }
+        const entity = html.slice(i, semi + 1);
+        const MAP: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
+        out += MAP[entity] ?? entity;
+        i = semi + 1;
+      } else {
+        if (pendingNewline) { out += "\n"; pendingNewline = false; }
+        out += html[i++];
+      }
+    } else {
+      if (pendingNewline) { out += "\n"; pendingNewline = false; }
+      out += html[i++];
+    }
+  }
+
+  return out.replace(/\n{2,}/g, "\n").trim();
 }
 
 function parseSubstackUrl(target: string): { subdomain: string; slug: string } {
   try {
     const u = new URL(target);
+    // open.substack.com/pub/{publication}/p/{slug}
+    const openMatch = u.pathname.match(/^\/pub\/([\w-]+)\/p\/([\w-]+)/);
+    if (openMatch) return { subdomain: openMatch[1], slug: openMatch[2] };
+    // {publication}.substack.com/p/{slug}
     const subdomain = u.hostname.split(".")[0];
     const after = u.pathname.replace(/^\/p\//, "");
     const slug = after.split("/")[0].split("?")[0];

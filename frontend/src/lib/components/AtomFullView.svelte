@@ -212,6 +212,14 @@
         </div>
       {/if}
 
+      {#if view?.bodyText}
+        <div class="body-text">
+          {#each view.bodyText.split('\n').filter(Boolean) as para}
+            <p>{para}</p>
+          {/each}
+        </div>
+      {/if}
+
       {@render textBlock()}
     </div>
 
@@ -241,6 +249,10 @@
           </a>
         {/if}
       </div>
+
+      {#if view.bodyText}
+        <p class="body-text">{view.bodyText}</p>
+      {/if}
 
       {@render textBlock()}
     </div>
@@ -297,10 +309,13 @@
     border: 2px solid var(--color-border);
     border-radius: var(--radius-md);
     overflow-y: auto;
+    scrollbar-width: none;
     box-sizing: border-box;
     flex: 1;
     min-height: 0;
   }
+
+  .full-view::-webkit-scrollbar { display: none; }
 
   /* ── Thumb ── */
   .tile-thumb {
@@ -434,7 +449,34 @@
     opacity: 1;
   }
 
+  /* ── Body text (article sublayout) ── */
+  .body-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+  }
+
+  .body-text p {
+    font-size: var(--text-md);
+    color: var(--color-text);
+    line-height: 1.5;
+    word-break: break-word;
+    margin: 0;
+  }
+
   /* ── Text ── */
+  .body-text + .text,
+  .body-text + .text-edit {
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-3);
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+    margin-top: var(--space-1);
+    margin-left: calc(-1 * var(--space-4));
+    width: calc(100% + 2 * var(--space-4));
+    box-sizing: border-box;
+  }
+
   .text {
     font-size: var(--text-base);
     line-height: 1.4;

@@ -3,6 +3,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import AtomCard, { CLAMP } from "$lib/components/AtomCard.svelte";
+  import { resolveAtomView, computeTextClamps } from "$lib/resources/atom.js";
   import { draft, buildDraftAtom, type DraftLayout } from "$lib/compose/draft.svelte.js";
   import { extractResourceUrl, fetchPreview } from "$lib/resources/preview.js";
 
@@ -47,14 +48,13 @@
     draft.preview = await fetchPreview(url, source);
   }
 
-  // Conservative line estimate (matches ComposeAtom) → when the note exceeds what
-  // the footprint can show, open the side pane once so it stays editable there.
   function estimateLines(text: string): number {
-    return text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 44)), 0);
+    return text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil((line.length || 1) / 44)), 0);
   }
   const hasResource = $derived(draft.url !== "");
+  const previewView = $derived(resolveAtomView(previewAtom));
   const overflow = $derived(
-    estimateLines(draft.text) > CLAMP[draft.layout][hasResource ? "resource" : "text"]
+    estimateLines(draft.text) > computeTextClamps(draft.layout, previewView, hasResource).userClamp
   );
 
   let autoExpanded = false;

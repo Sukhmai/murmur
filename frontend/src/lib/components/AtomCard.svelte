@@ -1,16 +1,10 @@
 <script lang="ts" module>
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
-
-  export const CLAMP: Record<"compact" | "landscape" | "stacked" | "tile", { text: number; resource: number }> = {
-    compact:   { text: 8,  resource: 0  },
-    landscape: { text: 8,  resource: 5  },
-    stacked:   { text: 18, resource: 7  },
-    tile:      { text: 18, resource: 9  },
-  };
+  export { CLAMP } from "$lib/resources/atom.js";
 </script>
 
 <script lang="ts">
-  import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
+  import { resolveAtomView, computeTextClamps, CLAMP, SOURCE_LABEL } from "$lib/resources/atom.js";
 
   let {
     atom,
@@ -24,8 +18,10 @@
     onopen?: () => void;
   } = $props();
 
-  const clamp = $derived(CLAMP[layout][atom.resource ? "resource" : "text"]);
   const view = $derived(resolveAtomView(atom));
+  const { userClamp, bodyClamp } = $derived(
+    computeTextClamps(layout, view, !!atom.resource)
+  );
 
   // True when a cover image (or loading placeholder) should appear in the card.
   // Checked from source string while loading because view is null then.
@@ -77,7 +73,7 @@
 {/snippet}
 
 {#snippet metaContent()}
-  <div class="meta" class:meta-wrap={view?.sublayout === "tweet"}>
+  <div class="meta" class:meta-wrap={view?.sublayout === "tweet" || view?.sublayout === "article"}>
     {#if view}
       <span class="track-title">
         {#if view.titleSegments}
@@ -168,7 +164,7 @@
       <!-- Compact shows thumbnail for media, tweet text for tweets, user text otherwise. -->
       {#if hasThumbInCard}
         {@render thumbContent("default")}
-      {:else if view?.sublayout === "tweet" && bindText === undefined}
+      {:else if (view?.sublayout === "tweet" || view?.sublayout === "article") && bindText === undefined}
         {@render metaContent()}
       {:else}
         {@render textContent()}
@@ -215,7 +211,7 @@
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
     class:card-compact={layout === "compact"}
-    style="--text-clamp:{clamp}"
+    style="--text-clamp:{userClamp};--body-clamp:{bodyClamp}"
     onclick={onopen}
   >
     {@render cardBody()}
@@ -227,7 +223,7 @@
     class:card-stacked={layout === "stacked"}
     class:card-tile={layout === "tile"}
     class:card-compact={layout === "compact"}
-    style="--text-clamp:{clamp}"
+    style="--text-clamp:{userClamp};--body-clamp:{bodyClamp}"
   >
     {@render cardBody()}
   </div>
@@ -427,16 +423,17 @@
   }
 
   .body-text {
-    font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    color: var(--color-text);
     line-height: 1.4;
     white-space: normal;
     word-break: break-word;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: var(--body-clamp);
+    line-clamp: var(--body-clamp);
     overflow: hidden;
+    grid-column: 1 / -1;
   }
 
   .tweet-link {

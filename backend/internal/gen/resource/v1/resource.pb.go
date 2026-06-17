@@ -477,7 +477,7 @@ type SubstackPostMetadata struct {
 	CoverUrl        string                 `protobuf:"bytes,4,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`                      // empty string when API returns null
 	CanonicalUrl    string                 `protobuf:"bytes,5,opt,name=canonical_url,json=canonicalUrl,proto3" json:"canonical_url,omitempty"`
 	Subtitle        string                 `protobuf:"bytes,6,opt,name=subtitle,proto3" json:"subtitle,omitempty"`                 // post subtitle; stored but not shown on card
-	BodyText        string                 `protobuf:"bytes,7,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"` // first paragraph plain text from truncated_body_text
+	BodyText        string                 `protobuf:"bytes,7,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"` // full post body as plain text, stripped from body_html
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }

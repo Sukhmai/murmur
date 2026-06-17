@@ -377,6 +377,110 @@ func (x *GetProfileByUsernameResponse) GetProfile() *Profile {
 	return nil
 }
 
+type UpdateProfileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProfileId     string                 `protobuf:"bytes,1,opt,name=profile_id,json=profileId,proto3" json:"profile_id,omitempty"`
+	Bio           *string                `protobuf:"bytes,2,opt,name=bio,proto3,oneof" json:"bio,omitempty"`
+	AvatarUrl     *string                `protobuf:"bytes,3,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileRequest) Reset() {
+	*x = UpdateProfileRequest{}
+	mi := &file_profile_v1_profile_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileRequest) ProtoMessage() {}
+
+func (x *UpdateProfileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_profile_v1_profile_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProfileRequest) Descriptor() ([]byte, []int) {
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *UpdateProfileRequest) GetProfileId() string {
+	if x != nil {
+		return x.ProfileId
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetBio() string {
+	if x != nil && x.Bio != nil {
+		return *x.Bio
+	}
+	return ""
+}
+
+func (x *UpdateProfileRequest) GetAvatarUrl() string {
+	if x != nil && x.AvatarUrl != nil {
+		return *x.AvatarUrl
+	}
+	return ""
+}
+
+type UpdateProfileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Profile       *Profile               `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileResponse) Reset() {
+	*x = UpdateProfileResponse{}
+	mi := &file_profile_v1_profile_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileResponse) ProtoMessage() {}
+
+func (x *UpdateProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_profile_v1_profile_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileResponse.ProtoReflect.Descriptor instead.
+func (*UpdateProfileResponse) Descriptor() ([]byte, []int) {
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UpdateProfileResponse) GetProfile() *Profile {
+	if x != nil {
+		return x.Profile
+	}
+	return nil
+}
+
 type DeleteProfileRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ProfileId     string                 `protobuf:"bytes,1,opt,name=profile_id,json=profileId,proto3" json:"profile_id,omitempty"`
@@ -386,7 +490,7 @@ type DeleteProfileRequest struct {
 
 func (x *DeleteProfileRequest) Reset() {
 	*x = DeleteProfileRequest{}
-	mi := &file_profile_v1_profile_proto_msgTypes[7]
+	mi := &file_profile_v1_profile_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -398,7 +502,7 @@ func (x *DeleteProfileRequest) String() string {
 func (*DeleteProfileRequest) ProtoMessage() {}
 
 func (x *DeleteProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_profile_v1_profile_proto_msgTypes[7]
+	mi := &file_profile_v1_profile_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -411,7 +515,7 @@ func (x *DeleteProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProfileRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProfileRequest) Descriptor() ([]byte, []int) {
-	return file_profile_v1_profile_proto_rawDescGZIP(), []int{7}
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DeleteProfileRequest) GetProfileId() string {
@@ -429,7 +533,7 @@ type DeleteProfileResponse struct {
 
 func (x *DeleteProfileResponse) Reset() {
 	*x = DeleteProfileResponse{}
-	mi := &file_profile_v1_profile_proto_msgTypes[8]
+	mi := &file_profile_v1_profile_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -441,7 +545,7 @@ func (x *DeleteProfileResponse) String() string {
 func (*DeleteProfileResponse) ProtoMessage() {}
 
 func (x *DeleteProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_profile_v1_profile_proto_msgTypes[8]
+	mi := &file_profile_v1_profile_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -454,7 +558,7 @@ func (x *DeleteProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProfileResponse.ProtoReflect.Descriptor instead.
 func (*DeleteProfileResponse) Descriptor() ([]byte, []int) {
-	return file_profile_v1_profile_proto_rawDescGZIP(), []int{8}
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{10}
 }
 
 type ListProfilesRequest struct {
@@ -465,7 +569,7 @@ type ListProfilesRequest struct {
 
 func (x *ListProfilesRequest) Reset() {
 	*x = ListProfilesRequest{}
-	mi := &file_profile_v1_profile_proto_msgTypes[9]
+	mi := &file_profile_v1_profile_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -477,7 +581,7 @@ func (x *ListProfilesRequest) String() string {
 func (*ListProfilesRequest) ProtoMessage() {}
 
 func (x *ListProfilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_profile_v1_profile_proto_msgTypes[9]
+	mi := &file_profile_v1_profile_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -490,7 +594,7 @@ func (x *ListProfilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProfilesRequest.ProtoReflect.Descriptor instead.
 func (*ListProfilesRequest) Descriptor() ([]byte, []int) {
-	return file_profile_v1_profile_proto_rawDescGZIP(), []int{9}
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{11}
 }
 
 type ListProfilesResponse struct {
@@ -502,7 +606,7 @@ type ListProfilesResponse struct {
 
 func (x *ListProfilesResponse) Reset() {
 	*x = ListProfilesResponse{}
-	mi := &file_profile_v1_profile_proto_msgTypes[10]
+	mi := &file_profile_v1_profile_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -514,7 +618,7 @@ func (x *ListProfilesResponse) String() string {
 func (*ListProfilesResponse) ProtoMessage() {}
 
 func (x *ListProfilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_profile_v1_profile_proto_msgTypes[10]
+	mi := &file_profile_v1_profile_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -527,7 +631,7 @@ func (x *ListProfilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProfilesResponse.ProtoReflect.Descriptor instead.
 func (*ListProfilesResponse) Descriptor() ([]byte, []int) {
-	return file_profile_v1_profile_proto_rawDescGZIP(), []int{10}
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListProfilesResponse) GetProfiles() []*Profile {
@@ -548,7 +652,7 @@ type ListAllProfilesRequest struct {
 
 func (x *ListAllProfilesRequest) Reset() {
 	*x = ListAllProfilesRequest{}
-	mi := &file_profile_v1_profile_proto_msgTypes[11]
+	mi := &file_profile_v1_profile_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -560,7 +664,7 @@ func (x *ListAllProfilesRequest) String() string {
 func (*ListAllProfilesRequest) ProtoMessage() {}
 
 func (x *ListAllProfilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_profile_v1_profile_proto_msgTypes[11]
+	mi := &file_profile_v1_profile_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,7 +677,7 @@ func (x *ListAllProfilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAllProfilesRequest.ProtoReflect.Descriptor instead.
 func (*ListAllProfilesRequest) Descriptor() ([]byte, []int) {
-	return file_profile_v1_profile_proto_rawDescGZIP(), []int{11}
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListAllProfilesRequest) GetPageSize() int32 {
@@ -607,7 +711,7 @@ type ListAllProfilesResponse struct {
 
 func (x *ListAllProfilesResponse) Reset() {
 	*x = ListAllProfilesResponse{}
-	mi := &file_profile_v1_profile_proto_msgTypes[12]
+	mi := &file_profile_v1_profile_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -619,7 +723,7 @@ func (x *ListAllProfilesResponse) String() string {
 func (*ListAllProfilesResponse) ProtoMessage() {}
 
 func (x *ListAllProfilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_profile_v1_profile_proto_msgTypes[12]
+	mi := &file_profile_v1_profile_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -632,7 +736,7 @@ func (x *ListAllProfilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAllProfilesResponse.ProtoReflect.Descriptor instead.
 func (*ListAllProfilesResponse) Descriptor() ([]byte, []int) {
-	return file_profile_v1_profile_proto_rawDescGZIP(), []int{12}
+	return file_profile_v1_profile_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListAllProfilesResponse) GetProfiles() []*Profile {
@@ -678,6 +782,16 @@ const file_profile_v1_profile_proto_rawDesc = "" +
 	"\x1bGetProfileByUsernameRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\"M\n" +
 	"\x1cGetProfileByUsernameResponse\x12-\n" +
+	"\aprofile\x18\x01 \x01(\v2\x13.profile.v1.ProfileR\aprofile\"\x87\x01\n" +
+	"\x14UpdateProfileRequest\x12\x1d\n" +
+	"\n" +
+	"profile_id\x18\x01 \x01(\tR\tprofileId\x12\x15\n" +
+	"\x03bio\x18\x02 \x01(\tH\x00R\x03bio\x88\x01\x01\x12\"\n" +
+	"\n" +
+	"avatar_url\x18\x03 \x01(\tH\x01R\tavatarUrl\x88\x01\x01B\x06\n" +
+	"\x04_bioB\r\n" +
+	"\v_avatar_url\"F\n" +
+	"\x15UpdateProfileResponse\x12-\n" +
 	"\aprofile\x18\x01 \x01(\v2\x13.profile.v1.ProfileR\aprofile\"5\n" +
 	"\x14DeleteProfileRequest\x12\x1d\n" +
 	"\n" +
@@ -693,12 +807,13 @@ const file_profile_v1_profile_proto_rawDesc = "" +
 	"\tcursor_id\x18\x03 \x01(\tR\bcursorId\"n\n" +
 	"\x17ListAllProfilesResponse\x12/\n" +
 	"\bprofiles\x18\x01 \x03(\v2\x13.profile.v1.ProfileR\bprofiles\x12\"\n" +
-	"\rhas_next_page\x18\x02 \x01(\bR\vhasNextPage2\xaf\x04\n" +
+	"\rhas_next_page\x18\x02 \x01(\bR\vhasNextPage2\x87\x05\n" +
 	"\x0eProfileService\x12V\n" +
 	"\rCreateProfile\x12 .profile.v1.CreateProfileRequest\x1a!.profile.v1.CreateProfileResponse\"\x00\x12M\n" +
 	"\n" +
 	"GetProfile\x12\x1d.profile.v1.GetProfileRequest\x1a\x1e.profile.v1.GetProfileResponse\"\x00\x12k\n" +
 	"\x14GetProfileByUsername\x12'.profile.v1.GetProfileByUsernameRequest\x1a(.profile.v1.GetProfileByUsernameResponse\"\x00\x12V\n" +
+	"\rUpdateProfile\x12 .profile.v1.UpdateProfileRequest\x1a!.profile.v1.UpdateProfileResponse\"\x00\x12V\n" +
 	"\rDeleteProfile\x12 .profile.v1.DeleteProfileRequest\x1a!.profile.v1.DeleteProfileResponse\"\x00\x12S\n" +
 	"\fListProfiles\x12\x1f.profile.v1.ListProfilesRequest\x1a .profile.v1.ListProfilesResponse\"\x00\x12\\\n" +
 	"\x0fListAllProfiles\x12\".profile.v1.ListAllProfilesRequest\x1a#.profile.v1.ListAllProfilesResponse\"\x00B;Z9github.com/sukhmai/take/internal/gen/profile/v1;profilev1b\x06proto3"
@@ -715,7 +830,7 @@ func file_profile_v1_profile_proto_rawDescGZIP() []byte {
 	return file_profile_v1_profile_proto_rawDescData
 }
 
-var file_profile_v1_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_profile_v1_profile_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_profile_v1_profile_proto_goTypes = []any{
 	(*Profile)(nil),                      // 0: profile.v1.Profile
 	(*CreateProfileRequest)(nil),         // 1: profile.v1.CreateProfileRequest
@@ -724,36 +839,41 @@ var file_profile_v1_profile_proto_goTypes = []any{
 	(*GetProfileResponse)(nil),           // 4: profile.v1.GetProfileResponse
 	(*GetProfileByUsernameRequest)(nil),  // 5: profile.v1.GetProfileByUsernameRequest
 	(*GetProfileByUsernameResponse)(nil), // 6: profile.v1.GetProfileByUsernameResponse
-	(*DeleteProfileRequest)(nil),         // 7: profile.v1.DeleteProfileRequest
-	(*DeleteProfileResponse)(nil),        // 8: profile.v1.DeleteProfileResponse
-	(*ListProfilesRequest)(nil),          // 9: profile.v1.ListProfilesRequest
-	(*ListProfilesResponse)(nil),         // 10: profile.v1.ListProfilesResponse
-	(*ListAllProfilesRequest)(nil),       // 11: profile.v1.ListAllProfilesRequest
-	(*ListAllProfilesResponse)(nil),      // 12: profile.v1.ListAllProfilesResponse
+	(*UpdateProfileRequest)(nil),         // 7: profile.v1.UpdateProfileRequest
+	(*UpdateProfileResponse)(nil),        // 8: profile.v1.UpdateProfileResponse
+	(*DeleteProfileRequest)(nil),         // 9: profile.v1.DeleteProfileRequest
+	(*DeleteProfileResponse)(nil),        // 10: profile.v1.DeleteProfileResponse
+	(*ListProfilesRequest)(nil),          // 11: profile.v1.ListProfilesRequest
+	(*ListProfilesResponse)(nil),         // 12: profile.v1.ListProfilesResponse
+	(*ListAllProfilesRequest)(nil),       // 13: profile.v1.ListAllProfilesRequest
+	(*ListAllProfilesResponse)(nil),      // 14: profile.v1.ListAllProfilesResponse
 }
 var file_profile_v1_profile_proto_depIdxs = []int32{
 	0,  // 0: profile.v1.CreateProfileResponse.profile:type_name -> profile.v1.Profile
 	0,  // 1: profile.v1.GetProfileResponse.profile:type_name -> profile.v1.Profile
 	0,  // 2: profile.v1.GetProfileByUsernameResponse.profile:type_name -> profile.v1.Profile
-	0,  // 3: profile.v1.ListProfilesResponse.profiles:type_name -> profile.v1.Profile
-	0,  // 4: profile.v1.ListAllProfilesResponse.profiles:type_name -> profile.v1.Profile
-	1,  // 5: profile.v1.ProfileService.CreateProfile:input_type -> profile.v1.CreateProfileRequest
-	3,  // 6: profile.v1.ProfileService.GetProfile:input_type -> profile.v1.GetProfileRequest
-	5,  // 7: profile.v1.ProfileService.GetProfileByUsername:input_type -> profile.v1.GetProfileByUsernameRequest
-	7,  // 8: profile.v1.ProfileService.DeleteProfile:input_type -> profile.v1.DeleteProfileRequest
-	9,  // 9: profile.v1.ProfileService.ListProfiles:input_type -> profile.v1.ListProfilesRequest
-	11, // 10: profile.v1.ProfileService.ListAllProfiles:input_type -> profile.v1.ListAllProfilesRequest
-	2,  // 11: profile.v1.ProfileService.CreateProfile:output_type -> profile.v1.CreateProfileResponse
-	4,  // 12: profile.v1.ProfileService.GetProfile:output_type -> profile.v1.GetProfileResponse
-	6,  // 13: profile.v1.ProfileService.GetProfileByUsername:output_type -> profile.v1.GetProfileByUsernameResponse
-	8,  // 14: profile.v1.ProfileService.DeleteProfile:output_type -> profile.v1.DeleteProfileResponse
-	10, // 15: profile.v1.ProfileService.ListProfiles:output_type -> profile.v1.ListProfilesResponse
-	12, // 16: profile.v1.ProfileService.ListAllProfiles:output_type -> profile.v1.ListAllProfilesResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	0,  // 3: profile.v1.UpdateProfileResponse.profile:type_name -> profile.v1.Profile
+	0,  // 4: profile.v1.ListProfilesResponse.profiles:type_name -> profile.v1.Profile
+	0,  // 5: profile.v1.ListAllProfilesResponse.profiles:type_name -> profile.v1.Profile
+	1,  // 6: profile.v1.ProfileService.CreateProfile:input_type -> profile.v1.CreateProfileRequest
+	3,  // 7: profile.v1.ProfileService.GetProfile:input_type -> profile.v1.GetProfileRequest
+	5,  // 8: profile.v1.ProfileService.GetProfileByUsername:input_type -> profile.v1.GetProfileByUsernameRequest
+	7,  // 9: profile.v1.ProfileService.UpdateProfile:input_type -> profile.v1.UpdateProfileRequest
+	9,  // 10: profile.v1.ProfileService.DeleteProfile:input_type -> profile.v1.DeleteProfileRequest
+	11, // 11: profile.v1.ProfileService.ListProfiles:input_type -> profile.v1.ListProfilesRequest
+	13, // 12: profile.v1.ProfileService.ListAllProfiles:input_type -> profile.v1.ListAllProfilesRequest
+	2,  // 13: profile.v1.ProfileService.CreateProfile:output_type -> profile.v1.CreateProfileResponse
+	4,  // 14: profile.v1.ProfileService.GetProfile:output_type -> profile.v1.GetProfileResponse
+	6,  // 15: profile.v1.ProfileService.GetProfileByUsername:output_type -> profile.v1.GetProfileByUsernameResponse
+	8,  // 16: profile.v1.ProfileService.UpdateProfile:output_type -> profile.v1.UpdateProfileResponse
+	10, // 17: profile.v1.ProfileService.DeleteProfile:output_type -> profile.v1.DeleteProfileResponse
+	12, // 18: profile.v1.ProfileService.ListProfiles:output_type -> profile.v1.ListProfilesResponse
+	14, // 19: profile.v1.ProfileService.ListAllProfiles:output_type -> profile.v1.ListAllProfilesResponse
+	13, // [13:20] is the sub-list for method output_type
+	6,  // [6:13] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_profile_v1_profile_proto_init() }
@@ -761,13 +881,14 @@ func file_profile_v1_profile_proto_init() {
 	if File_profile_v1_profile_proto != nil {
 		return
 	}
+	file_profile_v1_profile_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_profile_v1_profile_proto_rawDesc), len(file_profile_v1_profile_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -6,7 +6,7 @@
   import AtomCard from "$lib/components/AtomCard.svelte";
   import ComposeCard from "$lib/components/ComposeCard.svelte";
   import { createSlotMap, SHAPES, CELL, GAP, type Shape } from "$lib/compose/slotMap.svelte.js";
-  import { draft, openDraft, resetDraft } from "$lib/compose/draft.svelte.js";
+  import { draft, openDraft, resetDraft, type DraftLayout } from "$lib/compose/draft.svelte.js";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
   import type { Ghost, MapItem } from "$lib/compose/slotMap.svelte.js";
   import type { Placement } from "$lib/gen/map/v1/map_pb.js";
@@ -143,7 +143,22 @@
       <div class="divider"></div>
       <div class="shape-picker">
         {#each SHAPES as s, i (s.key)}
-          <button class="shape-btn" onclick={() => map.setShape(i)}>
+          {@const fits = map.pendingFits}
+          {@const shapePossible = !fits || fits[i]}
+          <button
+            class="shape-btn"
+            class:shape-impossible={!shapePossible}
+            disabled={!shapePossible}
+            onclick={() => {
+              if (compose) {
+                const anchor = map.reshapePlace(SHAPES[i]);
+                if (anchor) {
+                  compose = { ar: anchor.ar, ac: anchor.ac, shape: SHAPES[i] };
+                  draft.layout = SHAPES[i].key as DraftLayout;
+                }
+              }
+              map.setShape(i);
+            }}>
             <span class="shape-label">{s.label}</span>
             <span class="shape-ratio">{s.ratio}</span>
             {#if i === map.shapeIdx && map.active}
@@ -321,6 +336,12 @@
     font-size: 9px;
     color: var(--color-text-muted);
   }
+  .shape-btn:disabled,
+  .shape-btn.shape-impossible {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
   .shape-active {
     position: absolute;
     left: 6px;

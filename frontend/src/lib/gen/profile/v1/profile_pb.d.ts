@@ -161,6 +161,48 @@ export declare type GetProfileByUsernameResponse = Message<"profile.v1.GetProfil
 export declare const GetProfileByUsernameResponseSchema: GenMessage<GetProfileByUsernameResponse>;
 
 /**
+ * @generated from message profile.v1.UpdateProfileRequest
+ */
+export declare type UpdateProfileRequest = Message<"profile.v1.UpdateProfileRequest"> & {
+  /**
+   * @generated from field: string profile_id = 1;
+   */
+  profileId: string;
+
+  /**
+   * @generated from field: optional string bio = 2;
+   */
+  bio?: string | undefined;
+
+  /**
+   * @generated from field: optional string avatar_url = 3;
+   */
+  avatarUrl?: string | undefined;
+};
+
+/**
+ * Describes the message profile.v1.UpdateProfileRequest.
+ * Use `create(UpdateProfileRequestSchema)` to create a new message.
+ */
+export declare const UpdateProfileRequestSchema: GenMessage<UpdateProfileRequest>;
+
+/**
+ * @generated from message profile.v1.UpdateProfileResponse
+ */
+export declare type UpdateProfileResponse = Message<"profile.v1.UpdateProfileResponse"> & {
+  /**
+   * @generated from field: profile.v1.Profile profile = 1;
+   */
+  profile?: Profile | undefined;
+};
+
+/**
+ * Describes the message profile.v1.UpdateProfileResponse.
+ * Use `create(UpdateProfileResponseSchema)` to create a new message.
+ */
+export declare const UpdateProfileResponseSchema: GenMessage<UpdateProfileResponse>;
+
+/**
  * @generated from message profile.v1.DeleteProfileRequest
  */
 export declare type DeleteProfileRequest = Message<"profile.v1.DeleteProfileRequest"> & {
@@ -290,6 +332,14 @@ export declare const ProfileService: GenService<{
     methodKind: "unary";
     input: typeof GetProfileByUsernameRequestSchema;
     output: typeof GetProfileByUsernameResponseSchema;
+  },
+  /**
+   * @generated from rpc profile.v1.ProfileService.UpdateProfile
+   */
+  updateProfile: {
+    methodKind: "unary";
+    input: typeof UpdateProfileRequestSchema;
+    output: typeof UpdateProfileResponseSchema;
   },
   /**
    * @generated from rpc profile.v1.ProfileService.DeleteProfile

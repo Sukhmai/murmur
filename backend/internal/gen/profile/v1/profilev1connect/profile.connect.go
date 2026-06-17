@@ -42,6 +42,9 @@ const (
 	// ProfileServiceGetProfileByUsernameProcedure is the fully-qualified name of the ProfileService's
 	// GetProfileByUsername RPC.
 	ProfileServiceGetProfileByUsernameProcedure = "/profile.v1.ProfileService/GetProfileByUsername"
+	// ProfileServiceUpdateProfileProcedure is the fully-qualified name of the ProfileService's
+	// UpdateProfile RPC.
+	ProfileServiceUpdateProfileProcedure = "/profile.v1.ProfileService/UpdateProfile"
 	// ProfileServiceDeleteProfileProcedure is the fully-qualified name of the ProfileService's
 	// DeleteProfile RPC.
 	ProfileServiceDeleteProfileProcedure = "/profile.v1.ProfileService/DeleteProfile"
@@ -58,6 +61,7 @@ type ProfileServiceClient interface {
 	CreateProfile(context.Context, *connect.Request[v1.CreateProfileRequest]) (*connect.Response[v1.CreateProfileResponse], error)
 	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
 	GetProfileByUsername(context.Context, *connect.Request[v1.GetProfileByUsernameRequest]) (*connect.Response[v1.GetProfileByUsernameResponse], error)
+	UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error)
 	DeleteProfile(context.Context, *connect.Request[v1.DeleteProfileRequest]) (*connect.Response[v1.DeleteProfileResponse], error)
 	ListProfiles(context.Context, *connect.Request[v1.ListProfilesRequest]) (*connect.Response[v1.ListProfilesResponse], error)
 	ListAllProfiles(context.Context, *connect.Request[v1.ListAllProfilesRequest]) (*connect.Response[v1.ListAllProfilesResponse], error)
@@ -92,6 +96,12 @@ func NewProfileServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(profileServiceMethods.ByName("GetProfileByUsername")),
 			connect.WithClientOptions(opts...),
 		),
+		updateProfile: connect.NewClient[v1.UpdateProfileRequest, v1.UpdateProfileResponse](
+			httpClient,
+			baseURL+ProfileServiceUpdateProfileProcedure,
+			connect.WithSchema(profileServiceMethods.ByName("UpdateProfile")),
+			connect.WithClientOptions(opts...),
+		),
 		deleteProfile: connect.NewClient[v1.DeleteProfileRequest, v1.DeleteProfileResponse](
 			httpClient,
 			baseURL+ProfileServiceDeleteProfileProcedure,
@@ -118,6 +128,7 @@ type profileServiceClient struct {
 	createProfile        *connect.Client[v1.CreateProfileRequest, v1.CreateProfileResponse]
 	getProfile           *connect.Client[v1.GetProfileRequest, v1.GetProfileResponse]
 	getProfileByUsername *connect.Client[v1.GetProfileByUsernameRequest, v1.GetProfileByUsernameResponse]
+	updateProfile        *connect.Client[v1.UpdateProfileRequest, v1.UpdateProfileResponse]
 	deleteProfile        *connect.Client[v1.DeleteProfileRequest, v1.DeleteProfileResponse]
 	listProfiles         *connect.Client[v1.ListProfilesRequest, v1.ListProfilesResponse]
 	listAllProfiles      *connect.Client[v1.ListAllProfilesRequest, v1.ListAllProfilesResponse]
@@ -136,6 +147,11 @@ func (c *profileServiceClient) GetProfile(ctx context.Context, req *connect.Requ
 // GetProfileByUsername calls profile.v1.ProfileService.GetProfileByUsername.
 func (c *profileServiceClient) GetProfileByUsername(ctx context.Context, req *connect.Request[v1.GetProfileByUsernameRequest]) (*connect.Response[v1.GetProfileByUsernameResponse], error) {
 	return c.getProfileByUsername.CallUnary(ctx, req)
+}
+
+// UpdateProfile calls profile.v1.ProfileService.UpdateProfile.
+func (c *profileServiceClient) UpdateProfile(ctx context.Context, req *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error) {
+	return c.updateProfile.CallUnary(ctx, req)
 }
 
 // DeleteProfile calls profile.v1.ProfileService.DeleteProfile.
@@ -158,6 +174,7 @@ type ProfileServiceHandler interface {
 	CreateProfile(context.Context, *connect.Request[v1.CreateProfileRequest]) (*connect.Response[v1.CreateProfileResponse], error)
 	GetProfile(context.Context, *connect.Request[v1.GetProfileRequest]) (*connect.Response[v1.GetProfileResponse], error)
 	GetProfileByUsername(context.Context, *connect.Request[v1.GetProfileByUsernameRequest]) (*connect.Response[v1.GetProfileByUsernameResponse], error)
+	UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error)
 	DeleteProfile(context.Context, *connect.Request[v1.DeleteProfileRequest]) (*connect.Response[v1.DeleteProfileResponse], error)
 	ListProfiles(context.Context, *connect.Request[v1.ListProfilesRequest]) (*connect.Response[v1.ListProfilesResponse], error)
 	ListAllProfiles(context.Context, *connect.Request[v1.ListAllProfilesRequest]) (*connect.Response[v1.ListAllProfilesResponse], error)
@@ -188,6 +205,12 @@ func NewProfileServiceHandler(svc ProfileServiceHandler, opts ...connect.Handler
 		connect.WithSchema(profileServiceMethods.ByName("GetProfileByUsername")),
 		connect.WithHandlerOptions(opts...),
 	)
+	profileServiceUpdateProfileHandler := connect.NewUnaryHandler(
+		ProfileServiceUpdateProfileProcedure,
+		svc.UpdateProfile,
+		connect.WithSchema(profileServiceMethods.ByName("UpdateProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
 	profileServiceDeleteProfileHandler := connect.NewUnaryHandler(
 		ProfileServiceDeleteProfileProcedure,
 		svc.DeleteProfile,
@@ -214,6 +237,8 @@ func NewProfileServiceHandler(svc ProfileServiceHandler, opts ...connect.Handler
 			profileServiceGetProfileHandler.ServeHTTP(w, r)
 		case ProfileServiceGetProfileByUsernameProcedure:
 			profileServiceGetProfileByUsernameHandler.ServeHTTP(w, r)
+		case ProfileServiceUpdateProfileProcedure:
+			profileServiceUpdateProfileHandler.ServeHTTP(w, r)
 		case ProfileServiceDeleteProfileProcedure:
 			profileServiceDeleteProfileHandler.ServeHTTP(w, r)
 		case ProfileServiceListProfilesProcedure:
@@ -239,6 +264,10 @@ func (UnimplementedProfileServiceHandler) GetProfile(context.Context, *connect.R
 
 func (UnimplementedProfileServiceHandler) GetProfileByUsername(context.Context, *connect.Request[v1.GetProfileByUsernameRequest]) (*connect.Response[v1.GetProfileByUsernameResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("profile.v1.ProfileService.GetProfileByUsername is not implemented"))
+}
+
+func (UnimplementedProfileServiceHandler) UpdateProfile(context.Context, *connect.Request[v1.UpdateProfileRequest]) (*connect.Response[v1.UpdateProfileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("profile.v1.ProfileService.UpdateProfile is not implemented"))
 }
 
 func (UnimplementedProfileServiceHandler) DeleteProfile(context.Context, *connect.Request[v1.DeleteProfileRequest]) (*connect.Response[v1.DeleteProfileResponse], error) {

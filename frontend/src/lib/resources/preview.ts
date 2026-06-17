@@ -46,7 +46,7 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "x",          re: /https?:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/\w+\/status\/\d+[^\s]*|t\.co\/[^\s]+)/, clientFetch: fetchXPreview },
   { source: "wikipedia",  re: /https?:\/\/[a-z-]+\.wikipedia\.org\/wiki\/[^\s]+/ },
   { source: "steam",      re: /https?:\/\/(?:store\.steampowered\.com\/app\/\d+[^\s]*|s\.team\/[^\s]+)/ },
-  { source: "substack",   re: /https?:\/\/[\w-]+\.substack\.com\/p\/[^\s]+/ },
+  { source: "substack",   re: /https?:\/\/(?:[\w-]+\.substack\.com\/p\/|open\.substack\.com\/pub\/[\w-]+\/p\/)[^\s]+/ },
 ];
 
 export function detectSource(url: string): ResourceSource | null {
