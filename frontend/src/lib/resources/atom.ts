@@ -59,22 +59,26 @@ export type AtomLayout = "compact" | "stacked" | "landscape" | "tile";
 
 // Lines of user text shown when no text-based resource is attached.
 export const CLAMP: Record<AtomLayout, { text: number; resource: number }> = {
-  compact:   { text: 8,  resource: 0 },
-  landscape: { text: 8,  resource: 5 },
+  compact:   { text: 7,  resource: 0 },
+  landscape: { text: 7,  resource: 5 },
   stacked:   { text: 18, resource: 7 },
   tile:      { text: 18, resource: 9 },
 };
 
 // Total line budget shared by resource text + user text for text-based sublayouts.
 const LAYOUT_BUDGET: Record<AtomLayout, number> = {
-  compact: 8, landscape: 8, stacked: 18, tile: 18,
+  compact: 7, landscape: 7, stacked: 15, tile: 15,
 };
 
-const CHARS_PER_LINE = 44;
+// Compact/stacked are the narrow 144px-wide slots; landscape/tile are wider.
+const CHARS_PER_LINE: Record<AtomLayout, number> = {
+  compact: 16, stacked: 16, landscape: 40, tile: 40,
+};
 
-function estimateTextLines(text: string): number {
+export function estimateTextLines(text: string, layout: AtomLayout): number {
+  const perLine = CHARS_PER_LINE[layout];
   return text.split("\n").reduce(
-    (n, line) => n + Math.max(1, Math.ceil((line.length || 1) / CHARS_PER_LINE)),
+    (n, line) => n + Math.max(1, Math.ceil((line.length || 1) / perLine)),
     0
   );
 }
@@ -91,15 +95,21 @@ export function computeTextClamps(
 ): TextClamps {
   if (view?.sublayout === "article" || view?.sublayout === "tweet") {
     const budget = LAYOUT_BUDGET[layout];
-    const titleLines = estimateTextLines(view.title);
+    const titleLines = estimateTextLines(view.title, layout);
     const subtitleLines = view.subtitle ? 1 : 0;
     const remaining = Math.max(2, budget - titleLines - subtitleLines);
 
-    let bodyClamp = 0;
-    if (view.sublayout === "article" && view.bodyText && layout !== "compact") {
-      bodyClamp = Math.max(2, Math.floor(remaining * 0.6));
-    }
-    return { userClamp: Math.max(1, remaining - bodyClamp), bodyClamp };
+    // The article excerpt fills the whole leftover budget; the user's note
+    // takes whatever is left. userClamp can reach 0 — that means "no room for
+    // the note", so AtomCard drops the inline editor and the pane is used
+    // instead (mirrors compact's resource: 0). bodyClamp stays >=1 when shown:
+    // line-clamp:0 disables clamping rather than hiding, so 0 would leak the
+    // full excerpt.
+    const bodyClamp =
+      view.sublayout === "article" && view.bodyText && layout !== "compact"
+        ? remaining
+        : 0;
+    return { userClamp: Math.max(0, remaining - bodyClamp), bodyClamp };
   }
 
   return {

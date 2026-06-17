@@ -54,6 +54,7 @@
     if (!shape) return;
     compose = { ar: g.ar, ac: g.ac, shape };
     openDraft(profileId, shape.key);
+    map.centerGhost(g);
   }
 
   // ComposeCard signals commit; we create the atom with the layout fixed to the
@@ -133,15 +134,27 @@
   }
 
   function openAtom(atom: Atom, item: MapItem) {
-    if ($paneAtomId === atom.id) {
+    if ($paneAtomId === atom.id && !draft.expanded) {
       goto(page.url.pathname, { noScroll: true });
       setTimeout(() => paneAtomId.set(null), 280);
     } else {
+      // Collapse the draft pane so the layout's atom branch takes over.
+      draft.expanded = false;
       chatPane.set(null);
       paneAtomId.set(atom.id);
       goto(`?p=${atom.id}&pt=atom`, { noScroll: true });
       map.centerItem(item);
     }
+  }
+
+  // Clicking the compose slot (card chrome, not textarea/button) re-opens the
+  // draft pane and scrolls the compose card back into view.
+  function onComposeSlotClick(e: MouseEvent) {
+    if ((e.target as HTMLElement).closest("textarea, button, a")) return;
+    if (!compose) return;
+    draft.expanded = true;
+    goto("?p=draft&pt=atom", { noScroll: true });
+    map.centerAt(compose.ar, compose.ac, compose.shape.w, compose.shape.h);
   }
 
   // Pixel geometry for a footprint (matches the prototype's CELL/GAP math).
@@ -260,6 +273,10 @@
           <div
             class="compose-slot"
             style="left:{map.px(compose.ac)}px; top:{map.py(compose.ar)}px; width:{fpWidth(compose.shape.w)}px; height:{fpHeight(compose.shape.h)}px;"
+            role="button"
+            tabindex="-1"
+            onclick={onComposeSlotClick}
+            onkeydown={(e) => { if (e.key === "Enter") onComposeSlotClick(e as unknown as MouseEvent); }}
           >
             <ComposeCard oncommit={onAtomCommit} oncancel={onAtomCancel} />
           </div>

@@ -128,7 +128,10 @@
 {/snippet}
 
 {#snippet textContent()}
-  {#if bindText !== undefined}
+  {#if userClamp <= 0}
+    <!-- No line budget left (article excerpt filled the card): drop the inline
+         editor/note. ComposeCard's overflow effect auto-opens the pane to edit. -->
+  {:else if bindText !== undefined}
     <textarea
       class="text text-edit"
       bind:this={textareaEl}
@@ -164,7 +167,7 @@
       <!-- Compact shows thumbnail for media, tweet text for tweets, user text otherwise. -->
       {#if hasThumbInCard}
         {@render thumbContent("default")}
-      {:else if (view?.sublayout === "tweet" || view?.sublayout === "article") && bindText === undefined}
+      {:else if view?.sublayout === "tweet" || view?.sublayout === "article"}
         {@render metaContent()}
       {:else}
         {@render textContent()}

@@ -250,19 +250,29 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[], 
     scrollEl.scrollTop = Math.max(0, canvasY * zoom + (itemH * zoom) / 2 - rect.height / 2);
   }
 
-  function centerItem(item: MapItem) {
+  function centerAt(r: number, c: number, w: number, h: number) {
     if (!scrollEl) return;
     const rect = scrollEl.getBoundingClientRect();
     const b = model.bounds;
-    const itemW = item.w * CELL + (item.w - 1) * GAP;
-    const itemH = item.h * CELL + (item.h - 1) * GAP;
-    const canvasX = (item.c - b.c0) * STEP;
-    const canvasY = (item.r - b.r0) * STEP;
+    const itemW = w * CELL + (w - 1) * GAP;
+    const itemH = h * CELL + (h - 1) * GAP;
+    const canvasX = (c - b.c0) * STEP;
+    const canvasY = (r - b.r0) * STEP;
     scrollEl.scrollTo({
       left: Math.max(0, canvasX * zoom + (itemW * zoom) / 2 - rect.width / 2),
       top: Math.max(0, canvasY * zoom + (itemH * zoom) / 2 - rect.height / 2),
       behavior: "smooth",
     });
+  }
+
+  function centerItem(item: MapItem) {
+    centerAt(item.r, item.c, item.w, item.h);
+  }
+
+  // Center a ghost's footprint; the footprint comes from the current shape.
+  function centerGhost(g: Ghost) {
+    const sh = currentShape();
+    centerAt(g.ar, g.ac, sh.w, sh.h);
   }
 
   // ---- rotation lifecycle ----
@@ -466,6 +476,8 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[], 
     zoomFit: () => fit(),
     centerInitial,
     centerItem,
+    centerGhost,
+    centerAt,
   };
 }
 
