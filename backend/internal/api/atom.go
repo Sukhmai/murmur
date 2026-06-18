@@ -327,11 +327,11 @@ func resourceToProto(id, url, source string, fetched bool, metadata []byte) *ato
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
 			r.Metadata = &atomv1.Resource_ImdbMovie{ImdbMovie: &m}
 		}
-	case resource.SourceReddit:
-		var m resourcev1.RedditPostMetadata
-		if err := protojson.Unmarshal(metadata, &m); err == nil {
-			r.Metadata = &atomv1.Resource_RedditPost{RedditPost: &m}
-		}
+	// case resource.SourceReddit:
+	// 	var m resourcev1.RedditPostMetadata
+	// 	if err := protojson.Unmarshal(metadata, &m); err == nil {
+	// 		r.Metadata = &atomv1.Resource_RedditPost{RedditPost: &m}
+	// 	}
 	case resource.SourceTikTok:
 		var m resourcev1.TikTokVideoMetadata
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
@@ -346,6 +346,16 @@ func resourceToProto(id, url, source string, fetched bool, metadata []byte) *ato
 		var m resourcev1.AnimeMetadata
 		if err := protojson.Unmarshal(metadata, &m); err == nil {
 			r.Metadata = &atomv1.Resource_AnilistAnime{AnilistAnime: &m}
+		}
+	case resource.SourceBluesky:
+		var m resourcev1.BlueskyPostMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_BlueskyPost{BlueskyPost: &m}
+		}
+	case resource.SourceInstagram:
+		var m resourcev1.InstagramPostMetadata
+		if err := protojson.Unmarshal(metadata, &m); err == nil {
+			r.Metadata = &atomv1.Resource_InstagramPost{InstagramPost: &m}
 		}
 	case resource.SourceGeneric:
 		var m resourcev1.GenericMetadata

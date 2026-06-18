@@ -402,6 +402,77 @@ func (x *TweetMetadata) GetHandle() string {
 	return ""
 }
 
+// BlueskyPostMetadata is stored in the resource.metadata JSONB column when
+// source = "bluesky" and fetched = true. Content comes from the Bluesky oEmbed
+// endpoint (embed.bsky.app/oembed) — no API key required.
+type BlueskyPostMetadata struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PostUrl       string                 `protobuf:"bytes,1,opt,name=post_url,json=postUrl,proto3" json:"post_url,omitempty"`
+	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	AuthorName    string                 `protobuf:"bytes,3,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	Handle        string                 `protobuf:"bytes,4,opt,name=handle,proto3" json:"handle,omitempty"` // username without the @ prefix
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BlueskyPostMetadata) Reset() {
+	*x = BlueskyPostMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BlueskyPostMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BlueskyPostMetadata) ProtoMessage() {}
+
+func (x *BlueskyPostMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BlueskyPostMetadata.ProtoReflect.Descriptor instead.
+func (*BlueskyPostMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *BlueskyPostMetadata) GetPostUrl() string {
+	if x != nil {
+		return x.PostUrl
+	}
+	return ""
+}
+
+func (x *BlueskyPostMetadata) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *BlueskyPostMetadata) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *BlueskyPostMetadata) GetHandle() string {
+	if x != nil {
+		return x.Handle
+	}
+	return ""
+}
+
 // WikipediaMetadata is stored in the resource.metadata JSONB column when
 // source = "wikipedia" and fetched = true. Content comes from the Wikipedia
 // REST API (no API key required). Supports all language editions.
@@ -418,7 +489,7 @@ type WikipediaMetadata struct {
 
 func (x *WikipediaMetadata) Reset() {
 	*x = WikipediaMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[4]
+	mi := &file_resource_v1_resource_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -430,7 +501,7 @@ func (x *WikipediaMetadata) String() string {
 func (*WikipediaMetadata) ProtoMessage() {}
 
 func (x *WikipediaMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[4]
+	mi := &file_resource_v1_resource_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -443,7 +514,7 @@ func (x *WikipediaMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WikipediaMetadata.ProtoReflect.Descriptor instead.
 func (*WikipediaMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{4}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *WikipediaMetadata) GetThumbnailUrl() string {
@@ -500,7 +571,7 @@ type SubstackPostMetadata struct {
 
 func (x *SubstackPostMetadata) Reset() {
 	*x = SubstackPostMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[5]
+	mi := &file_resource_v1_resource_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -512,7 +583,7 @@ func (x *SubstackPostMetadata) String() string {
 func (*SubstackPostMetadata) ProtoMessage() {}
 
 func (x *SubstackPostMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[5]
+	mi := &file_resource_v1_resource_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -525,7 +596,7 @@ func (x *SubstackPostMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubstackPostMetadata.ProtoReflect.Descriptor instead.
 func (*SubstackPostMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{5}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SubstackPostMetadata) GetTitle() string {
@@ -600,7 +671,7 @@ type GenericMetadata struct {
 
 func (x *GenericMetadata) Reset() {
 	*x = GenericMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[6]
+	mi := &file_resource_v1_resource_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -612,7 +683,7 @@ func (x *GenericMetadata) String() string {
 func (*GenericMetadata) ProtoMessage() {}
 
 func (x *GenericMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[6]
+	mi := &file_resource_v1_resource_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -625,7 +696,7 @@ func (x *GenericMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenericMetadata.ProtoReflect.Descriptor instead.
 func (*GenericMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{6}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GenericMetadata) GetUrl() string {
@@ -707,7 +778,7 @@ type YouTubeVideoMetadata struct {
 
 func (x *YouTubeVideoMetadata) Reset() {
 	*x = YouTubeVideoMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[7]
+	mi := &file_resource_v1_resource_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -719,7 +790,7 @@ func (x *YouTubeVideoMetadata) String() string {
 func (*YouTubeVideoMetadata) ProtoMessage() {}
 
 func (x *YouTubeVideoMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[7]
+	mi := &file_resource_v1_resource_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -732,7 +803,7 @@ func (x *YouTubeVideoMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use YouTubeVideoMetadata.ProtoReflect.Descriptor instead.
 func (*YouTubeVideoMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{7}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *YouTubeVideoMetadata) GetVideoId() string {
@@ -788,7 +859,7 @@ type SteamGameMetadata struct {
 
 func (x *SteamGameMetadata) Reset() {
 	*x = SteamGameMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[8]
+	mi := &file_resource_v1_resource_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -800,7 +871,7 @@ func (x *SteamGameMetadata) String() string {
 func (*SteamGameMetadata) ProtoMessage() {}
 
 func (x *SteamGameMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[8]
+	mi := &file_resource_v1_resource_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -813,7 +884,7 @@ func (x *SteamGameMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SteamGameMetadata.ProtoReflect.Descriptor instead.
 func (*SteamGameMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{8}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SteamGameMetadata) GetCoverUrl() string {
@@ -875,13 +946,14 @@ type TikTokVideoMetadata struct {
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Creator       string                 `protobuf:"bytes,3,opt,name=creator,proto3" json:"creator,omitempty"`                      // @handle e.g. "@charlidamelio"
 	TiktokUrl     string                 `protobuf:"bytes,4,opt,name=tiktok_url,json=tiktokUrl,proto3" json:"tiktok_url,omitempty"` // canonical tiktok.com/@user/video/... URL
+	EmbedUrl      string                 `protobuf:"bytes,5,opt,name=embed_url,json=embedUrl,proto3" json:"embed_url,omitempty"`    // https://www.tiktok.com/embed/v2/{video_id}
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TikTokVideoMetadata) Reset() {
 	*x = TikTokVideoMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[9]
+	mi := &file_resource_v1_resource_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -893,7 +965,7 @@ func (x *TikTokVideoMetadata) String() string {
 func (*TikTokVideoMetadata) ProtoMessage() {}
 
 func (x *TikTokVideoMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[9]
+	mi := &file_resource_v1_resource_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -906,7 +978,7 @@ func (x *TikTokVideoMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TikTokVideoMetadata.ProtoReflect.Descriptor instead.
 func (*TikTokVideoMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{9}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *TikTokVideoMetadata) GetCoverUrl() string {
@@ -937,6 +1009,13 @@ func (x *TikTokVideoMetadata) GetTiktokUrl() string {
 	return ""
 }
 
+func (x *TikTokVideoMetadata) GetEmbedUrl() string {
+	if x != nil {
+		return x.EmbedUrl
+	}
+	return ""
+}
+
 // AnimeMetadata is stored in the resource.metadata JSONB column when
 // source = "myanimelist" or "anilist" and fetched = true. Content comes from
 // the Jikan v4 API (api.jikan.moe) for MAL links, or the AniList GraphQL API
@@ -957,7 +1036,7 @@ type AnimeMetadata struct {
 
 func (x *AnimeMetadata) Reset() {
 	*x = AnimeMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[10]
+	mi := &file_resource_v1_resource_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -969,7 +1048,7 @@ func (x *AnimeMetadata) String() string {
 func (*AnimeMetadata) ProtoMessage() {}
 
 func (x *AnimeMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[10]
+	mi := &file_resource_v1_resource_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -982,7 +1061,7 @@ func (x *AnimeMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnimeMetadata.ProtoReflect.Descriptor instead.
 func (*AnimeMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{10}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *AnimeMetadata) GetCoverUrl() string {
@@ -1045,7 +1124,7 @@ type RedditPostMetadata struct {
 
 func (x *RedditPostMetadata) Reset() {
 	*x = RedditPostMetadata{}
-	mi := &file_resource_v1_resource_proto_msgTypes[11]
+	mi := &file_resource_v1_resource_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1057,7 +1136,7 @@ func (x *RedditPostMetadata) String() string {
 func (*RedditPostMetadata) ProtoMessage() {}
 
 func (x *RedditPostMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_v1_resource_proto_msgTypes[11]
+	mi := &file_resource_v1_resource_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1070,7 +1149,7 @@ func (x *RedditPostMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedditPostMetadata.ProtoReflect.Descriptor instead.
 func (*RedditPostMetadata) Descriptor() ([]byte, []int) {
-	return file_resource_v1_resource_proto_rawDescGZIP(), []int{11}
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *RedditPostMetadata) GetTitle() string {
@@ -1115,6 +1194,95 @@ func (x *RedditPostMetadata) GetRedditUrl() string {
 	return ""
 }
 
+// InstagramPostMetadata is stored in the resource.metadata JSONB column when
+// source = "instagram" and fetched = true. Content comes from the Instagram
+// oEmbed endpoint (graph.facebook.com/v22.0/instagram_oembed) — requires a
+// Meta app access token. is_reel is true for /reel/... URLs; embed_url is only
+// set when is_reel = true (instagram.com/reel/{shortcode}/embed/).
+type InstagramPostMetadata struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PostUrl       string                 `protobuf:"bytes,1,opt,name=post_url,json=postUrl,proto3" json:"post_url,omitempty"`
+	CoverUrl      string                 `protobuf:"bytes,2,opt,name=cover_url,json=coverUrl,proto3" json:"cover_url,omitempty"`
+	Handle        string                 `protobuf:"bytes,3,opt,name=handle,proto3" json:"handle,omitempty"` // @username extracted from oEmbed author_url
+	AuthorName    string                 `protobuf:"bytes,4,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	IsReel        bool                   `protobuf:"varint,5,opt,name=is_reel,json=isReel,proto3" json:"is_reel,omitempty"`
+	EmbedUrl      string                 `protobuf:"bytes,6,opt,name=embed_url,json=embedUrl,proto3" json:"embed_url,omitempty"` // set only when is_reel = true
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstagramPostMetadata) Reset() {
+	*x = InstagramPostMetadata{}
+	mi := &file_resource_v1_resource_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstagramPostMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstagramPostMetadata) ProtoMessage() {}
+
+func (x *InstagramPostMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_v1_resource_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstagramPostMetadata.ProtoReflect.Descriptor instead.
+func (*InstagramPostMetadata) Descriptor() ([]byte, []int) {
+	return file_resource_v1_resource_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *InstagramPostMetadata) GetPostUrl() string {
+	if x != nil {
+		return x.PostUrl
+	}
+	return ""
+}
+
+func (x *InstagramPostMetadata) GetCoverUrl() string {
+	if x != nil {
+		return x.CoverUrl
+	}
+	return ""
+}
+
+func (x *InstagramPostMetadata) GetHandle() string {
+	if x != nil {
+		return x.Handle
+	}
+	return ""
+}
+
+func (x *InstagramPostMetadata) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *InstagramPostMetadata) GetIsReel() bool {
+	if x != nil {
+		return x.IsReel
+	}
+	return false
+}
+
+func (x *InstagramPostMetadata) GetEmbedUrl() string {
+	if x != nil {
+		return x.EmbedUrl
+	}
+	return ""
+}
+
 var File_resource_v1_resource_proto protoreflect.FileDescriptor
 
 const file_resource_v1_resource_proto_rawDesc = "" +
@@ -1152,6 +1320,12 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\x0fopen_library_id\x18\x06 \x01(\tR\ropenLibraryId\"y\n" +
 	"\rTweetMetadata\x12\x1b\n" +
 	"\ttweet_url\x18\x01 \x01(\tR\btweetUrl\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1f\n" +
+	"\vauthor_name\x18\x03 \x01(\tR\n" +
+	"authorName\x12\x16\n" +
+	"\x06handle\x18\x04 \x01(\tR\x06handle\"}\n" +
+	"\x13BlueskyPostMetadata\x12\x19\n" +
+	"\bpost_url\x18\x01 \x01(\tR\apostUrl\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1f\n" +
 	"\vauthor_name\x18\x03 \x01(\tR\n" +
 	"authorName\x12\x16\n" +
@@ -1196,13 +1370,14 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\tpublisher\x18\x04 \x01(\tR\tpublisher\x12!\n" +
 	"\frelease_year\x18\x05 \x01(\x05R\vreleaseYear\x12\x1b\n" +
 	"\tsteam_url\x18\x06 \x01(\tR\bsteamUrl\x12\x15\n" +
-	"\x06app_id\x18\a \x01(\tR\x05appId\"\x81\x01\n" +
+	"\x06app_id\x18\a \x01(\tR\x05appId\"\x9e\x01\n" +
 	"\x13TikTokVideoMetadata\x12\x1b\n" +
 	"\tcover_url\x18\x01 \x01(\tR\bcoverUrl\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
 	"\acreator\x18\x03 \x01(\tR\acreator\x12\x1d\n" +
 	"\n" +
-	"tiktok_url\x18\x04 \x01(\tR\ttiktokUrl\"\xc1\x01\n" +
+	"tiktok_url\x18\x04 \x01(\tR\ttiktokUrl\x12\x1b\n" +
+	"\tembed_url\x18\x05 \x01(\tR\bembedUrl\"\xc1\x01\n" +
 	"\rAnimeMetadata\x12\x1b\n" +
 	"\tcover_url\x18\x01 \x01(\tR\bcoverUrl\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12!\n" +
@@ -1218,7 +1393,15 @@ const file_resource_v1_resource_proto_rawDesc = "" +
 	"\tbody_text\x18\x04 \x01(\tR\bbodyText\x12\x1b\n" +
 	"\tcover_url\x18\x05 \x01(\tR\bcoverUrl\x12\x1d\n" +
 	"\n" +
-	"reddit_url\x18\x06 \x01(\tR\tredditUrlB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
+	"reddit_url\x18\x06 \x01(\tR\tredditUrl\"\xbe\x01\n" +
+	"\x15InstagramPostMetadata\x12\x19\n" +
+	"\bpost_url\x18\x01 \x01(\tR\apostUrl\x12\x1b\n" +
+	"\tcover_url\x18\x02 \x01(\tR\bcoverUrl\x12\x16\n" +
+	"\x06handle\x18\x03 \x01(\tR\x06handle\x12\x1f\n" +
+	"\vauthor_name\x18\x04 \x01(\tR\n" +
+	"authorName\x12\x17\n" +
+	"\ais_reel\x18\x05 \x01(\bR\x06isReel\x12\x1b\n" +
+	"\tembed_url\x18\x06 \x01(\tR\bembedUrlB=Z;github.com/sukhmai/take/internal/gen/resource/v1;resourcev1b\x06proto3"
 
 var (
 	file_resource_v1_resource_proto_rawDescOnce sync.Once
@@ -1232,20 +1415,22 @@ func file_resource_v1_resource_proto_rawDescGZIP() []byte {
 	return file_resource_v1_resource_proto_rawDescData
 }
 
-var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_resource_v1_resource_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_resource_v1_resource_proto_goTypes = []any{
-	(*MusicTrackMetadata)(nil),   // 0: resource.v1.MusicTrackMetadata
-	(*MovieMetadata)(nil),        // 1: resource.v1.MovieMetadata
-	(*BookMetadata)(nil),         // 2: resource.v1.BookMetadata
-	(*TweetMetadata)(nil),        // 3: resource.v1.TweetMetadata
-	(*WikipediaMetadata)(nil),    // 4: resource.v1.WikipediaMetadata
-	(*SubstackPostMetadata)(nil), // 5: resource.v1.SubstackPostMetadata
-	(*GenericMetadata)(nil),      // 6: resource.v1.GenericMetadata
-	(*YouTubeVideoMetadata)(nil), // 7: resource.v1.YouTubeVideoMetadata
-	(*SteamGameMetadata)(nil),    // 8: resource.v1.SteamGameMetadata
-	(*TikTokVideoMetadata)(nil),  // 9: resource.v1.TikTokVideoMetadata
-	(*AnimeMetadata)(nil),        // 10: resource.v1.AnimeMetadata
-	(*RedditPostMetadata)(nil),   // 11: resource.v1.RedditPostMetadata
+	(*MusicTrackMetadata)(nil),    // 0: resource.v1.MusicTrackMetadata
+	(*MovieMetadata)(nil),         // 1: resource.v1.MovieMetadata
+	(*BookMetadata)(nil),          // 2: resource.v1.BookMetadata
+	(*TweetMetadata)(nil),         // 3: resource.v1.TweetMetadata
+	(*BlueskyPostMetadata)(nil),   // 4: resource.v1.BlueskyPostMetadata
+	(*WikipediaMetadata)(nil),     // 5: resource.v1.WikipediaMetadata
+	(*SubstackPostMetadata)(nil),  // 6: resource.v1.SubstackPostMetadata
+	(*GenericMetadata)(nil),       // 7: resource.v1.GenericMetadata
+	(*YouTubeVideoMetadata)(nil),  // 8: resource.v1.YouTubeVideoMetadata
+	(*SteamGameMetadata)(nil),     // 9: resource.v1.SteamGameMetadata
+	(*TikTokVideoMetadata)(nil),   // 10: resource.v1.TikTokVideoMetadata
+	(*AnimeMetadata)(nil),         // 11: resource.v1.AnimeMetadata
+	(*RedditPostMetadata)(nil),    // 12: resource.v1.RedditPostMetadata
+	(*InstagramPostMetadata)(nil), // 13: resource.v1.InstagramPostMetadata
 }
 var file_resource_v1_resource_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -1266,7 +1451,7 @@ func file_resource_v1_resource_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_resource_v1_resource_proto_rawDesc), len(file_resource_v1_resource_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

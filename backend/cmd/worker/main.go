@@ -54,6 +54,7 @@ func main() {
 		log.Fatal("TMDB_ACCESS_TOKEN is required")
 	}
 
+
 	// appleMusicKeyID := os.Getenv("APPLE_MUSIC_KEY_ID")
 	// appleMusicTeamID := os.Getenv("APPLE_MUSIC_TEAM_ID")
 	// appleMusicPrivateKey := os.Getenv("APPLE_MUSIC_PRIVATE_KEY")
@@ -80,6 +81,9 @@ func main() {
 		WithFetcher(resource.SourceTikTok, resource.NewTikTokFetcher()).
 		WithFetcher(resource.SourceMyAnimeList, resource.NewMyAnimeListFetcher()).
 		WithFetcher(resource.SourceAniList, resource.NewAniListFetcher()).
+		WithFetcher(resource.SourceBluesky, resource.NewBlueskyFetcher()).
+		// WithFetcher(resource.SourceInstagram, resource.NewInstagramFetcher()).
+
 		WithFetcher(resource.SourceGeneric, resource.NewGenericFetcher())
 
 	slog.Info("resource worker starting")

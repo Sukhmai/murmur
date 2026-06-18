@@ -220,6 +220,43 @@ export declare type TweetMetadata = Message<"resource.v1.TweetMetadata"> & {
 export declare const TweetMetadataSchema: GenMessage<TweetMetadata>;
 
 /**
+ * BlueskyPostMetadata is stored in the resource.metadata JSONB column when
+ * source = "bluesky" and fetched = true. Content comes from the Bluesky oEmbed
+ * endpoint (embed.bsky.app/oembed) — no API key required.
+ *
+ * @generated from message resource.v1.BlueskyPostMetadata
+ */
+export declare type BlueskyPostMetadata = Message<"resource.v1.BlueskyPostMetadata"> & {
+  /**
+   * @generated from field: string post_url = 1;
+   */
+  postUrl: string;
+
+  /**
+   * @generated from field: string text = 2;
+   */
+  text: string;
+
+  /**
+   * @generated from field: string author_name = 3;
+   */
+  authorName: string;
+
+  /**
+   * username without the @ prefix
+   *
+   * @generated from field: string handle = 4;
+   */
+  handle: string;
+};
+
+/**
+ * Describes the message resource.v1.BlueskyPostMetadata.
+ * Use `create(BlueskyPostMetadataSchema)` to create a new message.
+ */
+export declare const BlueskyPostMetadataSchema: GenMessage<BlueskyPostMetadata>;
+
+/**
  * WikipediaMetadata is stored in the resource.metadata JSONB column when
  * source = "wikipedia" and fetched = true. Content comes from the Wikipedia
  * REST API (no API key required). Supports all language editions.
@@ -549,6 +586,13 @@ export declare type TikTokVideoMetadata = Message<"resource.v1.TikTokVideoMetada
    * @generated from field: string tiktok_url = 4;
    */
   tiktokUrl: string;
+
+  /**
+   * https://www.tiktok.com/embed/v2/{video_id}
+   *
+   * @generated from field: string embed_url = 5;
+   */
+  embedUrl: string;
 };
 
 /**
@@ -662,4 +706,55 @@ export declare type RedditPostMetadata = Message<"resource.v1.RedditPostMetadata
  * Use `create(RedditPostMetadataSchema)` to create a new message.
  */
 export declare const RedditPostMetadataSchema: GenMessage<RedditPostMetadata>;
+
+/**
+ * InstagramPostMetadata is stored in the resource.metadata JSONB column when
+ * source = "instagram" and fetched = true. Content comes from the Instagram
+ * oEmbed endpoint (graph.facebook.com/v22.0/instagram_oembed) — requires a
+ * Meta app access token. is_reel is true for /reel/... URLs; embed_url is only
+ * set when is_reel = true (instagram.com/reel/{shortcode}/embed/).
+ *
+ * @generated from message resource.v1.InstagramPostMetadata
+ */
+export declare type InstagramPostMetadata = Message<"resource.v1.InstagramPostMetadata"> & {
+  /**
+   * @generated from field: string post_url = 1;
+   */
+  postUrl: string;
+
+  /**
+   * @generated from field: string cover_url = 2;
+   */
+  coverUrl: string;
+
+  /**
+   * @username extracted from oEmbed author_url
+   *
+   * @generated from field: string handle = 3;
+   */
+  handle: string;
+
+  /**
+   * @generated from field: string author_name = 4;
+   */
+  authorName: string;
+
+  /**
+   * @generated from field: bool is_reel = 5;
+   */
+  isReel: boolean;
+
+  /**
+   * set only when is_reel = true
+   *
+   * @generated from field: string embed_url = 6;
+   */
+  embedUrl: string;
+};
+
+/**
+ * Describes the message resource.v1.InstagramPostMetadata.
+ * Use `create(InstagramPostMetadataSchema)` to create a new message.
+ */
+export declare const InstagramPostMetadataSchema: GenMessage<InstagramPostMetadata>;
 

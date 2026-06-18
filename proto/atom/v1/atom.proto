@@ -30,6 +30,8 @@ message Resource {
     resource.v1.TikTokVideoMetadata     tiktok_video       = 17;
     resource.v1.AnimeMetadata           mal_anime          = 18;
     resource.v1.AnimeMetadata           anilist_anime      = 19;
+    resource.v1.BlueskyPostMetadata     bluesky_post       = 20;
+    resource.v1.InstagramPostMetadata   instagram_post     = 21;
   }
   bool fetched = 5;
 }

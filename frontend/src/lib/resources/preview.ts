@@ -18,6 +18,8 @@ import {
   RedditPostMetadataSchema,
   TikTokVideoMetadataSchema,
   AnimeMetadataSchema,
+  BlueskyPostMetadataSchema,
+  InstagramPostMetadataSchema,
 } from "$lib/gen/resource/v1/resource_pb.js";
 
 // Each arm carries exactly the fields its source needs — no optional bleed-over
@@ -36,9 +38,11 @@ export type NormalizedPreview =
   | { source: "apple_music"; coverUrl: string; title: string; artist: string }
   | { source: "imdb";        coverUrl: string; title: string; releaseYear: number; director: string; imdbUrl: string }
   | { source: "reddit";      coverUrl: string; title: string; author: string; subreddit: string; bodyText: string; redditUrl: string }
-  | { source: "tiktok";      coverUrl: string; title: string; creator: string; tiktokUrl: string }
+  | { source: "tiktok";      coverUrl: string; title: string; creator: string; tiktokUrl: string; embedUrl: string }
   | { source: "myanimelist"; coverUrl: string; title: string; releaseYear: number; studio: string; episodeCount: number; sourceUrl: string }
-  | { source: "anilist";     coverUrl: string; title: string; releaseYear: number; studio: string; episodeCount: number; sourceUrl: string };
+  | { source: "anilist";     coverUrl: string; title: string; releaseYear: number; studio: string; episodeCount: number; sourceUrl: string }
+  | { source: "bluesky";    postUrl: string; text: string; authorName: string; handle: string }
+  | { source: "instagram";  postUrl: string; coverUrl: string; handle: string; authorName: string; isReel: boolean; embedUrl: string };
 
 export type ResourceSource = NormalizedPreview["source"];
 
@@ -67,10 +71,12 @@ const URL_PATTERNS: SourcePattern[] = [
   { source: "substack",    re: /https?:\/\/(?:[\w-]+\.substack\.com\/p\/|open\.substack\.com\/pub\/[\w-]+\/p\/)[^\s]+/ },
   // { source: "apple_music", re: /https?:\/\/music\.apple\.com\/[^\s]*\/song\/[^\s]+/ },
   { source: "imdb",        re: /https?:\/\/(?:www\.)?imdb\.com\/title\/tt\d+[^\s]*/ },
-  { source: "reddit",      re: /https?:\/\/(?:(?:www\.)?reddit\.com\/r\/[^\s]+\/comments\/[^\s]+|redd\.it\/[^\s]+)/ },
+  // { source: "reddit",      re: /https?:\/\/(?:(?:www\.)?reddit\.com\/r\/[^\s]+\/comments\/[^\s]+|redd\.it\/[^\s]+)/ },
   { source: "tiktok",      re: /https?:\/\/(?:(?:www\.)?tiktok\.com\/@[^/\s]+\/video\/[^\s]+|vm\.tiktok\.com\/[^\s]+)/, clientFetch: fetchTikTokPreview },
   { source: "myanimelist", re: /https?:\/\/(?:www\.)?myanimelist\.net\/(?:anime|manga)\/\d+[^\s]*/ },
   { source: "anilist",     re: /https?:\/\/anilist\.co\/(?:anime|manga)\/\d+[^\s]*/ },
+  { source: "bluesky",    re: /https?:\/\/bsky\.app\/profile\/[^/\s]+\/post\/[^\s]+/, clientFetch: fetchBlueskyPreview },
+  // { source: "instagram",  re: /https?:\/\/(?:(?:www\.)?instagram\.com\/(?:p|reel)\/[^\s/]+[^\s]*|instagr\.am\/[^\s/]+[^\s]*)/ },
   // Catch-all: any URL not matched above becomes a generic resource. MUST stay
   // last so the specific patterns win.
   { source: "generic",    re: /https?:\/\/[^\s]+/ },
@@ -146,6 +152,25 @@ async function fetchXPreview(url: string): Promise<NormalizedPreview | null> {
   }
 }
 
+async function fetchBlueskyPreview(url: string): Promise<NormalizedPreview | null> {
+  try {
+    const res = await fetch(`https://embed.bsky.app/oembed?omit_script=true&url=${encodeURIComponent(url)}`);
+    if (!res.ok) return null;
+    const body = await res.json();
+    const handle = new URL(body.author_url ?? "https://bsky.app").pathname.replace(/^\//, "");
+    const text = extractTweetText(body.html ?? "");
+    return {
+      source: "bluesky" as const,
+      postUrl: url,
+      text,
+      authorName: body.author_name ?? "",
+      handle,
+    };
+  } catch {
+    return null;
+  }
+}
+
 // extractTweetText pulls the tweet body out of the oEmbed HTML blob.
 // <a> tags are replaced with their href so URLs remain in the text as
 // plain strings (the card renders them as clickable links).
@@ -203,13 +228,26 @@ async function fetchTikTokPreview(url: string): Promise<NormalizedPreview | null
     if (!res.ok) return null;
     const body = await res.json();
     const creator = extractTikTokHandle(body.author_url ?? "");
+    const videoId = extractTikTokVideoId(url);
     return {
       source: "tiktok" as const,
       coverUrl: body.thumbnail_url ?? "",
       title: body.title ?? "",
       creator,
       tiktokUrl: url,
+      embedUrl: videoId ? `https://www.tiktok.com/player/v1/${videoId}?music_info=0&description=0&native_context_menu=0&rel=0` : "",
     };
+  } catch {
+    return null;
+  }
+}
+
+function extractTikTokVideoId(url: string): string | null {
+  try {
+    const u = new URL(url);
+    const parts = u.pathname.replace(/^\//, "").split("/");
+    if (parts.length >= 3 && parts[1] === "video") return parts[2];
+    return null;
   } catch {
     return null;
   }
@@ -343,19 +381,19 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
       }),
     };
   }
-  if (p.source === "reddit") {
-    return {
-      case: "redditPost" as const,
-      value: create(RedditPostMetadataSchema, {
-        title: p.title,
-        author: p.author,
-        subreddit: p.subreddit,
-        bodyText: p.bodyText,
-        coverUrl: p.coverUrl,
-        redditUrl: p.redditUrl,
-      }),
-    };
-  }
+  // if (p.source === "reddit") {
+  //   return {
+  //     case: "redditPost" as const,
+  //     value: create(RedditPostMetadataSchema, {
+  //       title: p.title,
+  //       author: p.author,
+  //       subreddit: p.subreddit,
+  //       bodyText: p.bodyText,
+  //       coverUrl: p.coverUrl,
+  //       redditUrl: p.redditUrl,
+  //     }),
+  //   };
+  // }
   if (p.source === "generic") {
     return {
       case: "generic" as const,
@@ -379,6 +417,7 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
         title: p.title,
         creator: p.creator,
         tiktokUrl: p.tiktokUrl,
+        embedUrl: p.embedUrl,
       }),
     };
   }
@@ -408,14 +447,44 @@ export function buildPreviewMetadata(p: NormalizedPreview) {
       }),
     };
   }
-  return {
-    case: "movie" as const,
-    value: create(MovieMetadataSchema, {
-      title: p.title,
-      posterUrl: p.coverUrl,
-      releaseYear: p.releaseYear,
-      director: p.director,
-      letterboxdUrl: p.letterboxdUrl,
-    }),
-  };
+  if (p.source === "bluesky") {
+    return {
+      case: "blueskyPost" as const,
+      value: create(BlueskyPostMetadataSchema, {
+        postUrl: p.postUrl,
+        text: p.text,
+        authorName: p.authorName,
+        handle: p.handle,
+      }),
+    };
+  }
+  if (p.source === "instagram") {
+    return {
+      case: "instagramPost" as const,
+      value: create(InstagramPostMetadataSchema, {
+        postUrl: p.postUrl,
+        coverUrl: p.coverUrl,
+        handle: p.handle,
+        authorName: p.authorName,
+        isReel: p.isReel,
+        embedUrl: p.embedUrl,
+      }),
+    };
+  }
+  // letterboxd is the only remaining source; explicit check helps TypeScript
+  // when control-flow narrowing hits its limit across many if-chains.
+  if (p.source === "letterboxd") {
+    return {
+      case: "movie" as const,
+      value: create(MovieMetadataSchema, {
+        title: p.title,
+        posterUrl: p.coverUrl,
+        releaseYear: p.releaseYear,
+        director: p.director,
+        letterboxdUrl: p.letterboxdUrl,
+      }),
+    };
+  }
+  // p satisfies never; // disabled sources (reddit) are intentionally unhandled
+  return undefined as never;
 }

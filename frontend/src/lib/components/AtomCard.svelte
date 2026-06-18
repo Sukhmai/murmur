@@ -4,7 +4,8 @@
 </script>
 
 <script lang="ts">
-  import { resolveAtomView, computeTextClamps, CLAMP, SOURCE_LABEL } from "$lib/resources/atom.js";
+  import { resolveAtomView, computeTextClamps, CLAMP, SOURCE_LABEL, SOURCE_SUBLAYOUT } from "$lib/resources/atom.js";
+  import type { ResourceSource } from "$lib/resources/preview.js";
 
   let {
     atom,
@@ -28,8 +29,11 @@
   const hasThumbInCard = $derived(
     view
       ? view.sublayout === "media" && !!view.coverUrl
-      : !!(atom.resource && !atom.resource.fetched && atom.resource.source !== "x" && atom.resource.source !== "substack" && atom.resource.source !== "generic")
+      : !!(atom.resource && !atom.resource.fetched && SOURCE_SUBLAYOUT[atom.resource.source as ResourceSource] === "media")
   );
+
+  // True when a video embed (iframe) should appear in the card.
+  const hasVideoInCard = $derived(view?.sublayout === "video" && !!view.embedUrl);
 
   let playing = $state(false);
   let audio = $state<HTMLAudioElement | undefined>();
@@ -75,22 +79,22 @@
 {#snippet metaContent()}
   <div class="meta" class:meta-wrap={view?.sublayout === "tweet" || view?.sublayout === "article"}>
     {#if view}
-      <span class="track-title">
-        {#if view.titleSegments}
-          {#each view.titleSegments as seg}
-            {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer" onclick={(e) => e.stopPropagation()}>{seg.text}</a>{:else}{seg.text}{/if}
-          {/each}
-        {:else}
-          {view.title}
-        {/if}
-      </span>
+      <span class="track-title">{view.title}</span>
       <span class="track-artist">{view.subtitle}</span>
     {:else}
       <span class="track-title loading-text">Loading…</span>
     {/if}
 
-    {#if view?.sublayout === "article" && view.bodyText && layout !== "compact"}
-      <span class="body-text">{view.bodyText}</span>
+    {#if (view?.sublayout === "tweet" || (view?.sublayout === "article" && layout !== "compact")) && view?.bodyText}
+      <span class="body-text">
+        {#if view.bodySegments}
+          {#each view.bodySegments as seg}
+            {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer" onclick={(e) => e.stopPropagation()}>{seg.text}</a>{:else}{seg.text}{/if}
+          {/each}
+        {:else}
+          {view.bodyText}
+        {/if}
+      </span>
     {/if}
 
     {#if view?.deezerTrackId}
@@ -144,28 +148,57 @@
   {/if}
 {/snippet}
 
+{#snippet videoContent(fullBleed: boolean)}
+  {#if hasVideoInCard}
+    <iframe
+      class="video-embed"
+      class:video-full={fullBleed}
+      src={view?.embedUrl}
+      title={view?.title}
+      allow="autoplay; encrypted-media; picture-in-picture"
+      allowfullscreen
+      loading="lazy"
+    ></iframe>
+  {/if}
+{/snippet}
+
 {#snippet cardBody()}
   {#if layout === "tile"}
-    <!-- Thumbnail (compact size) top-left, meta top-right; text fills below. -->
-    {#if view || (atom.resource && !atom.resource.fetched)}
-      <div class="tile-top">
-        {@render thumbContent("default")}
-        {@render metaContent()}
-      </div>
+    <!-- Video tile: iframe fills the full 300×300 area (like compact/thumbnail). -->
+    {#if hasVideoInCard}
+      {@render videoContent(true)}
+    {:else}
+      <!-- Thumbnail (compact size) top-left, meta top-right; text fills below. -->
+      {#if view || (atom.resource && !atom.resource.fetched)}
+        <div class="tile-top">
+          {@render thumbContent("default")}
+          {@render metaContent()}
+        </div>
+      {/if}
+      {@render textContent()}
     {/if}
-    {@render textContent()}
   {:else if view || hasThumbInCard}
     {#if layout === "landscape"}
-      {@render thumbContent("large")}
+      {#if hasVideoInCard}
+        {@render videoContent(false)}
+      {:else}
+        {@render thumbContent("large")}
+      {/if}
       {@render metaContent()}
       {@render textContent()}
     {:else if layout === "stacked"}
-      {@render thumbContent("xl")}
+      {#if hasVideoInCard}
+        {@render videoContent(false)}
+      {:else}
+        {@render thumbContent("xl")}
+      {/if}
       {@render metaContent()}
       {@render textContent()}
     {:else if layout === "compact"}
-      <!-- Compact shows thumbnail for media, tweet text for tweets, user text otherwise. -->
-      {#if hasThumbInCard}
+      <!-- Compact shows video/thumbnail for media+video, tweet text for tweets, user text otherwise. -->
+      {#if hasVideoInCard}
+        {@render videoContent(true)}
+      {:else if hasThumbInCard}
         {@render thumbContent("default")}
       {:else if view?.sublayout === "tweet" || view?.sublayout === "article"}
         {@render metaContent()}
@@ -370,6 +403,44 @@
   .card-compact > .thumbnail {
     width: 100%;
     height: 100%;
+  }
+
+  /* ── Video embed ── */
+  .video-embed {
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    flex-shrink: 0;
+    width: 120px;
+    height: 120px;
+  }
+
+  /* Full-bleed: compact and tile video layouts — iframe fills the card. */
+  .video-full {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .card-compact > .video-embed,
+  .card-tile > .video-embed {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Landscape: match thumb-large dimensions so it sits in the grid slot. */
+  .card-flow > .video-embed {
+    width: 120px;
+    height: 120px;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+
+  /* Stacked: match thumb-xl dimensions. */
+  .card-stacked > .video-embed {
+    width: 120px;
+    height: 120px;
   }
 
   /* ── Thumbnail ── */

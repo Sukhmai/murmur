@@ -27,6 +27,7 @@ const HANDLERS: Record<string, Handler> = {
   apple_music: handleAppleMusic,
   myanimelist: handleMyAnimeList,
   anilist:     handleAniList,
+  instagram:   handleInstagram,
   generic:     handleGeneric,
 };
 
@@ -617,6 +618,53 @@ async function handleAniList(
     episodeCount,
     sourceUrl: m.siteUrl ?? target,
   });
+}
+
+// handleInstagram fetches a post preview via noembed.com — no token required.
+async function handleInstagram(
+  target: string,
+  fetch: typeof globalThis.fetch
+): Promise<Response> {
+  const oembedUrl = `https://noembed.com/embed?url=${encodeURIComponent(target)}`;
+
+  const res = await fetch(oembedUrl, { headers: { Accept: "application/json" } });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    error(502, `Instagram noembed returned ${res.status}: ${body.slice(0, 200)}`);
+  }
+
+  const data = await res.json();
+  const handle = extractInstagramHandle(data.author_url ?? "");
+  const isReel = target.includes("/reel/");
+  const shortcode = extractInstagramShortcode(target);
+  const embedUrl = isReel && shortcode
+    ? `https://www.instagram.com/reel/${shortcode}/embed/`
+    : "";
+
+  return json({
+    source: "instagram",
+    coverUrl: data.thumbnail_url ?? "",
+    handle,
+    authorName: data.author_name ?? "",
+    postUrl: target,
+    isReel,
+    embedUrl,
+  });
+}
+
+function extractInstagramHandle(authorUrl: string): string {
+  try {
+    const u = new URL(authorUrl);
+    const seg = u.pathname.split("/").find((s) => s.length > 0);
+    return seg ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function extractInstagramShortcode(url: string): string {
+  const m = url.match(/\/(?:p|reel)\/([^/?#]+)/);
+  return m?.[1] ?? "";
 }
 
 // handleGeneric is the catch-all preview for any URL without a dedicated source.

@@ -40,6 +40,11 @@
     if (editable) map.start();
     await tick();
     map.centerInitial();
+    // On refresh the draft state is gone but the URL may still carry ?p=draft.
+    // Clear it so the pane doesn't reopen against empty state.
+    if (page.url.searchParams.get("p") === "draft") {
+      goto(page.url.pathname, { noScroll: true, replaceState: true });
+    }
   });
   onDestroy(() => map.stop());
 
@@ -147,14 +152,23 @@
     }
   }
 
-  // Clicking the compose slot (card chrome, not textarea/button) re-opens the
-  // draft pane and scrolls the compose card back into view.
-  function onComposeSlotClick(e: MouseEvent) {
+  // Clicking the compose slot (card chrome, not textarea/button) toggles the
+  // draft pane: first click opens it and focuses the pane textarea; second
+  // click collapses it and returns focus to the card's textarea.
+  async function onComposeSlotClick(e: MouseEvent) {
     if ((e.target as HTMLElement).closest("textarea, button, a")) return;
     if (!compose) return;
-    draft.expanded = true;
-    goto("?p=draft&pt=atom", { noScroll: true });
-    map.centerAt(compose.ar, compose.ac, compose.shape.w, compose.shape.h);
+    if (draft.expanded) {
+      draft.expanded = false;
+      await goto(page.url.pathname, { noScroll: true });
+      await tick();
+      document.querySelector<HTMLTextAreaElement>(".compose-slot textarea")?.focus();
+    } else {
+      draft.expanded = true;
+      map.centerAt(compose.ar, compose.ac, compose.shape.w, compose.shape.h);
+      await goto("?p=draft&pt=atom", { noScroll: true });
+      document.querySelector<HTMLTextAreaElement>(".detail-inner textarea")?.focus();
+    }
   }
 
   // Pixel geometry for a footprint (matches the prototype's CELL/GAP math).
@@ -232,7 +246,7 @@
         onpointerleave={stopZoom}>+</button>
       <button class="zoom-fit" onclick={() => map.zoomFit()}>Fit</button>
     </div>
-    <div class="placed"><span class="placed-n">{map.placedCount}</span> blocks</div>
+    <div class="placed"><span class="placed-n">{map.placedCount}</span> {map.placedCount == 1 ? 'block' : 'blocks'}</div>
   </div>
 
   <!-- THE MAP -->

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import type { Atom } from "$lib/gen/atom/v1/atom_pb.js";
-  import { resolveAtomView, SOURCE_LABEL } from "$lib/resources/atom.js";
+  import { resolveAtomView, SOURCE_LABEL, SOURCE_SUBLAYOUT } from "$lib/resources/atom.js";
+  import type { ResourceSource } from "$lib/resources/preview.js";
   import { getAtomsContext } from "$lib/stores/atoms.svelte.js";
 
   const atoms = getAtomsContext();
@@ -24,11 +25,13 @@
 
   const view = $derived(resolveAtomView(atom));
 
+  const hasVideoInFull = $derived(view?.sublayout === "video" && !!view.embedUrl);
+
   // True when a cover image (or loading placeholder) should appear in the full view.
   const hasThumbInFull = $derived(
     view
-      ? view.sublayout !== "tweet" && !!view.coverUrl
-      : !!(atom.resource && !atom.resource.fetched && atom.resource.source !== "x")
+      ? (view.sublayout === "media" || view.sublayout === "article") && !!view.coverUrl
+      : !!(atom.resource && !atom.resource.fetched && (SOURCE_SUBLAYOUT[atom.resource.source as ResourceSource] === "media" || SOURCE_SUBLAYOUT[atom.resource.source as ResourceSource] === "article"))
   );
 
   let playing = $state(false);
@@ -146,7 +149,39 @@
 {/snippet}
 
 <article class="full-view">
-  {#if hasThumbInFull}
+  {#if hasVideoInFull}
+    <div class="video-thumb">
+      <iframe
+        class="video-embed"
+        src={view?.embedUrl}
+        title={view?.title}
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowfullscreen
+        loading="lazy"
+      ></iframe>
+    </div>
+    <div class="tile-footer">
+      {#if view}
+        <div class="meta">
+          <span class="track-title">{view.title}</span>
+          <span class="track-artist">{view.subtitle}</span>
+          {#if view.externalUrl}
+            <a
+              class="source-link"
+              href={view.externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open on {SOURCE_LABEL[view.source]}"
+            >
+              <img src="/logos/{view.source}.svg" alt={SOURCE_LABEL[view.source]} width="18" height="18" />
+              <span>{SOURCE_LABEL[view.source]}</span>
+            </a>
+          {/if}
+        </div>
+      {/if}
+      {@render textBlock()}
+    </div>
+  {:else if hasThumbInFull}
     <div class="tile-thumb">
       <div class="thumbnail" class:loading={atom.resource && !atom.resource.fetched}>
         {#if view?.coverUrl}
@@ -157,15 +192,7 @@
     <div class="tile-footer">
       {#if view}
         <div class="meta">
-          <span class="track-title">
-            {#if view.titleSegments}
-              {#each view.titleSegments as seg}
-                {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer">{seg.text}</a>{:else}{seg.text}{/if}
-              {/each}
-            {:else}
-              {view.title}
-            {/if}
-          </span>
+          <span class="track-title">{view.title}</span>
           <span class="track-artist">{view.subtitle}</span>
 
           {#if view.deezerTrackId}
@@ -228,15 +255,7 @@
   {:else if view}
     <div class="tile-footer tile-footer-only">
       <div class="meta">
-        <span class="track-title">
-          {#if view.titleSegments}
-            {#each view.titleSegments as seg}
-              {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer">{seg.text}</a>{:else}{seg.text}{/if}
-            {/each}
-          {:else}
-            {view.title}
-          {/if}
-        </span>
+        <span class="track-title">{view.title}</span>
         <span class="track-artist">{view.subtitle}</span>
         {#if view.externalUrl}
           <a
@@ -253,7 +272,15 @@
       </div>
 
       {#if view.bodyText}
-        <p class="body-text">{view.bodyText}</p>
+        <p class="body-text">
+          {#if view.bodySegments}
+            {#each view.bodySegments as seg}
+              {#if seg.url}<a class="tweet-link" href={seg.url} target="_blank" rel="noopener noreferrer">{seg.text}</a>{:else}{seg.text}{/if}
+            {/each}
+          {:else}
+            {view.bodyText}
+          {/if}
+        </p>
       {/if}
 
       {@render textBlock()}
@@ -318,6 +345,20 @@
   }
 
   .full-view::-webkit-scrollbar { display: none; }
+
+  /* ── Video embed ── */
+  .video-thumb {
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .video-embed {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: none;
+    background: var(--color-surface);
+  }
 
   /* ── Thumb ── */
   .tile-thumb {

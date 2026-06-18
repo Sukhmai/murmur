@@ -4,7 +4,7 @@
 
 import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
-import type { AnimeMetadata, BookMetadata, GenericMetadata, MovieMetadata, MusicTrackMetadata, RedditPostMetadata, SteamGameMetadata, SubstackPostMetadata, TikTokVideoMetadata, TweetMetadata, WikipediaMetadata, YouTubeVideoMetadata } from "../../resource/v1/resource_pb";
+import type { AnimeMetadata, BlueskyPostMetadata, BookMetadata, GenericMetadata, InstagramPostMetadata, MovieMetadata, MusicTrackMetadata, RedditPostMetadata, SteamGameMetadata, SubstackPostMetadata, TikTokVideoMetadata, TweetMetadata, WikipediaMetadata, YouTubeVideoMetadata } from "../../resource/v1/resource_pb";
 
 /**
  * Describes the file atom/v1/atom.proto.
@@ -129,6 +129,18 @@ export declare type Resource = Message<"atom.v1.Resource"> & {
      */
     value: AnimeMetadata;
     case: "anilistAnime";
+  } | {
+    /**
+     * @generated from field: resource.v1.BlueskyPostMetadata bluesky_post = 20;
+     */
+    value: BlueskyPostMetadata;
+    case: "blueskyPost";
+  } | {
+    /**
+     * @generated from field: resource.v1.InstagramPostMetadata instagram_post = 21;
+     */
+    value: InstagramPostMetadata;
+    case: "instagramPost";
   } | { case: undefined; value?: undefined };
 
   /**

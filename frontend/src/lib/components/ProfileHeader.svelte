@@ -58,7 +58,7 @@
   header {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-6);
+    gap: var(--space-4);
     margin-bottom: 1rem;
   }
 
@@ -68,7 +68,6 @@
     line-height: 1.4;
     color: var(--color-ink);
     margin: 0;
-    padding-top: var(--space-1);
   }
 
   .avatar {
@@ -97,11 +96,11 @@
     padding-top: var(--space-1);
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
   .username {
-    font-size: var(--text-xs);
+    font-size: var(--text-md);
     font-weight: 700;
     color: var(--color-text-muted);
     margin: 0;
@@ -110,7 +109,7 @@
   }
 
   .message-btn {
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
     padding: 0.375rem 1rem;
     font-size: var(--text-sm);
     font-weight: 600;

@@ -49,6 +49,8 @@ type Resource struct {
 	//	*Resource_TiktokVideo
 	//	*Resource_MalAnime
 	//	*Resource_AnilistAnime
+	//	*Resource_BlueskyPost
+	//	*Resource_InstagramPost
 	Metadata      isResource_Metadata `protobuf_oneof:"metadata"`
 	Fetched       bool                `protobuf:"varint,5,opt,name=fetched,proto3" json:"fetched,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -248,6 +250,24 @@ func (x *Resource) GetAnilistAnime() *v1.AnimeMetadata {
 	return nil
 }
 
+func (x *Resource) GetBlueskyPost() *v1.BlueskyPostMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_BlueskyPost); ok {
+			return x.BlueskyPost
+		}
+	}
+	return nil
+}
+
+func (x *Resource) GetInstagramPost() *v1.InstagramPostMetadata {
+	if x != nil {
+		if x, ok := x.Metadata.(*Resource_InstagramPost); ok {
+			return x.InstagramPost
+		}
+	}
+	return nil
+}
+
 func (x *Resource) GetFetched() bool {
 	if x != nil {
 		return x.Fetched
@@ -319,6 +339,14 @@ type Resource_AnilistAnime struct {
 	AnilistAnime *v1.AnimeMetadata `protobuf:"bytes,19,opt,name=anilist_anime,json=anilistAnime,proto3,oneof"`
 }
 
+type Resource_BlueskyPost struct {
+	BlueskyPost *v1.BlueskyPostMetadata `protobuf:"bytes,20,opt,name=bluesky_post,json=blueskyPost,proto3,oneof"`
+}
+
+type Resource_InstagramPost struct {
+	InstagramPost *v1.InstagramPostMetadata `protobuf:"bytes,21,opt,name=instagram_post,json=instagramPost,proto3,oneof"`
+}
+
 func (*Resource_SpotifyTrack) isResource_Metadata() {}
 
 func (*Resource_Movie) isResource_Metadata() {}
@@ -348,6 +376,10 @@ func (*Resource_TiktokVideo) isResource_Metadata() {}
 func (*Resource_MalAnime) isResource_Metadata() {}
 
 func (*Resource_AnilistAnime) isResource_Metadata() {}
+
+func (*Resource_BlueskyPost) isResource_Metadata() {}
+
+func (*Resource_InstagramPost) isResource_Metadata() {}
 
 type Atom struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1005,7 +1037,7 @@ var File_atom_v1_atom_proto protoreflect.FileDescriptor
 
 const file_atom_v1_atom_proto_rawDesc = "" +
 	"\n" +
-	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\xaf\b\n" +
+	"\x12atom/v1/atom.proto\x12\aatom.v1\x1a\x1aresource/v1/resource.proto\"\xc3\t\n" +
 	"\bResource\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x16\n" +
@@ -1028,7 +1060,9 @@ const file_atom_v1_atom_proto_rawDesc = "" +
 	"redditPost\x12E\n" +
 	"\ftiktok_video\x18\x11 \x01(\v2 .resource.v1.TikTokVideoMetadataH\x00R\vtiktokVideo\x129\n" +
 	"\tmal_anime\x18\x12 \x01(\v2\x1a.resource.v1.AnimeMetadataH\x00R\bmalAnime\x12A\n" +
-	"\ranilist_anime\x18\x13 \x01(\v2\x1a.resource.v1.AnimeMetadataH\x00R\fanilistAnime\x12\x18\n" +
+	"\ranilist_anime\x18\x13 \x01(\v2\x1a.resource.v1.AnimeMetadataH\x00R\fanilistAnime\x12E\n" +
+	"\fbluesky_post\x18\x14 \x01(\v2 .resource.v1.BlueskyPostMetadataH\x00R\vblueskyPost\x12K\n" +
+	"\x0einstagram_post\x18\x15 \x01(\v2\".resource.v1.InstagramPostMetadataH\x00R\rinstagramPost\x12\x18\n" +
 	"\afetched\x18\x05 \x01(\bR\afetchedB\n" +
 	"\n" +
 	"\bmetadata\"\xf2\x01\n" +
@@ -1127,6 +1161,8 @@ var file_atom_v1_atom_proto_goTypes = []any{
 	(*v1.RedditPostMetadata)(nil),      // 21: resource.v1.RedditPostMetadata
 	(*v1.TikTokVideoMetadata)(nil),     // 22: resource.v1.TikTokVideoMetadata
 	(*v1.AnimeMetadata)(nil),           // 23: resource.v1.AnimeMetadata
+	(*v1.BlueskyPostMetadata)(nil),     // 24: resource.v1.BlueskyPostMetadata
+	(*v1.InstagramPostMetadata)(nil),   // 25: resource.v1.InstagramPostMetadata
 }
 var file_atom_v1_atom_proto_depIdxs = []int32{
 	12, // 0: atom.v1.Resource.spotify_track:type_name -> resource.v1.MusicTrackMetadata
@@ -1144,26 +1180,28 @@ var file_atom_v1_atom_proto_depIdxs = []int32{
 	22, // 12: atom.v1.Resource.tiktok_video:type_name -> resource.v1.TikTokVideoMetadata
 	23, // 13: atom.v1.Resource.mal_anime:type_name -> resource.v1.AnimeMetadata
 	23, // 14: atom.v1.Resource.anilist_anime:type_name -> resource.v1.AnimeMetadata
-	0,  // 15: atom.v1.Atom.resource:type_name -> atom.v1.Resource
-	1,  // 16: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 17: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
-	1,  // 18: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
-	1,  // 19: atom.v1.UpdateAtomResponse.atom:type_name -> atom.v1.Atom
-	2,  // 20: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
-	4,  // 21: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
-	6,  // 22: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
-	8,  // 23: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
-	10, // 24: atom.v1.AtomService.UpdateAtom:input_type -> atom.v1.UpdateAtomRequest
-	3,  // 25: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
-	5,  // 26: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
-	7,  // 27: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
-	9,  // 28: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
-	11, // 29: atom.v1.AtomService.UpdateAtom:output_type -> atom.v1.UpdateAtomResponse
-	25, // [25:30] is the sub-list for method output_type
-	20, // [20:25] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	24, // 15: atom.v1.Resource.bluesky_post:type_name -> resource.v1.BlueskyPostMetadata
+	25, // 16: atom.v1.Resource.instagram_post:type_name -> resource.v1.InstagramPostMetadata
+	0,  // 17: atom.v1.Atom.resource:type_name -> atom.v1.Resource
+	1,  // 18: atom.v1.CreateAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 19: atom.v1.GetAtomResponse.atom:type_name -> atom.v1.Atom
+	1,  // 20: atom.v1.ListAtomsByProfileResponse.atoms:type_name -> atom.v1.Atom
+	1,  // 21: atom.v1.UpdateAtomResponse.atom:type_name -> atom.v1.Atom
+	2,  // 22: atom.v1.AtomService.CreateAtom:input_type -> atom.v1.CreateAtomRequest
+	4,  // 23: atom.v1.AtomService.GetAtom:input_type -> atom.v1.GetAtomRequest
+	6,  // 24: atom.v1.AtomService.ListAtomsByProfile:input_type -> atom.v1.ListAtomsByProfileRequest
+	8,  // 25: atom.v1.AtomService.DeleteAtom:input_type -> atom.v1.DeleteAtomRequest
+	10, // 26: atom.v1.AtomService.UpdateAtom:input_type -> atom.v1.UpdateAtomRequest
+	3,  // 27: atom.v1.AtomService.CreateAtom:output_type -> atom.v1.CreateAtomResponse
+	5,  // 28: atom.v1.AtomService.GetAtom:output_type -> atom.v1.GetAtomResponse
+	7,  // 29: atom.v1.AtomService.ListAtomsByProfile:output_type -> atom.v1.ListAtomsByProfileResponse
+	9,  // 30: atom.v1.AtomService.DeleteAtom:output_type -> atom.v1.DeleteAtomResponse
+	11, // 31: atom.v1.AtomService.UpdateAtom:output_type -> atom.v1.UpdateAtomResponse
+	27, // [27:32] is the sub-list for method output_type
+	22, // [22:27] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_atom_v1_atom_proto_init() }
@@ -1187,6 +1225,8 @@ func file_atom_v1_atom_proto_init() {
 		(*Resource_TiktokVideo)(nil),
 		(*Resource_MalAnime)(nil),
 		(*Resource_AnilistAnime)(nil),
+		(*Resource_BlueskyPost)(nil),
+		(*Resource_InstagramPost)(nil),
 	}
 	file_atom_v1_atom_proto_msgTypes[2].OneofWrappers = []any{
 		(*CreateAtomRequest_ResourceUrl)(nil),

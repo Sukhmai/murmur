@@ -26,12 +26,14 @@ const (
 	SourceTikTok      Source = "tiktok"
 	SourceMyAnimeList Source = "myanimelist"
 	SourceAniList     Source = "anilist"
+	SourceBluesky     Source = "bluesky"
+	SourceInstagram   Source = "instagram"
 )
 
 // knownSources is the single allow-list that drives parseSource. Add new
 // Source constants here to keep them in sync.
 var knownSources = []Source{
-	SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads, SourceX, SourceWikipedia, SourceSteam, SourceSubstack, SourceAppleMusic, SourceIMDB, SourceReddit, SourceTikTok, SourceMyAnimeList, SourceAniList,
+	SourceGeneric, SourceSpotify, SourceYouTube, SourceLetterboxd, SourceGoodreads, SourceX, SourceWikipedia, SourceSteam, SourceSubstack, SourceAppleMusic, SourceIMDB, SourceReddit, SourceTikTok, SourceMyAnimeList, SourceAniList, SourceBluesky, SourceInstagram,
 }
 
 // DetectSource derives a Source from a URL. Always returns a valid Source,
@@ -65,9 +67,9 @@ func DetectSource(rawURL string) Source {
 	// 	return SourceAppleMusic
 	case strings.Contains(rawURL, "imdb.com") && strings.Contains(rawURL, "/title/tt"):
 		return SourceIMDB
-	case (strings.Contains(rawURL, "reddit.com") && strings.Contains(rawURL, "/comments/")) ||
-		strings.Contains(rawURL, "redd.it"):
-		return SourceReddit
+	// case (strings.Contains(rawURL, "reddit.com") && strings.Contains(rawURL, "/comments/")) ||
+	// 	strings.Contains(rawURL, "redd.it"):
+	// 	return SourceReddit
 	case (strings.Contains(rawURL, "tiktok.com") && strings.Contains(rawURL, "/video/")) ||
 		strings.Contains(rawURL, "vm.tiktok.com"):
 		return SourceTikTok
@@ -77,6 +79,12 @@ func DetectSource(rawURL string) Source {
 	case strings.Contains(rawURL, "anilist.co") &&
 		(strings.Contains(rawURL, "/anime/") || strings.Contains(rawURL, "/manga/")):
 		return SourceAniList
+	case strings.Contains(rawURL, "bsky.app") && strings.Contains(rawURL, "/post/"):
+		return SourceBluesky
+	// case (strings.Contains(rawURL, "instagram.com") &&
+	// 	(strings.Contains(rawURL, "/p/") || strings.Contains(rawURL, "/reel/"))) ||
+	// 	strings.Contains(rawURL, "instagr.am"):
+	// 	return SourceInstagram
 	default:
 		return SourceGeneric
 	}

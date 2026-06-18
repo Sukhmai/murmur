@@ -13,7 +13,8 @@ export type TitleSegment = { text: string; url?: string };
 //   "media"   — cover image + title + subtitle (Spotify, movies, books, games)
 //   "tweet"   — no cover, wrapping text title, author subtitle (X)
 //   "article" — no cover in card, title + subtitle + excerpt; cover in full view (Substack, Wikipedia)
-export type ResourceSublayout = "media" | "tweet" | "article";
+//   "video"   — embedded iframe + title + subtitle (YouTube, TikTok); tile is full-bleed
+export type ResourceSublayout = "media" | "tweet" | "article" | "video";
 
 export type AtomView = {
   source: ResourceSource;
@@ -26,8 +27,9 @@ export type AtomView = {
   logoUrl?: string;       // generic only — fetched favicon overrides /logos/{source}.svg
   deezerTrackId?: string; // spotify only
   rating?: number;        // letterboxd only (out of 5)
-  bodyText?: string;      // article sublayout — post excerpt shown below title
-  titleSegments?: TitleSegment[]; // tweet sublayout — URLs rendered as links
+  bodyText?: string;      // article/tweet sublayout — body content shown below title
+  bodySegments?: TitleSegment[]; // tweet sublayout — bodyText pre-parsed for URL linking
+  embedUrl?: string;      // video sublayout — iframe src (YouTube, TikTok)
 };
 
 const URL_RE = /https?:\/\/[^\s]+/g;
@@ -44,6 +46,29 @@ function parseTitleSegments(text: string): TitleSegment[] {
   return segments;
 }
 
+// The sublayout each source resolves to once fetched. Used by AtomCard to
+// determine the correct loading-state placeholder without re-deriving the full
+// view. Must stay in sync with resolveAtomView.
+export const SOURCE_SUBLAYOUT: Record<ResourceSource, ResourceSublayout> = {
+  spotify:     "media",
+  letterboxd:  "media",
+  goodreads:   "media",
+  x:           "tweet",
+  wikipedia:   "article",
+  steam:       "media",
+  substack:    "article",
+  youtube:     "video",
+  apple_music: "media",
+  imdb:        "media",
+  reddit:      "article",
+  tiktok:      "video",
+  myanimelist: "media",
+  anilist:     "media",
+  bluesky:     "tweet",
+  instagram:   "media", // loading default; actual sublayout is data-driven (media vs video)
+  generic:     "media", // may be article, but media is the safe loading default
+};
+
 export const SOURCE_LABEL: Record<ResourceSource, string> = {
   spotify:    "Spotify",
   letterboxd: "Letterboxd",
@@ -59,6 +84,8 @@ export const SOURCE_LABEL: Record<ResourceSource, string> = {
   tiktok:      "TikTok",
   myanimelist: "MyAnimeList",
   anilist:     "AniList",
+  bluesky:     "Bluesky",
+  instagram:   "Instagram",
   generic:     "Link",
 };
 
@@ -100,22 +127,22 @@ export function computeTextClamps(
   view: AtomView | null,
   hasResource = false
 ): TextClamps {
+  // Video tile is full-bleed: no room for inline text, push to the side pane.
+  if (view?.sublayout === "video" && layout === "tile") {
+    return { userClamp: 0, bodyClamp: 0 };
+  }
+
   if (view?.sublayout === "article" || view?.sublayout === "tweet") {
     const budget = LAYOUT_BUDGET[layout];
     const titleLines = estimateTextLines(view.title, layout);
     const subtitleLines = view.subtitle ? 1 : 0;
     const remaining = Math.max(2, budget - titleLines - subtitleLines);
 
-    // The article excerpt fills the whole leftover budget; the user's note
-    // takes whatever is left. userClamp can reach 0 — that means "no room for
-    // the note", so AtomCard drops the inline editor and the pane is used
-    // instead (mirrors compact's resource: 0). bodyClamp stays >=1 when shown:
-    // line-clamp:0 disables clamping rather than hiding, so 0 would leak the
-    // full excerpt.
-    const bodyClamp =
-      view.sublayout === "article" && view.bodyText && layout !== "compact"
-        ? remaining
-        : 0;
+    // Tweets show body in all layouts; articles hide it in compact (blown-up
+    // excerpt looks bad in the narrow slot). bodyClamp stays >=1 when shown:
+    // line-clamp:0 disables clamping rather than hiding.
+    const hideBody = view.sublayout === "article" && layout === "compact";
+    const bodyClamp = view.bodyText && !hideBody ? remaining : 0;
     return { userClamp: Math.max(0, remaining - bodyClamp), bodyClamp };
   }
 
@@ -129,18 +156,20 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   const meta = atom.resource?.metadata;
 
   if (meta?.case === "spotifyTrack") {
+    const source = "spotify" as const;
     const t = meta.value;
     const externalUrl = t.embedUrl
       ? t.embedUrl.replace("open.spotify.com/embed/", "open.spotify.com/")
       : undefined;
-    return { sublayout: "media", source: "spotify", coverUrl: t.coverUrl, title: t.title, subtitle: t.artist, externalUrl, deezerTrackId: t.deezerTrackId };
+    return { sublayout: SOURCE_SUBLAYOUT[source], source, coverUrl: t.coverUrl, title: t.title, subtitle: t.artist, externalUrl, deezerTrackId: t.deezerTrackId };
   }
 
   if (meta?.case === "movie") {
+    const source = "letterboxd" as const;
     const m = meta.value;
     return {
-      sublayout: "media",
-      source: "letterboxd",
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
       coverUrl: m.posterUrl,
       title: m.title,
       subtitle: [m.releaseYear ? String(m.releaseYear) : "", m.director].filter(Boolean).join(" · "),
@@ -150,10 +179,11 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   }
 
   if (meta?.case === "book") {
+    const source = "goodreads" as const;
     const b = meta.value;
     return {
-      sublayout: "media",
-      source: "goodreads",
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
       coverUrl: b.coverUrl,
       title: b.title,
       subtitle: [b.publicationYear ? String(b.publicationYear) : "", b.author].filter(Boolean).join(" · "),
@@ -162,23 +192,26 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   }
 
   if (meta?.case === "tweet") {
+    const source = "x" as const;
     const t = meta.value;
     return {
-      sublayout: "tweet",
-      source: "x",
-      title: t.text,
-      subtitle: `@${t.handle}`,
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
+      title: `@${t.handle}`,
+      subtitle: t.authorName,
+      bodyText: t.text,
+      bodySegments: parseTitleSegments(t.text),
       externalUrl: t.tweetUrl || undefined,
-      titleSegments: parseTitleSegments(t.text),
     };
   }
 
   if (meta?.case === "wikipedia") {
+    const source = "wikipedia" as const;
     const w = meta.value;
     return {
-      sublayout: "article",
+      sublayout: SOURCE_SUBLAYOUT[source],
       coverInFull: true,
-      source: "wikipedia",
+      source,
       coverUrl: w.thumbnailUrl || undefined,
       title: w.title,
       subtitle: w.description,
@@ -188,10 +221,11 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   }
 
   if (meta?.case === "steamGame") {
+    const source = "steam" as const;
     const g = meta.value;
     return {
-      sublayout: "media",
-      source: "steam",
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
       coverUrl: g.coverUrl,
       title: g.title,
       subtitle: [g.releaseYear ? String(g.releaseYear) : "", g.developer].filter(Boolean).join(" · "),
@@ -200,11 +234,12 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   }
 
   if (meta?.case === "substackPost") {
+    const source = "substack" as const;
     const s = meta.value;
     return {
-      sublayout: "article",
+      sublayout: SOURCE_SUBLAYOUT[source],
       coverInFull: true,
-      source: "substack",
+      source,
       coverUrl: s.coverUrl || undefined,
       title: s.title,
       subtitle: s.authorName,
@@ -214,22 +249,25 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   }
 
   if (meta?.case === "youtubeVideo") {
+    const source = "youtube" as const;
     const y = meta.value;
     return {
-      sublayout: "media",
-      source: "youtube",
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
       coverUrl: y.coverUrl,
       title: y.title,
       subtitle: y.channelName,
       externalUrl: y.videoId ? `https://www.youtube.com/watch?v=${y.videoId}` : undefined,
+      embedUrl: y.embedUrl || undefined,
     };
   }
 
   // if (meta?.case === "appleMusicTrack") {
+  //   const source = "apple_music" as const;
   //   const a = meta.value;
   //   return {
-  //     sublayout: "media",
-  //     source: "apple_music",
+  //     sublayout: SOURCE_SUBLAYOUT[source],
+  //     source,
   //     coverUrl: a.coverUrl,
   //     title: a.title,
   //     subtitle: a.artist,
@@ -239,10 +277,11 @@ export function resolveAtomView(atom: Atom): AtomView | null {
   // }
 
   if (meta?.case === "imdbMovie") {
+    const source = "imdb" as const;
     const m = meta.value;
     return {
-      sublayout: "media",
-      source: "imdb",
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
       coverUrl: m.posterUrl,
       title: m.title,
       subtitle: [m.releaseYear ? String(m.releaseYear) : "", m.director].filter(Boolean).join(" · "),
@@ -250,42 +289,45 @@ export function resolveAtomView(atom: Atom): AtomView | null {
     };
   }
 
-  if (meta?.case === "redditPost") {
-    const r = meta.value;
-    return {
-      sublayout: "article",
-      coverInFull: true,
-      source: "reddit",
-      coverUrl: r.coverUrl || undefined,
-      title: r.title,
-      subtitle: `u/${r.author} · r/${r.subreddit}`,
-      bodyText: r.bodyText || undefined,
-      externalUrl: r.redditUrl || undefined,
-    };
-  }
+  // if (meta?.case === "redditPost") {
+  //   const source = "reddit" as const;
+  //   const r = meta.value;
+  //   return {
+  //     sublayout: SOURCE_SUBLAYOUT[source],
+  //     coverInFull: true,
+  //     source,
+  //     coverUrl: r.coverUrl || undefined,
+  //     title: r.title,
+  //     subtitle: `u/${r.author} · r/${r.subreddit}`,
+  //     bodyText: r.bodyText || undefined,
+  //     externalUrl: r.redditUrl || undefined,
+  //   };
+  // }
 
   if (meta?.case === "tiktokVideo") {
+    const source = "tiktok" as const;
     const t = meta.value;
     return {
-      sublayout: "media",
-      source: "tiktok",
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
       coverUrl: t.coverUrl,
       title: t.title,
       subtitle: t.creator,
       externalUrl: t.tiktokUrl || undefined,
+      embedUrl: t.embedUrl || undefined,
     };
   }
 
   if (meta?.case === "malAnime" || meta?.case === "anilistAnime") {
+    const source = (meta.case === "malAnime" ? "myanimelist" : "anilist") as "myanimelist" | "anilist";
     const a = meta.value;
-    const source = meta.case === "malAnime" ? "myanimelist" : "anilist";
     const parts = [
       a.releaseYear ? String(a.releaseYear) : "",
       a.studio,
       a.episodeCount ? `${a.episodeCount} eps` : "",
     ].filter(Boolean);
     return {
-      sublayout: "media",
+      sublayout: SOURCE_SUBLAYOUT[source],
       source,
       coverUrl: a.coverUrl,
       title: a.title,
@@ -294,12 +336,44 @@ export function resolveAtomView(atom: Atom): AtomView | null {
     };
   }
 
-  if (meta?.case === "generic") {
-    const g = meta.value;
+  if (meta?.case === "blueskyPost") {
+    const source = "bluesky" as const;
+    const b = meta.value;
     return {
-      sublayout: g.isArticle ? "article" : "media",
+      sublayout: SOURCE_SUBLAYOUT[source],
+      source,
+      title: `@${b.handle}`,
+      subtitle: b.authorName,
+      bodyText: b.text,
+      bodySegments: parseTitleSegments(b.text),
+      externalUrl: b.postUrl || undefined,
+    };
+  }
+
+  if (meta?.case === "instagramPost") {
+    const source = "instagram" as const;
+    const i = meta.value;
+    const sublayout = i.isReel ? "video" : "media";
+    return {
+      sublayout,
+      source,
+      coverUrl: i.coverUrl || undefined,
+      title: i.authorName || `@${i.handle}`,
+      subtitle: `@${i.handle}`,
+      externalUrl: i.postUrl || undefined,
+      embedUrl: i.isReel ? (i.embedUrl || undefined) : undefined,
+    };
+  }
+
+  if (meta?.case === "generic") {
+    const source = "generic" as const;
+    const g = meta.value;
+    // generic is the only source whose sublayout is data-driven (article vs. media).
+    const sublayout = g.isArticle ? "article" : SOURCE_SUBLAYOUT[source];
+    return {
+      sublayout,
       coverInFull: g.isArticle ? true : undefined,
-      source: "generic",
+      source,
       // Favicon falls back as a media thumbnail, but never as an article hero
       // (a blown-up favicon looks bad full-width); the corner mark uses it instead.
       coverUrl: g.isArticle ? (g.imageUrl || undefined) : (g.imageUrl || g.faviconUrl || undefined),

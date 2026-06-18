@@ -56,13 +56,35 @@ func (f *TikTokFetcher) Fetch(ctx context.Context, resourceURL string) (json.Raw
 		return nil, fmt.Errorf("tiktok: decode oembed response: %w", err)
 	}
 
+	embedURL := ""
+	if vid := extractTikTokVideoID(resourceURL); vid != "" {
+		embedURL = "https://www.tiktok.com/player/v1/" + vid + "?music_info=0&description=0&native_context_menu=0&rel=0"
+	}
+
 	meta := &resourcev1.TikTokVideoMetadata{
 		CoverUrl:  oe.ThumbnailURL,
 		Title:     oe.Title,
 		Creator:   extractTikTokHandle(oe.AuthorURL),
 		TiktokUrl: resourceURL,
+		EmbedUrl:  embedURL,
 	}
 	return protojson.Marshal(meta)
+}
+
+// extractTikTokVideoID extracts the numeric video ID from a canonical TikTok
+// video URL (tiktok.com/@user/video/{id}). Returns "" for short links or
+// unrecognised patterns — the caller skips embed_url in that case.
+func extractTikTokVideoID(rawURL string) string {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+	// Expect: ["@user", "video", "{id}"]
+	if len(parts) >= 3 && parts[1] == "video" {
+		return parts[2]
+	}
+	return ""
 }
 
 // extractTikTokHandle pulls the @handle from a TikTok profile URL like

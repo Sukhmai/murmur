@@ -58,6 +58,8 @@ SPOTIFY_CLIENT_SECRET=
 # TMDB
 TMDB_ACCESS_TOKEN=
 
+# Instagram
+
 # Postgres container password (must match DATABASE_URL above)
 POSTGRES_PASSWORD=CHANGE_ME
 

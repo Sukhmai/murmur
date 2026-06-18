@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfiniteMasonry from "$lib/components/InfiniteMasonry.svelte";
+  import favicon from "$lib/assets/favicon.svg";
 
   type ProfileRow = { id: string; username: string; bio: string; avatarUrl: string; createdAt: string };
 
@@ -23,6 +24,7 @@
 
 <div class="page">
   <header class="page-header">
+    <img src={favicon} alt="logo" class="page-logo" />
     <span class="page-label">Profiles</span>
   </header>
 
@@ -36,12 +38,10 @@
             {initials(profile.username)}
           {/if}
         </div>
-        <div class="info">
-          {#if profile.bio}
-            <p class="bio">{profile.bio}</p>
-          {/if}
-          <span class="username">@{profile.username}</span>
-        </div>
+        <span class="username">@{profile.username}</span>
+        {#if profile.bio}
+          <p class="bio">{profile.bio}</p>
+        {/if}
       </a>
     {/snippet}
     {#snippet empty()}
@@ -59,15 +59,21 @@
 
   .page-header {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: center;
     gap: var(--space-2);
     margin-bottom: var(--space-6);
     padding-bottom: var(--space-3);
     border-bottom: 2px solid var(--color-ink);
   }
 
+  .page-logo {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
   .page-label {
-    font-size: var(--text-xs);
+    font-size: var(--text-md);
     font-weight: 700;
     color: var(--color-ink);
     letter-spacing: 0.08em;
@@ -77,8 +83,10 @@
   .profile-card {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-4);
+    align-items: center;
+    text-align: left;
+    gap: var(--space-2);
+    padding: var(--space-3);
     background: var(--color-card);
     border: 2px solid var(--color-ink);
     border-radius: var(--radius-sm);
@@ -91,8 +99,8 @@
   }
 
   .avatar {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 4rem;
+    height: 4rem;
     border-radius: var(--radius-sm);
     background: var(--color-card);
     border: 1.5px solid var(--color-ink);
@@ -110,13 +118,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-
-  .info {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
   }
 
   .bio {
