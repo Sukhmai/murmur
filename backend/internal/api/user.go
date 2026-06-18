@@ -237,6 +237,7 @@ func (h *UserHandler) UpsertOAuthUser(ctx context.Context, req *connect.Request[
 
 	// Credential doesn't exist yet — resolve which user to attach it to.
 	var targetUserID pgtype.UUID
+	var created bool
 
 	if req.Msg.ExistingUserId != "" {
 		// Attach mode: link to the already-authenticated user.
@@ -262,6 +263,7 @@ func (h *UserHandler) UpsertOAuthUser(ctx context.Context, req *connect.Request[
 			return nil, connect.NewError(connect.CodeInternal, err)
 		}
 		targetUserID = user.ID
+		created = true
 	}
 
 	_, err = qtx.CreateCredential(ctx, db.CreateCredentialParams{
@@ -278,6 +280,7 @@ func (h *UserHandler) UpsertOAuthUser(ctx context.Context, req *connect.Request[
 	}
 
 	return connect.NewResponse(&userv1.UpsertOAuthUserResponse{
-		UserId: targetUserID.String(),
+		UserId:  targetUserID.String(),
+		Created: created,
 	}), nil
 }

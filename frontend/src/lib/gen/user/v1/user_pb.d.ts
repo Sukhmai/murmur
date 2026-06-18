@@ -225,6 +225,13 @@ export declare type UpsertOAuthUserResponse = Message<"user.v1.UpsertOAuthUserRe
    * @generated from field: string user_id = 1;
    */
   userId: string;
+
+  /**
+   * true when a new user row was just created
+   *
+   * @generated from field: bool created = 2;
+   */
+  created: boolean;
 };
 
 /**

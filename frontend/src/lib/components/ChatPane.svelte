@@ -532,13 +532,6 @@
     color: inherit;
   }
 
-  .msg-time {
-    font-size: var(--text-xs);
-    opacity: 0.4;
-    align-self: flex-end;
-    letter-spacing: 0.03em;
-  }
-
   /* ── Compose box ── */
   .compose {
     display: flex;

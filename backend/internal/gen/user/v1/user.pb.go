@@ -540,6 +540,7 @@ func (x *UpsertOAuthUserRequest) GetExistingUserId() string {
 type UpsertOAuthUserResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Created       bool                   `protobuf:"varint,2,opt,name=created,proto3" json:"created,omitempty"` // true when a new user row was just created
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -581,6 +582,13 @@ func (x *UpsertOAuthUserResponse) GetUserId() string {
 	return ""
 }
 
+func (x *UpsertOAuthUserResponse) GetCreated() bool {
+	if x != nil {
+		return x.Created
+	}
+	return false
+}
+
 var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
@@ -611,9 +619,10 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x18\n" +
 	"\asubject\x18\x02 \x01(\tR\asubject\x12!\n" +
 	"\fprofile_json\x18\x03 \x01(\tR\vprofileJson\x12(\n" +
-	"\x10existing_user_id\x18\x04 \x01(\tR\x0eexistingUserId\"2\n" +
+	"\x10existing_user_id\x18\x04 \x01(\tR\x0eexistingUserId\"L\n" +
 	"\x17UpsertOAuthUserResponse\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId2\x82\x04\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x18\n" +
+	"\acreated\x18\x02 \x01(\bR\acreated2\x82\x04\n" +
 	"\vUserService\x12G\n" +
 	"\n" +
 	"CreateUser\x12\x1a.user.v1.CreateUserRequest\x1a\x1b.user.v1.CreateUserResponse\"\x00\x12\\\n" +

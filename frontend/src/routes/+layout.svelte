@@ -74,7 +74,9 @@
         {/if}
       {:else if paneAtom}
         <CloseButton onclick={closePane} style="position:absolute; top:var(--space-1); right:var(--space-1); z-index:1;" />
-        <AtomFullView atom={paneAtom} isOwner={paneAtomIsOwner} ondelete={closePane} />
+        {#key $paneAtomId}
+          <AtomFullView atom={paneAtom} isOwner={paneAtomIsOwner} ondelete={closePane} />
+        {/key}
       {/if}
     </div>
   </div>

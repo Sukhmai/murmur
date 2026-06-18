@@ -368,19 +368,24 @@
 
   .thumbnail {
     width: 100%;
-    aspect-ratio: 1;
+    max-height: 60vh;
     background: var(--color-surface);
     overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .thumbnail.loading {
+    aspect-ratio: 1;
     animation: pulse 1.5s ease-in-out infinite;
   }
 
   .thumbnail img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
+    max-height: 60vh;
+    object-fit: contain;
     display: block;
   }
 
@@ -514,8 +519,8 @@
   }
 
   /* ── Text ── */
-  .body-text + .text,
-  .body-text + .text-edit {
+  .tile-footer .text,
+  .tile-footer .text-edit {
     border-top: 1px solid var(--color-border);
     padding-top: var(--space-3);
     padding-left: var(--space-4);

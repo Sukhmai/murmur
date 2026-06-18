@@ -31,19 +31,18 @@ export const GET: RequestHandler = async ({ params, url, cookies, locals }) => {
     ? authenticatedClient(UserService, existingUserId)
     : createClient(UserService, transport);
 
-  const { userId } = await client.upsertOAuthUser({
+  const { userId, created } = await client.upsertOAuthUser({
     provider: params.provider,
     subject: profile.sub,
     profileJson: JSON.stringify(profile),
     existingUserId: existingUserId ?? "",
   });
 
-  // Create (or refresh) session and redirect home
   const sessionId = await createSession(userId);
 
   cookies.delete("oauth_state", { path: "/" });
   cookies.delete("oauth_code_verifier", { path: "/" });
   cookies.set(SESSION_COOKIE.name, sessionId, { ...SESSION_COOKIE, path: "/" });
 
-  redirect(302, "/");
+  redirect(302, created ? "/profile/create" : "/profile/me");
 };

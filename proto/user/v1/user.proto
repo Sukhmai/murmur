@@ -51,6 +51,7 @@ message UpsertOAuthUserRequest {
 
 message UpsertOAuthUserResponse {
   string user_id = 1;
+  bool   created = 2; // true when a new user row was just created
 }
 
 service UserService {
