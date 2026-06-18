@@ -34,30 +34,36 @@ function callbackUrl(provider: string): string {
   return `${base}/auth/${provider}/callback`;
 }
 
-const google = new Google(
-  required("GOOGLE_CLIENT_ID", env.GOOGLE_CLIENT_ID),
-  required("GOOGLE_CLIENT_SECRET", env.GOOGLE_CLIENT_SECRET),
-  callbackUrl("google"),
-);
+function makeGoogle() {
+  return new Google(
+    required("GOOGLE_CLIENT_ID", env.GOOGLE_CLIENT_ID),
+    required("GOOGLE_CLIENT_SECRET", env.GOOGLE_CLIENT_SECRET),
+    callbackUrl("google"),
+  );
+}
 
-const discord = new Discord(
-  required("DISCORD_CLIENT_ID", env.DISCORD_CLIENT_ID),
-  required("DISCORD_CLIENT_SECRET", env.DISCORD_CLIENT_SECRET),
-  callbackUrl("discord"),
-);
+function makeDiscord() {
+  return new Discord(
+    required("DISCORD_CLIENT_ID", env.DISCORD_CLIENT_ID),
+    required("DISCORD_CLIENT_SECRET", env.DISCORD_CLIENT_SECRET),
+    callbackUrl("discord"),
+  );
+}
 
-const reddit = new Reddit(
-  required("REDDIT_CLIENT_ID", env.REDDIT_CLIENT_ID),
-  required("REDDIT_CLIENT_SECRET", env.REDDIT_CLIENT_SECRET),
-  callbackUrl("reddit"),
-);
+function makeReddit() {
+  return new Reddit(
+    required("REDDIT_CLIENT_ID", env.REDDIT_CLIENT_ID),
+    required("REDDIT_CLIENT_SECRET", env.REDDIT_CLIENT_SECRET),
+    callbackUrl("reddit"),
+  );
+}
 
 const providers: Record<string, OAuthProviderDef> = {
   google: {
     createAuthorizationUrl: (state, codeVerifier) =>
-      google.createAuthorizationURL(state, codeVerifier, ["openid", "email", "profile"]),
+      makeGoogle().createAuthorizationURL(state, codeVerifier, ["openid", "email", "profile"]),
     validateAuthorizationCode: (code, codeVerifier) =>
-      google.validateAuthorizationCode(code, codeVerifier),
+      makeGoogle().validateAuthorizationCode(code, codeVerifier),
     async getProfile(tokens) {
       const t = tokens as { idToken(): string };
       const claims = decodeIdToken(t.idToken()) as Record<string, unknown>;
@@ -71,9 +77,9 @@ const providers: Record<string, OAuthProviderDef> = {
 
   discord: {
     createAuthorizationUrl: (state, codeVerifier) =>
-      discord.createAuthorizationURL(state, codeVerifier, ["identify", "email"]),
+      makeDiscord().createAuthorizationURL(state, codeVerifier, ["identify", "email"]),
     validateAuthorizationCode: (code, codeVerifier) =>
-      discord.validateAuthorizationCode(code, codeVerifier),
+      makeDiscord().validateAuthorizationCode(code, codeVerifier),
     async getProfile(tokens) {
       const t = tokens as { accessToken(): string };
       const resp = await fetch("https://discord.com/api/users/@me", {
@@ -92,9 +98,9 @@ const providers: Record<string, OAuthProviderDef> = {
   reddit: {
     // Reddit does not support PKCE — codeVerifier is ignored.
     createAuthorizationUrl: (state, _codeVerifier) =>
-      reddit.createAuthorizationURL(state, ["identity"]),
+      makeReddit().createAuthorizationURL(state, ["identity"]),
     validateAuthorizationCode: (code, _codeVerifier) =>
-      reddit.validateAuthorizationCode(code),
+      makeReddit().validateAuthorizationCode(code),
     async getProfile(tokens) {
       const t = tokens as { accessToken(): string };
       const resp = await fetch("https://oauth.reddit.com/api/v1/me", {

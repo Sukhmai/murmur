@@ -58,13 +58,35 @@ SPOTIFY_CLIENT_SECRET=
 # TMDB
 TMDB_ACCESS_TOKEN=
 
-# Instagram
-
 # Postgres container password (must match DATABASE_URL above)
 POSTGRES_PASSWORD=CHANGE_ME
 
 # Domain — Caddy uses this to provision a TLS cert via Let's Encrypt
 DOMAIN=yourdomain.com
+
+# --- Frontend (SvelteKit) ---
+
+# Full public URL of the app — used to build OAuth callback URLs
+PUBLIC_APP_URL=https://yourdomain.com
+
+# Google OAuth
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Discord OAuth
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+
+# Reddit OAuth
+REDDIT_CLIENT_ID=
+REDDIT_CLIENT_SECRET=
+
+# Cloudflare R2 (media uploads)
+CLOUDFLARE_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=
+R2_PUBLIC_URL=https://pub-xxxx.r2.dev
 ```
 
 ## Build & push images
@@ -73,24 +95,18 @@ Run from the repo root on your local machine. Replace `sukhmai` with your GitHub
 
 ```bash
 # Go API
-docker build --target api \
-  -t ghcr.io/sukhmai/take-api:latest \
-  ./backend
+  docker build --platform linux/amd64 --target api \
+    -t ghcr.io/sukhmai/take-api:latest ./backend
 
-# Go worker
-docker build --target worker \
-  -t ghcr.io/sukhmai/take-worker:latest \
-  ./backend
+  docker build --platform linux/amd64 --target worker \
+    -t ghcr.io/sukhmai/take-worker:latest ./backend
 
-# SvelteKit frontend
-docker build \
-  -t ghcr.io/sukhmai/take-frontend:latest \
-  ./frontend
+  docker build --platform linux/amd64 \
+    -t ghcr.io/sukhmai/take-frontend:latest ./frontend
 
-# Push all three
-docker push ghcr.io/sukhmai/take-api:latest
-docker push ghcr.io/sukhmai/take-worker:latest
-docker push ghcr.io/sukhmai/take-frontend:latest
+  docker push ghcr.io/sukhmai/take-api:latest
+  docker push ghcr.io/sukhmai/take-worker:latest
+  docker push ghcr.io/sukhmai/take-frontend:latest
 ```
 
 ## Deploy to droplet
@@ -105,7 +121,7 @@ cd /opt/take
 docker compose -f docker-compose.production.yml pull
 
 # Restart services (zero-downtime for stateless services)
-docker compose -f docker-compose.production.yml up -d
+docker compose -f docker-compose.production.yml --env-file .env.production up -d
 
 # Check everything is running
 docker compose -f docker-compose.production.yml ps
