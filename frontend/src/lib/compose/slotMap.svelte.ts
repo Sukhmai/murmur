@@ -174,7 +174,7 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[], 
     ev.preventDefault(); // trackpad pinch arrives as wheel + ctrlKey
     if (!scrollEl) return;
     const r = scrollEl.getBoundingClientRect();
-    zoomTo(zoom * Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top);
+    zoomTo(zoom * Math.exp(-ev.deltaY * 0.01), ev.clientX - r.left, ev.clientY - r.top);
   }
   // Zoom toward viewport point (cx,cy), keeping the content under it pinned.
   function zoomTo(z: number, cx: number, cy: number) {
@@ -472,6 +472,8 @@ export function createSlotMap(getProfileId: () => string, initial: Placement[], 
     setHover,
     zoomIn: () => zoomBtn(1.25),
     zoomOut: () => zoomBtn(0.8),
+    zoomInStep: () => zoomBtn(1.015),
+    zoomOutStep: () => zoomBtn(0.985),
     zoomReset: () => setZoom(1),
     zoomFit: () => fit(),
     centerInitial,

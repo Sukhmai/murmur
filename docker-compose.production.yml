@@ -4,18 +4,57 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: take
-      POSTGRES_PASSWORD: take
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: takedb
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # not exposed to host; only reachable by other services on this network
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    # not exposed to host
+
+  api:
+    image: ghcr.io/sukhmai/take-api:latest
+    restart: unless-stopped
+    env_file: .env.production
+    depends_on:
+      - db
+      - redis
+    # not exposed to host; Caddy proxies to it
+
+  worker:
+    image: ghcr.io/sukhmai/take-worker:latest
+    restart: unless-stopped
+    env_file: .env.production
+    depends_on:
+      - db
+      - redis
+
+  frontend:
+    image: ghcr.io/sukhmai/take-frontend:latest
+    restart: unless-stopped
+    env_file: .env.production
+    # not exposed to host; Caddy proxies to it
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - frontend
 
 volumes:
   postgres_data:
+  caddy_data:
+  caddy_config:

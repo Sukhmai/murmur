@@ -160,6 +160,16 @@
   // Pixel geometry for a footprint (matches the prototype's CELL/GAP math).
   const fpWidth = (w: number) => w * CELL + (w - 1) * GAP;
   const fpHeight = (h: number) => h * CELL + (h - 1) * GAP;
+
+  let zoomRaf: number | null = null;
+  function startZoom(fn: () => void) {
+    fn();
+    function loop() { fn(); zoomRaf = requestAnimationFrame(loop); }
+    zoomRaf = requestAnimationFrame(loop);
+  }
+  function stopZoom() {
+    if (zoomRaf !== null) { cancelAnimationFrame(zoomRaf); zoomRaf = null; }
+  }
 </script>
 
 <div class="slotmap">
@@ -211,9 +221,15 @@
       <div class="divider"></div>
     {/if}
     <div class="zoom">
-      <button class="zoom-sq" onclick={() => map.zoomOut()}>−</button>
+      <button class="zoom-sq"
+        onpointerdown={() => startZoom(() => map.zoomOutStep())}
+        onpointerup={stopZoom}
+        onpointerleave={stopZoom}>−</button>
       <button class="zoom-pct" onclick={() => map.zoomReset()}>{map.zoomPct}</button>
-      <button class="zoom-sq" onclick={() => map.zoomIn()}>+</button>
+      <button class="zoom-sq"
+        onpointerdown={() => startZoom(() => map.zoomInStep())}
+        onpointerup={stopZoom}
+        onpointerleave={stopZoom}>+</button>
       <button class="zoom-fit" onclick={() => map.zoomFit()}>Fit</button>
     </div>
     <div class="placed"><span class="placed-n">{map.placedCount}</span> blocks</div>

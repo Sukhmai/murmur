@@ -301,7 +301,7 @@
           <div class="bubble-row" class:mine={isMine}>
             <div class="msg-bubble" class:mine={isMine}>
               <p class="msg-body">{msg.body}</p>
-              <span class="msg-time">{formatTime(msg.createdAt)}</span>
+              <!-- <span class="msg-time">{formatTime(msg.createdAt)}</span> -->
             </div>
           </div>
         {/each}
@@ -511,7 +511,7 @@
     background: var(--color-surface-warm);
     border: 1.5px solid var(--color-ink);
     border-radius: var(--radius-sm);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-3);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
@@ -520,7 +520,7 @@
   .msg-bubble.mine {
     background: var(--color-accent-bg);
     border-color: var(--color-accent);
-    color: var(--color-accent-ink);
+    color: var(--color-ink);
   }
 
   .msg-body {
