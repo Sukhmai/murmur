@@ -1,5 +1,6 @@
 import { Google, Discord, Reddit, generateState, generateCodeVerifier, decodeIdToken } from "arctic";
 import { env } from "$env/dynamic/private";
+import { env as pubEnv } from "$env/dynamic/public";
 import { error } from "@sveltejs/kit";
 
 export { generateState, generateCodeVerifier };
@@ -30,7 +31,7 @@ function required(name: string, value: string | undefined): string {
 }
 
 function callbackUrl(provider: string): string {
-  const base = env.PUBLIC_APP_URL ?? "http://localhost:5173";
+  const base = pubEnv.PUBLIC_APP_URL ?? "http://localhost:5173";
   return `${base}/auth/${provider}/callback`;
 }
 
