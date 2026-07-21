@@ -1,3 +1,7 @@
 {$DOMAIN} {
     reverse_proxy * frontend:3000
 }
+
+widget.tessera.love {
+    reverse_proxy widget-api:8080
+}
