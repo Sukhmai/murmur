@@ -53,6 +53,9 @@ services:
     depends_on:
       - api
       - frontend
+    networks:
+      - default
+      - web
 
 volumes:
   postgres_data:
