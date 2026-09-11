@@ -2,6 +2,10 @@
     reverse_proxy * frontend:3000
 }
 
-widget.tessera.love {
-    reverse_proxy widget-api:8080
+amari.study {
+    reverse_proxy amari-frontend:3000
+}
+
+www.amari.study {
+    redir https://amari.study{uri} permanent
 }
